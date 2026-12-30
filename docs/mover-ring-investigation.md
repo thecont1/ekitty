@@ -45,3 +45,10 @@ Feature-flagged rather than deleted or left rendering a lie:
 2. Flip `MOVER_RING_ENABLED = true`.
 3. Restyle the ring distinctly from the focus halo (different stroke pattern
    and/or palette color) before shipping - see Step 10 styling guidance.
+
+## Update — 30 December 2026
+
+The canonical CSV now includes `current_price` and `prev_close_price` for all
+185 lots across 80 instruments, sourced from Yahoo Finance NSE chart data.
+`MOVER_RING_ENABLED` is `true`; the dashed violet ring is active for instruments
+with a verified move of at least 2% from the previous session close.

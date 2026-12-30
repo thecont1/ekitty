@@ -68,20 +68,9 @@ const MARKET_STORAGE_KEY = "ekitty-market-v1";
 const SHOCKING_PINK = "#ff1493";
 /** Gravity toggle ease-in/out window — organic settle, no snapping. */
 const GRAVITY_EASE_MS = 700;
-/**
- * Mover ring feature flag.
- *
- * INVESTIGATION RESULT (2026-08): the data pipeline fully supports daily
- * movement — parsePortfolioCsv reads an optional prev_close_price column and
- * derives dayChange/dayChangePercent per lot and per holding — but the
- * shipped client/public/data/portfolio.csv has no such column, so
- * dayChangePercent is undefined for every point and the >=2% mover condition
- * can never fire. The restyle is done (dashed violet orbit at inset -4%,
- * outside every halo radius and palette family), so flipping this to true
- * once real day-change data flows is all that remains.
- */
-// TODO(ekitty): enable when portfolio.csv gains prev_close_price data.
-const MOVER_RING_ENABLED = false;
+// The canonical CSV now carries verified previous-session closes for every lot.
+// Missing coverage still degrades to no ring per holding; it is never imputed.
+const MOVER_RING_ENABLED = true;
 
 function hash(value: string) {
   return Array.from(value).reduce((result, character) => ((result << 5) - result + character.charCodeAt(0)) | 0, 0) >>> 0;
@@ -133,7 +122,7 @@ export function CatGlyph({ point, size, stroke, pigment, emphasis, bobDuration, 
   const bobStyle = frozen ? undefined : { animationName: "kitty-bob", animationDuration: `${bobDuration}s`, animationTimingFunction: "cubic-bezier(.42,0,.3,1)", animationIterationCount: "infinite", animationDirection: "alternate", animationDelay: `-${(hash(point.id) % 3000) / 1000}s` };
   const isMover = MOVER_RING_ENABLED && point.dayChangePercent !== undefined && Math.abs(point.dayChangePercent) >= 2;
   const moverLabel = isMover
-    ? `, ${(point.dayChangePercent as number) >= 0 ? "up" : "down"}${point.dayChange !== undefined ? ` ${formatCurrency(Math.abs(point.dayChange), marketProfile)}` : ""} ${Math.abs(point.dayChangePercent as number).toFixed(1)} percent today`
+    ? `, ${(point.dayChangePercent as number) >= 0 ? "up" : "down"}${point.dayChange !== undefined ? ` ${formatCurrency(Math.abs(point.dayChange), marketProfile)}` : ""} ${Math.abs(point.dayChangePercent as number).toFixed(1)} percent from the supplied previous close`
     : "";
 
   return (

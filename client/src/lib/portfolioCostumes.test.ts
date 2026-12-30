@@ -13,6 +13,12 @@ describe("costume facts", () => {
     expect(COSTUME_LEGEND.monopoly.transactions).toBeNull();
     expect(COSTUME_LEGEND.firefighter.holdings).toBeNull();
     expect(COSTUME_LEGEND.patchwork.transactions).toBeNull();
+    for (const id of ["parachute", "rocket"] as const) {
+      for (const view of ["holdings", "transactions"] as const) {
+        expect(COSTUME_LEGEND[id][view]).toContain("supplied previous close");
+        expect(COSTUME_LEGEND[id][view]).not.toContain("today");
+      }
+    }
   });
 
   for (const view of ["holdings", "transactions"] as const) {

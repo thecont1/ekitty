@@ -61,7 +61,7 @@ vite.config.ts            # build config + three custom dev plugins
 
 ## 3. Data model and pipeline
 
-**Source of truth:** a CSV with columns `company, buy_qty, avg_price, current_price, txn_date`, plus optional `prev_close_price`. One row = one purchase lot. The canonical file lives at `client/public/data/portfolio.csv` and is fetched from `/data/portfolio.csv`.
+**Source of truth:** a CSV with columns `company, buy_qty, avg_price, current_price, prev_close_price, txn_date`. `prev_close_price` remains optional for imported files, but the canonical file populates it for every lot. One row = one purchase lot. The canonical file lives at `client/public/data/portfolio.csv` and is fetched from `/data/portfolio.csv`.
 
 Pipeline:
 
@@ -171,7 +171,7 @@ This split is deliberate: financial math must be exact and regression-tested; th
 - **Single-page scope.** wouter routes exist for `/`, `/privacy`, and a 404 fallback; there is no deep-linkable state (drawer open, selected cat, zoom). State is intentionally ephemeral except the imported CSV.
 - **localStorage as the only persistence.** Clearing site data loses an uploaded portfolio. The canonical `portfolio.csv` in-repo is the durable record.
 - **Prices are manual.** `current_price` comes from whatever produced the CSV. Nothing fetches live quotes — a privacy choice, not an oversight.
-- **Mover rings are implemented but gated off.** `MOVER_RING_ENABLED` remains `false` because the canonical `client/public/data/portfolio.csv` has no `prev_close_price` column. Enable the ring only when real prior-close data is present; never synthesize it.
+- **Mover rings are enabled from verified prior-close data.** The canonical `client/public/data/portfolio.csv` was refreshed from Yahoo Finance NSE chart data on 30 December 2026 and every lot has a positive `prev_close_price`. Missing coverage still suppresses the ring for the affected holding; never synthesize it.
 - **Timeline caps at a 24-month window** with right-anchored drag-zoom; older months remain reachable via navigation but never render simultaneously.
 - **Dev scripts assume Linux paths** (`scripts/*.mts`); they're migration artifacts from the original build environment, not part of the runtime.
 - **Map iterators need `Array.from`.** The TS target predates downlevel iteration; spread/`for…of` over `Map` iterators fails typecheck — collect with `Array.from(...)` instead.

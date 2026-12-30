@@ -452,13 +452,40 @@ describe("real portfolio.csv dense clusters (Step 3 acceptance)", () => {
 });
 
 describe("mover ring data reality check", () => {
-  it("the shipped portfolio.csv carries no prev_close_price column, so movers cannot exist", () => {
+  it("labels mover movement relative to the supplied previous close", () => {
+    const point = asHoldingPoints(parsePortfolioCsv("company,buy_qty,avg_price,current_price,prev_close_price\nMover Inc,1,100,104,100").records)[0];
+    const markup = renderToStaticMarkup(createElement(CatGlyph, {
+      point,
+      size: 120,
+      stroke: 2,
+      pigment: { fill: "#fff", ink: "#17885b", fillOpacity: 0.4, direction: "profit" as const },
+      emphasis: { haloWidth: 3, haloOpacity: 0.4, symbol: "+" as const },
+      bobDuration: 3,
+      visualLens: "portfolio-impact" as const,
+      focused: false,
+      frozen: true,
+      searchHidden: false,
+      searchTerm: "",
+      searchMatch: false,
+      showBadges: false,
+      showHalos: false,
+      darkMode: false,
+      onHover: () => undefined,
+      onLeave: () => undefined,
+      onClick: () => undefined,
+    }));
+    expect(markup).toContain("4.0 percent from the supplied previous close");
+    expect(markup).not.toContain("percent today");
+  });
+
+  it("the shipped portfolio.csv carries complete previous-close coverage and real mover candidates", () => {
     const csvPath = join(dirname(fileURLToPath(import.meta.url)), "../../public/data/portfolio.csv");
-    const header = readFileSync(csvPath, "utf8").split(/\r?\n/)[0].toLowerCase();
-    expect(header).not.toContain("prev_close");
-    const parsed = parsePortfolioCsv(readFileSync(csvPath, "utf8"));
+    const csv = readFileSync(csvPath, "utf8");
+    expect(csv.split(/\r?\n/)[0].toLowerCase()).toContain("prev_close_price");
+    const parsed = parsePortfolioCsv(csv);
     expect(parsed.records.length).toBeGreaterThan(0);
-    expect(parsed.records.every((record) => record.dayChangePercent === undefined)).toBe(true);
+    expect(parsed.records.every((record) => Number.isFinite(record.prev_close_price) && record.prev_close_price! > 0)).toBe(true);
+    expect(parsed.records.some((record) => Math.abs(record.dayChangePercent!) >= 2)).toBe(true);
   });
 
   it("a CSV with prev_close_price does produce mover candidates (pipeline works)", () => {
