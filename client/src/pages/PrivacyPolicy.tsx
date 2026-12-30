@@ -19,7 +19,7 @@ export default function PrivacyPolicy() {
         <div className="mx-auto flex w-full max-w-3xl items-center justify-between gap-4 px-5 py-4">
           <Link
             href="/"
-            className="flex items-center gap-2 rounded-md font-serif text-lg outline-none focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D8AE37]"
+            className="flex items-center gap-2 rounded-md font-serif text-lg outline-none focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
           >
             <PortfolioKittySvg
               stroke="#c52222"
@@ -32,7 +32,7 @@ export default function PrivacyPolicy() {
           </Link>
           <Link
             href="/"
-            className="rounded-md px-3 py-2 font-mono text-[10px] uppercase tracking-[.14em] text-stone-500 outline-none transition hover:text-stone-900 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D8AE37]"
+            className="rounded-md px-3 py-2 font-mono text-[12px] uppercase tracking-[.14em] text-stone-700 outline-none transition hover:text-stone-900 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
           >
             Back to the field
           </Link>

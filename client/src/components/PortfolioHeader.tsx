@@ -1,59 +1,257 @@
-import PortfolioKittySvg from "@/components/PortfolioKittySvg";
+import { useRef, type RefObject } from "react";
+import { X } from "lucide-react";
 import { formatCurrency, type PortfolioStats } from "@/lib/portfolio";
-import { DEFAULT_MARKET_PROFILE, type MarketProfile } from "@shared/marketProfiles";
-import type { RefObject } from "react";
+import type {
+  GuidedQuestion,
+  GuidedQuestionId,
+  PortfolioView,
+} from "@/lib/portfolioOpening";
+import {
+  DEFAULT_MARKET_PROFILE,
+  formatMarketDate,
+  type MarketProfile,
+} from "@shared/marketProfiles";
 
 type PortfolioHeaderProps = {
   stats: PortfolioStats;
+  headline: string;
   hasPortfolio: boolean;
   darkMode: boolean;
   marketProfile?: MarketProfile;
-  onOpenPortfolio: () => void;
+  viewMode: PortfolioView;
+  onViewModeChange: (mode: PortfolioView) => void;
+  dataSource: "demo" | "imported" | null;
+  pricesAsOf: string | null;
+  importedAt: string | null;
+  onImportFile: (file?: File) => void;
+  questions: GuidedQuestion[];
+  activeQuestion: GuidedQuestionId | null;
+  onQuestionToggle: (question: GuidedQuestionId) => void;
+  guideVisible: boolean;
+  onDismissGuide: () => void;
   onFind: () => void;
   findOpen: boolean;
   findButtonRef?: RefObject<HTMLButtonElement | null>;
+  inert?: boolean;
 };
 
-export default function PortfolioHeader({ stats, hasPortfolio, darkMode, marketProfile = DEFAULT_MARKET_PROFILE, onOpenPortfolio, onFind, findOpen, findButtonRef }: PortfolioHeaderProps) {
+export default function PortfolioHeader({
+  stats,
+  headline,
+  hasPortfolio,
+  darkMode,
+  marketProfile = DEFAULT_MARKET_PROFILE,
+  viewMode,
+  onViewModeChange,
+  dataSource,
+  pricesAsOf,
+  importedAt,
+  onImportFile,
+  questions,
+  activeQuestion,
+  onQuestionToggle,
+  guideVisible,
+  onDismissGuide,
+  onFind,
+  findOpen,
+  findButtonRef,
+  inert = false,
+}: PortfolioHeaderProps) {
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
   const positive = stats.totalUnrealizedPnl >= 0;
   const sign = positive ? "+" : "−";
   const pnlClass = positive
-    ? darkMode ? "text-[#4ade80]" : "text-[#087548]"
-    : darkMode ? "text-[#ff8a8a]" : "text-[#c52222]";
-  // Neutral ink for the invested amount — plain stone in either theme.
-  const investedClass = darkMode ? "text-stone-100" : "text-stone-900";
+    ? darkMode
+      ? "text-[#4ade80]"
+      : "text-[#087548]"
+    : darkMode
+      ? "text-[#ff8a8a]"
+      : "text-[#c52222]";
+  const mutedClass = darkMode ? "text-stone-300" : "text-stone-700";
+  const panelClass = darkMode
+    ? "border-[#49636a] bg-[#101617]/95 text-stone-100"
+    : "border-stone-300 bg-[#faf9f5]/95 text-stone-900";
+  const sourceLabel =
+    dataSource === "imported" ? "Your portfolio" : "Demo portfolio";
+  const freshness =
+    dataSource === "imported"
+      ? `Imported${importedAt ? ` ${formatMarketDate(importedAt, marketProfile)}` : " · date not recorded"} · Price date not supplied`
+      : pricesAsOf
+        ? `Prices as of ${formatMarketDate(pricesAsOf, marketProfile)}`
+        : "Price date not supplied";
 
   return (
-    <header id="ekitty-header" className={darkMode ? "dark fixed left-3 top-[max(12px,env(safe-area-inset-top))] z-[60] w-[min(288px,calc(100vw-24px))] rounded-2xl bg-[#101617] px-3 py-2.5 text-stone-100" : "fixed left-3 top-[max(12px,env(safe-area-inset-top))] z-[60] w-[min(288px,calc(100vw-24px))] rounded-2xl bg-[#faf9f5] px-3 py-2.5 text-stone-900"}>
-      <div className="flex items-center gap-1.5">
-        <PortfolioKittySvg stroke={darkMode ? "#ff8a8a" : "#c52222"} fill="transparent" fillOpacity={0} strokeWidth={2.5} className="h-11 w-11 shrink-0" />
-        <h1 className="min-w-0 font-serif text-[18px] font-medium leading-none tracking-tight">ekitty purrrtfolio</h1>
+    <header
+      id="ekitty-header"
+      inert={inert}
+      className={`portfolio-header fixed left-3 top-[max(12px,env(safe-area-inset-top))] z-[60] max-h-[calc(100dvh-24px)] w-[min(360px,calc(100vw-24px))] overflow-y-auto rounded-2xl border px-4 py-3 shadow-[0_18px_46px_-32px_rgba(41,37,36,.55)] ${darkMode ? "dark " : ""}${panelClass}`}
+    >
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="font-serif text-[18px] font-medium leading-none tracking-tight">
+            ekitty purrrtfolio
+          </p>
+          <p className={`mt-1 font-mono text-[12px] leading-4 ${mutedClass}`}>
+            {sourceLabel}
+          </p>
+        </div>
+        <div className="flex shrink-0 flex-col items-end gap-1">
+          <button
+            type="button"
+            onClick={() => fileInputRef.current?.click()}
+            aria-describedby="csv-privacy-note"
+            className="min-h-11 rounded-lg border border-current px-3 font-mono text-[12px] font-semibold transition active:scale-[.98]"
+          >
+            Use my CSV
+          </button>
+          <span
+            id="csv-privacy-note"
+            className={`font-mono text-[12px] leading-4 ${mutedClass}`}
+          >
+            Stays in this browser
+          </span>
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept=".csv,text/csv"
+            tabIndex={-1}
+            aria-hidden="true"
+            className="sr-only"
+            onChange={event => {
+              onImportFile(event.target.files?.[0]);
+              event.currentTarget.value = "";
+            }}
+          />
+        </div>
       </div>
+
+      <h1
+        id="portfolio-headline"
+        tabIndex={-1}
+        className="mt-3 font-serif text-[clamp(28px,3vw,36px)] font-medium leading-[1.05] tracking-[-0.03em]"
+      >
+        {hasPortfolio ? headline : "Portfolio field"}
+      </h1>
+      <p className="sr-only" role="status" aria-atomic="true">
+        {dataSource === null
+          ? "Loading portfolio…"
+          : `${sourceLabel}. ${freshness}`}
+      </p>
+
       {hasPortfolio && (
-        <button
-          type="button"
-          onClick={onOpenPortfolio}
-          className="mt-1.5 flex min-h-11 w-full flex-wrap items-baseline justify-center gap-x-2 gap-y-0.5 rounded-lg px-1 pb-1 pt-0.5 text-center focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
-          aria-label={`Invested ${formatCurrency(stats.totalInvestedValue, marketProfile)}. Net unrealized ${positive ? "profit" : "loss"} ${formatCurrency(Math.abs(stats.totalUnrealizedPnl), marketProfile)}, ${Math.abs(stats.totalUnrealizedPnlPercent).toFixed(2)} percent.`}
-        >
-          {/* The one line that matters: invested (neutral) + absolute P&L and
-              percentage (both colour-coded by sign), centred under the
-              logo + title. Tabular numerals keep the columns steady. */}
-          <span className={`whitespace-nowrap font-mono text-[15px] font-semibold leading-none tabular-nums ${investedClass}`}>
-            {formatCurrency(stats.totalInvestedValue, marketProfile)}
-          </span>
-          <span className={`whitespace-nowrap font-mono text-[13px] font-semibold leading-none tabular-nums ${pnlClass}`}>
-            {sign}{formatCurrency(Math.abs(stats.totalUnrealizedPnl), marketProfile)}
-          </span>
-          <span className={`whitespace-nowrap font-mono text-[12px] font-medium leading-none tabular-nums opacity-80 ${pnlClass}`}>
-            ({sign}{Math.abs(stats.totalUnrealizedPnlPercent).toFixed(2)}%)
-          </span>
-        </button>
-      )}
-      {hasPortfolio && (
-        <button ref={findButtonRef} type="button" onClick={onFind} aria-label="Find" aria-expanded={findOpen} aria-controls="holding-search" className="mt-2 min-h-11 w-full rounded-lg border border-current px-3 font-mono text-[12px] font-semibold transition active:scale-[.98] md:hidden">
-          Find
-        </button>
+        <>
+          <dl className="mt-2 flex flex-col gap-1 font-mono text-[13px] leading-5 tabular-nums">
+            <div>
+              <dt className="sr-only">Invested</dt>
+              <dd>
+                {formatCurrency(stats.totalInvestedValue, marketProfile)}{" "}
+                invested
+              </dd>
+            </div>
+            <div>
+              <dt className="sr-only">Unrealized profit or loss</dt>
+              <dd className={pnlClass}>
+                {sign}
+                {formatCurrency(
+                  Math.abs(stats.totalUnrealizedPnl),
+                  marketProfile
+                )}{" "}
+                ({sign}
+                {Math.abs(stats.totalUnrealizedPnlPercent).toFixed(2)}%)
+              </dd>
+            </div>
+          </dl>
+          <div
+            role="group"
+            aria-label="Portfolio view"
+            className="mt-3 grid grid-cols-2 rounded-xl border border-stone-300 bg-white p-1 dark:border-[#49636a] dark:bg-[#142022]"
+          >
+            {(
+              [
+                ["holdings", "Holdings"],
+                ["transactions", "Transactions"],
+              ] as const
+            ).map(([mode, label]) => (
+              <button
+                key={mode}
+                type="button"
+                aria-pressed={viewMode === mode}
+                onClick={() => onViewModeChange(mode)}
+                className={`min-h-11 rounded-lg px-2 py-2 font-mono text-[12px] font-semibold transition ${
+                  viewMode === mode
+                    ? "bg-stone-900 text-white dark:bg-stone-100 dark:text-stone-900"
+                    : mutedClass
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+
+          <p className={`mt-2 font-mono text-[12px] leading-4 ${mutedClass}`}>
+            {freshness}
+          </p>
+
+          {questions.length > 0 && (
+            <div
+              role="group"
+              aria-label="Portfolio questions"
+              className="mt-3 flex flex-wrap gap-2"
+            >
+              {questions.map(question => (
+                <button
+                  key={question.id}
+                  type="button"
+                  aria-pressed={activeQuestion === question.id}
+                  onClick={() => onQuestionToggle(question.id)}
+                  className={`min-h-11 rounded-full border px-3 py-2 font-mono text-[12px] leading-4 transition active:scale-[.98] ${
+                    activeQuestion === question.id
+                      ? "border-stone-900 bg-stone-900 text-white dark:border-stone-100 dark:bg-stone-100 dark:text-stone-900"
+                      : darkMode
+                        ? "border-[#607d85] text-stone-100"
+                        : "border-stone-400 text-stone-800"
+                  }`}
+                >
+                  {question.label}{" "}
+                  <span className="tabular-nums">{question.count}</span>
+                </button>
+              ))}
+            </div>
+          )}
+
+          {guideVisible && (
+            <div
+              role="note"
+              aria-label="How to explore the field"
+              className={`mt-3 flex items-start gap-2 border-t pt-3 font-mono text-[12px] leading-5 ${mutedClass} ${darkMode ? "border-[#49636a]" : "border-stone-300"}`}
+            >
+              <p className="min-w-0 flex-1">
+                Bigger means more money. Green is up, red is down. Scroll any
+                way to meet the rest.
+              </p>
+              <button
+                type="button"
+                onClick={onDismissGuide}
+                aria-label="Dismiss opening guidance"
+                className="grid min-h-11 min-w-11 shrink-0 place-items-center rounded-full transition active:scale-95"
+              >
+                <X aria-hidden="true" size={16} />
+              </button>
+            </div>
+          )}
+
+          <button
+            ref={findButtonRef}
+            type="button"
+            onClick={onFind}
+            aria-label="Find"
+            aria-expanded={findOpen}
+            aria-controls="holding-search"
+            className="mt-3 min-h-11 w-full rounded-lg border border-current px-3 font-mono text-[12px] font-semibold transition active:scale-[.98] md:hidden"
+          >
+            Find
+          </button>
+        </>
       )}
     </header>
   );

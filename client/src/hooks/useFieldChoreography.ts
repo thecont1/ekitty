@@ -93,6 +93,7 @@ export function useFieldChoreography({
         mutedIds.has(target.dataset.kittyArt ?? "") ? 0.2 : 1,
       scale: (index, target) =>
         mutedIds.has(target.dataset.kittyArt ?? "") ? 0.985 : 1,
+      y: 0,
     });
     if (zeroLine) gsap.set(zeroLine, { scaleX: 1 });
     gsap.set(monthLabels, { opacity: 1, y: 0 });
@@ -138,9 +139,13 @@ export function useFieldChoreography({
     gsap.to(art, {
       opacity: (index, target) => (mutedFor(target) ? 0.2 : 1),
       scale: (index, target) => (mutedFor(target) ? 0.985 : 1),
+      y: 0,
       transformOrigin: "center center",
       duration: 0.25,
-      stagger: 0.012,
+      stagger: {
+        each: Math.min(0.012, 0.2 / Math.max(1, art.length - 1)),
+        from: "start",
+      },
       ease: "power2.out",
       overwrite: "auto",
     });
@@ -169,13 +174,27 @@ export function useFieldChoreography({
 
   const playOpening = useCallback(() => {
     const world = worldRef.current;
-    if (!world || !layout) return;
+    const root = rootRef.current;
+    if (!world || !root || !layout) return;
+    const rootRect = root.getBoundingClientRect();
     const wrappers = Array.from(
       world.querySelectorAll<HTMLElement>("[data-motion-order]")
-    ).sort(
-      (left, right) =>
-        Number(left.dataset.motionOrder) - Number(right.dataset.motionOrder)
-    );
+    )
+      .sort(
+        (left, right) =>
+          Number(left.dataset.motionOrder) - Number(right.dataset.motionOrder)
+      )
+      .filter(wrapper => {
+        const target =
+          wrapper.querySelector<HTMLElement>("[data-point-id]") ?? wrapper;
+        const rect = target.getBoundingClientRect();
+        return (
+          rect.right > rootRect.left &&
+          rect.left < rootRect.right &&
+          rect.bottom > rootRect.top &&
+          rect.top < rootRect.bottom
+        );
+      });
     const art = wrappers
       .map(wrapper => wrapper.querySelector<HTMLElement>("[data-kitty-art]"))
       .filter((element): element is HTMLElement => Boolean(element));
@@ -186,6 +205,7 @@ export function useFieldChoreography({
           mutedIds.has(target.dataset.kittyArt ?? "") ? 0.2 : 1,
         scale: (index, target) =>
           mutedIds.has(target.dataset.kittyArt ?? "") ? 0.985 : 1,
+        y: 0,
       });
       gsap.set(world, { opacity: 1 });
       if (zeroLineRef.current) gsap.set(zeroLineRef.current, { scaleX: 1 });
@@ -194,14 +214,18 @@ export function useFieldChoreography({
     gsap.set(world, { opacity: 1 });
     gsap.fromTo(
       art,
-      { opacity: 0, scale: 0.96 },
+      { opacity: 0, scale: 0.96, y: 12 },
       {
         opacity: (index, target) =>
           mutedIds.has(target.dataset.kittyArt ?? "") ? 0.2 : 1,
         scale: (index, target) =>
           mutedIds.has(target.dataset.kittyArt ?? "") ? 0.985 : 1,
+        y: 0,
         duration: 0.55,
-        stagger: { each: 0.006, from: "start" },
+        stagger: {
+          each: Math.min(0.006, 0.35 / Math.max(1, art.length - 1)),
+          from: "start",
+        },
         ease: "power3.out",
         overwrite: "auto",
       }
@@ -237,7 +261,7 @@ export function useFieldChoreography({
         }
       );
     }
-  }, [animate, layout, mutedIds, worldRef, zeroLineRef]);
+  }, [animate, layout, mutedIds, rootRef, worldRef, zeroLineRef]);
 
   return { playOpening };
 }

@@ -7,6 +7,9 @@ import {
   useMemo,
   useRef,
   useState,
+  type FocusEventHandler,
+  type ReactNode,
+  type RefObject,
   type PointerEvent as ReactPointerEvent,
   type MouseEvent as ReactMouseEvent,
 } from "react";
@@ -46,16 +49,29 @@ import {
 } from "@/lib/portfolioVisuals";
 import { timelineMonthFromDate } from "@/lib/timelineMonth";
 import {
+  renderPortfolioPicture,
+  type PortfolioPictureInput,
+} from "@/lib/exportPortfolioPicture";
+import {
+  matchesGuidedQuestion,
+  type GuidedQuestionId,
+} from "@/lib/portfolioOpening";
+import {
   formatMarketDate,
   formatMarketNumber,
   type MarketProfile,
 } from "@shared/marketProfiles";
 
+const OPENING_ENTRANCE_KEY = "ekitty-opening-entrance-v1";
+const noop = () => undefined;
+
 export type PortfolioFieldHandle = {
   start: () => void;
   focusCat: (id: string) => void;
   toggleSeeAll: () => void;
+  restoreSeeAll: (fit: boolean) => void;
   clearCompanyFocus: () => void;
+  exportPicture: (options: PortfolioPictureInput) => Promise<Blob>;
 };
 
 type PortfolioFieldProps = {
@@ -78,6 +94,7 @@ type PortfolioFieldProps = {
   onClearCompany: () => void;
   searchTerm: string;
   activeMatchId?: string;
+  guidedQuestion: GuidedQuestionId | null;
   isWorldFit: boolean;
   onWorldFitChange: (value: boolean) => void;
   frozen: boolean;
@@ -95,6 +112,18 @@ type DragState = {
 
 function clamp(value: number, min: number, max: number) {
   return Math.max(min, Math.min(max, value));
+}
+
+function rectsOverlap(
+  left: { left: number; top: number; right: number; bottom: number },
+  right: { left: number; top: number; right: number; bottom: number }
+) {
+  return (
+    left.left < right.right &&
+    left.right > right.left &&
+    left.top < right.bottom &&
+    left.bottom > right.top
+  );
 }
 
 function timelineMonthParts(
@@ -144,6 +173,251 @@ function MetricRow({
   );
 }
 
+type PortfolioDetailsContentProps = {
+  point: PortfolioPoint;
+  marketProfile: MarketProfile;
+  darkMode: boolean;
+  detailsId: string;
+  headingRef: RefObject<HTMLHeadingElement | null>;
+  onClose: () => void;
+  stickyHeader?: boolean;
+};
+
+function PortfolioDetailsContent({
+  point,
+  marketProfile,
+  darkMode,
+  detailsId,
+  headingRef,
+  onClose,
+  stickyHeader = false,
+}: PortfolioDetailsContentProps) {
+  const overlayTheme = getPortfolioOverlayTheme(darkMode);
+  return (
+    <>
+      <div
+        className={`flex items-start justify-between border-b px-5 py-4 ${overlayTheme.divider} ${stickyHeader ? `sticky top-0 z-10 ${darkMode ? "bg-[#142022]" : "bg-white"}` : ""}`}
+      >
+        <div>
+          <h2
+            ref={headingRef}
+            id={`${detailsId}-title`}
+            tabIndex={-1}
+            className={`font-serif text-[19px] leading-5 ${overlayTheme.title}`}
+          >
+            {point.company}
+          </h2>
+          <p
+            className={`mt-1 font-mono text-[12px] uppercase tracking-[.12em] ${darkMode ? "text-stone-300" : "text-stone-700"}`}
+          >
+            {point.lots.length === 1
+              ? "Transaction lot"
+              : `${point.lots.length} transaction lots`}
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="Close details"
+          className={`min-h-11 min-w-11 rounded-full p-1 transition active:scale-95 ${overlayTheme.closeButton}`}
+        >
+          <X aria-hidden="true" size={16} />
+        </button>
+      </div>
+      <div
+        className={`grid grid-cols-1 gap-x-5 border-b px-5 py-3 ${overlayTheme.divider}`}
+      >
+        <MetricRow
+          label="Quantity"
+          value={formatMarketNumber(point.qty, marketProfile)}
+          theme={overlayTheme}
+        />
+        <MetricRow
+          label="Avg. buy"
+          value={formatPrice(point.avgPrice, marketProfile)}
+          theme={overlayTheme}
+        />
+        <MetricRow
+          label="Current"
+          value={formatPrice(point.currentPrice, marketProfile)}
+          theme={overlayTheme}
+        />
+        <MetricRow
+          label="Unrealized P&L"
+          value={`${point.pnl > 0 ? "+" : ""}${formatCurrency(point.pnl, marketProfile)}`}
+          theme={overlayTheme}
+        />
+      </div>
+      <section
+        tabIndex={0}
+        aria-labelledby={`${detailsId}-lots-title`}
+        className="max-h-48 overflow-y-auto px-5 py-3"
+      >
+        <h3
+          id={`${detailsId}-lots-title`}
+          className={`mb-2 font-mono text-[12px] uppercase tracking-[.12em] ${overlayTheme.muted}`}
+        >
+          Lot breakdown
+        </h3>
+        {point.lots.map(lot => {
+          const lotPnl = lot.buy_qty * (lot.current_price - lot.avg_price);
+          const days = ageInDays(lot.buy_date);
+          const completedYears = Math.floor((days ?? 0) / 365);
+          return (
+            <div
+              key={lot.id}
+              className={`grid grid-cols-[1fr_auto] gap-2 border-t py-2 first:border-t-0 ${overlayTheme.divider}`}
+            >
+              <div>
+                <p className={`font-mono text-[12px] ${overlayTheme.lotText}`}>
+                  {lot.buy_qty} × {formatPrice(lot.avg_price, marketProfile)}
+                </p>
+                <p className={`font-mono text-[12px] ${overlayTheme.muted}`}>
+                  {lot.buy_date
+                    ? formatMarketDate(lot.buy_date, marketProfile)
+                    : "Date unavailable"}
+                  {days ? ` · ${days}d` : ""}
+                  {completedYears ? ` · ${completedYears}y complete` : ""}
+                </p>
+              </div>
+              <span
+                className={`self-center whitespace-nowrap font-mono text-[12px] ${lotPnl > 0 ? overlayTheme.profit : lotPnl < 0 ? overlayTheme.loss : overlayTheme.muted}`}
+              >
+                {lotPnl > 0 ? "+" : ""}
+                {formatCurrency(lotPnl, marketProfile)}
+              </span>
+            </div>
+          );
+        })}
+      </section>
+      {point.taxSensitive && (
+        <div
+          className={`flex items-center gap-2 border-t px-5 py-3 font-mono text-[12px] ${overlayTheme.taxNotice}`}
+        >
+          <Sparkles aria-hidden="true" size={13} />{" "}
+          {marketProfile.taxReviewAgeDays !== null
+            ? `Loss lot near/over the ${marketProfile.taxReviewAgeDays}-day review threshold.`
+            : "Loss lot flagged for review."}
+        </div>
+      )}
+    </>
+  );
+}
+
+function PhoneDetailsDialog({
+  id,
+  open,
+  onClose,
+  labelledBy,
+  headingRef,
+  headerBottom,
+  bottomOffset,
+  panelClass,
+  handleClass,
+  children,
+  onFocusCapture,
+  onBlurCapture,
+}: {
+  id: string;
+  open: boolean;
+  onClose: () => void;
+  labelledBy: string;
+  headingRef: RefObject<HTMLHeadingElement | null>;
+  headerBottom: number;
+  bottomOffset: number;
+  panelClass: string;
+  handleClass: string;
+  children: ReactNode;
+  onFocusCapture: () => void;
+  onBlurCapture: FocusEventHandler<HTMLDialogElement>;
+}) {
+  const dialogRef = useRef<HTMLDialogElement | null>(null);
+
+  useLayoutEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    if (open && !dialog.open) {
+      dialog.showModal();
+      requestAnimationFrame(() =>
+        headingRef.current?.focus({ preventScroll: true })
+      );
+    } else if (!open && dialog.open) {
+      dialog.close();
+    }
+  }, [headingRef, open]);
+
+  useEffect(() => {
+    if (!open) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [open]);
+
+  const maxHeight = `calc(100dvh - ${headerBottom + bottomOffset + 24}px - env(safe-area-inset-bottom))`;
+
+  return (
+    <dialog
+      id={id}
+      ref={dialogRef}
+      data-details-placement="sheet"
+      aria-labelledby={labelledBy}
+      onCancel={event => {
+        event.preventDefault();
+        onClose();
+      }}
+      onClick={event => {
+        if (event.target === event.currentTarget) onClose();
+      }}
+      onKeyDown={event => {
+        if (event.key !== "Tab") return;
+        const focusable = Array.from(
+          event.currentTarget.querySelectorAll<HTMLElement>(
+            'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
+          )
+        ).filter(
+          element =>
+            !element.hasAttribute("disabled") &&
+            element.getAttribute("aria-hidden") !== "true"
+        );
+        const first = headingRef.current ?? focusable[0];
+        const last = focusable.at(-1);
+        if (!first || !last) return;
+        if (
+          event.shiftKey &&
+          (document.activeElement === first ||
+            document.activeElement === focusable[0])
+        ) {
+          event.preventDefault();
+          last.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault();
+          first.focus();
+        }
+      }}
+      onFocusCapture={onFocusCapture}
+      onBlurCapture={onBlurCapture}
+      className="portfolio-details-dialog fixed inset-x-0 bottom-0 top-auto m-0 w-full max-w-none overflow-hidden border-0 bg-transparent p-0 text-inherit"
+      style={{
+        bottom: `calc(${bottomOffset}px + env(safe-area-inset-bottom))`,
+        maxHeight,
+      }}
+    >
+      <div
+        className={`flex max-h-full min-h-0 flex-col overflow-hidden rounded-t-2xl border backdrop-blur ${panelClass}`}
+        style={{ maxHeight }}
+      >
+        <div
+          aria-hidden="true"
+          className={`mx-auto mt-2 h-1 w-10 shrink-0 rounded-full ${handleClass}`}
+        />
+        <div className="min-h-0 flex-1 overflow-y-auto">{children}</div>
+      </div>
+    </dialog>
+  );
+}
+
 const PortfolioField = forwardRef<PortfolioFieldHandle, PortfolioFieldProps>(
   function PortfolioField(
     {
@@ -166,6 +440,7 @@ const PortfolioField = forwardRef<PortfolioFieldHandle, PortfolioFieldProps>(
       onClearCompany,
       searchTerm,
       activeMatchId,
+      guidedQuestion,
       isWorldFit,
       onWorldFitChange,
       frozen,
@@ -177,6 +452,12 @@ const PortfolioField = forwardRef<PortfolioFieldHandle, PortfolioFieldProps>(
       width: window.innerWidth,
       height: window.innerHeight,
     });
+    const [visibleCatIds, setVisibleCatIds] = useState<Set<string>>(
+      () => new Set()
+    );
+    const [pageVisible, setPageVisible] = useState(
+      () => document.visibilityState !== "hidden"
+    );
     const [labelState, setLabelState] = useState<{
       key: string;
       metrics: Record<string, KittyLabelMeasurement>;
@@ -189,6 +470,7 @@ const PortfolioField = forwardRef<PortfolioFieldHandle, PortfolioFieldProps>(
       null
     );
     const scrollerRef = useRef<HTMLElement | null>(null);
+    const scrollFrameRef = useRef<number | null>(null);
     const worldRef = useRef<HTMLDivElement | null>(null);
     const zeroLineRef = useRef<HTMLDivElement | null>(null);
     const pinnedRowRef = useRef<HTMLDivElement | null>(null);
@@ -200,8 +482,8 @@ const PortfolioField = forwardRef<PortfolioFieldHandle, PortfolioFieldProps>(
     const previousFitRef = useRef(false);
     const pendingCatRef = useRef<string | null>(null);
     const openedDataRef = useRef<string | null>(null);
+    const entrancePlayedRef = useRef(false);
     const detailsHeadingRef = useRef<HTMLHeadingElement | null>(null);
-    const detailsPanelRef = useRef<HTMLElement | null>(null);
     const detailsContainedFocusRef = useRef(false);
     const previousSelectedRef = useRef<string | null>(null);
     const pendingDetailsFocusRef = useRef(false);
@@ -216,6 +498,22 @@ const PortfolioField = forwardRef<PortfolioFieldHandle, PortfolioFieldProps>(
       window.addEventListener("resize", update);
       return () => window.removeEventListener("resize", update);
     }, []);
+
+    useEffect(() => {
+      const update = () =>
+        setPageVisible(document.visibilityState !== "hidden");
+      update();
+      document.addEventListener("visibilitychange", update);
+      return () => document.removeEventListener("visibilitychange", update);
+    }, []);
+
+    useEffect(
+      () => () => {
+        if (scrollFrameRef.current !== null)
+          cancelAnimationFrame(scrollFrameRef.current);
+      },
+      []
+    );
 
     useEffect(() => {
       const header = document.getElementById("ekitty-header");
@@ -322,8 +620,49 @@ const PortfolioField = forwardRef<PortfolioFieldHandle, PortfolioFieldProps>(
     const error = mode === "holdings" ? holdingPack.error : timelinePack.error;
     const activeDataKey =
       mode === "holdings" ? holdingDataKey : timelineDataKey;
+    const awaitingLayout = Boolean(
+      pending || !layout || !labelsReady || resultKey !== activeDataKey
+    );
     const timelineLayout =
       mode === "transactions" ? (layout as TimelineResult | null) : null;
+    useLayoutEffect(() => {
+      const root = scrollerRef.current;
+      if (!root) return;
+      const elements = Array.from(
+        root.querySelectorAll<HTMLElement>("[data-point-id]")
+      );
+      if (!elements.length) {
+        setVisibleCatIds(new Set());
+        return;
+      }
+      if (!("IntersectionObserver" in window)) {
+        setVisibleCatIds(
+          new Set(
+            elements
+              .map(element => element.dataset.pointId)
+              .filter((id): id is string => Boolean(id))
+          )
+        );
+        return;
+      }
+      const observer = new IntersectionObserver(
+        entries => {
+          setVisibleCatIds(current => {
+            const next = new Set(current);
+            entries.forEach(entry => {
+              const id = (entry.target as HTMLElement).dataset.pointId;
+              if (!id) return;
+              if (entry.isIntersecting) next.add(id);
+              else next.delete(id);
+            });
+            return next;
+          });
+        },
+        { root, threshold: 0 }
+      );
+      elements.forEach(element => observer.observe(element));
+      return () => observer.disconnect();
+    }, [layout, mode]);
     const fitScale = useMemo(
       () =>
         layout ? fitFieldScale(layout, sceneSize.width, sceneSize.height) : 1,
@@ -356,18 +695,12 @@ const PortfolioField = forwardRef<PortfolioFieldHandle, PortfolioFieldProps>(
     );
     const motionOrder = useMemo(() => {
       const cats = [...(layout?.cats ?? [])];
-      cats.sort((left, right) => {
-        if (mode === "transactions") {
-          const leftMonth =
-            timelineMonthFromDate(pointsById.get(left.id)?.oldestDate) ?? -1;
-          const rightMonth =
-            timelineMonthFromDate(pointsById.get(right.id)?.oldestDate) ?? -1;
-          if (leftMonth !== rightMonth) return rightMonth - leftMonth;
-        }
-        return right.size - left.size || left.id.localeCompare(right.id);
-      });
+      cats.sort(
+        (left, right) =>
+          right.size - left.size || left.id.localeCompare(right.id)
+      );
       return new Map(cats.map((cat, index) => [cat.id, index]));
-    }, [layout, mode, pointsById]);
+    }, [layout]);
 
     const scrollToCat = useCallback(
       (id: string) => {
@@ -399,6 +732,89 @@ const PortfolioField = forwardRef<PortfolioFieldHandle, PortfolioFieldProps>(
         });
       },
       [catsById, isWorldFit, onWorldFitChange, reducedMotion]
+    );
+
+    const handleCatClick = useCallback(
+      (id: string) => {
+        const point = pointsById.get(id);
+        if (!point) return;
+        if (isWorldFit) {
+          scrollToCat(id);
+          return;
+        }
+        setScrollPosition({
+          left: scrollerRef.current?.scrollLeft ?? 0,
+          top: scrollerRef.current?.scrollTop ?? 0,
+        });
+        if (mode === "transactions") {
+          setCompanyPurchaseId(id);
+          if (selectedId === id) {
+            if (focusedCompany === point.company)
+              onToggleCompany(point.company);
+          } else if (focusedCompany !== point.company) {
+            onToggleCompany(point.company);
+          }
+        }
+        onSelect(id);
+      },
+      [
+        focusedCompany,
+        isWorldFit,
+        mode,
+        onSelect,
+        onToggleCompany,
+        pointsById,
+        scrollToCat,
+        selectedId,
+      ]
+    );
+
+    const revealFocusedCat = useCallback(
+      (id: string) => {
+        const button = document.querySelector<HTMLButtonElement>(
+          `[data-point-id="${CSS.escape(id)}"]`
+        );
+        const scroller = scrollerRef.current;
+        if (!button || !scroller) return;
+        const adjust = () => {
+          if (document.activeElement !== button) return;
+          const rect = button.getBoundingClientRect();
+          const topBoundary = headerBottom + 12;
+          const bottomBoundary =
+            window.innerHeight - (window.innerWidth <= 661 ? 92 : 96);
+          let deltaY = 0;
+          if (rect.height > bottomBoundary - topBoundary) {
+            deltaY = rect.top - topBoundary;
+          } else if (rect.top < topBoundary) {
+            deltaY = rect.top - topBoundary;
+          } else if (rect.bottom > bottomBoundary)
+            deltaY = rect.bottom - bottomBoundary;
+          let deltaX = 0;
+          if (rect.left < 12) deltaX = rect.left - 12;
+          else if (rect.right > window.innerWidth - 12)
+            deltaX = rect.right - (window.innerWidth - 12);
+          if (deltaX || deltaY) {
+            scroller.scrollBy({ left: deltaX, top: deltaY, behavior: "auto" });
+          }
+        };
+        let settleTimer: number | null = null;
+        const cleanup = () => {
+          scroller.removeEventListener("scrollend", scheduleSettle);
+          if (settleTimer !== null) window.clearTimeout(settleTimer);
+          window.clearTimeout(fallbackTimer);
+        };
+        const settle = () => {
+          cleanup();
+          requestAnimationFrame(adjust);
+        };
+        const scheduleSettle = () => {
+          if (settleTimer !== null) window.clearTimeout(settleTimer);
+          settleTimer = window.setTimeout(settle, 60);
+        };
+        const fallbackTimer = window.setTimeout(settle, 400);
+        scroller.addEventListener("scrollend", scheduleSettle);
+      },
+      [headerBottom]
     );
 
     const scrollToOpening = useCallback(
@@ -460,15 +876,65 @@ const PortfolioField = forwardRef<PortfolioFieldHandle, PortfolioFieldProps>(
       () => onWorldFitChange(!isWorldFit),
       [isWorldFit, onWorldFitChange]
     );
+    const restoreSeeAll = useCallback(
+      (fit: boolean) => {
+        onWorldFitChange(fit);
+        if (fit || isWorldFit) return;
+        const scroller = scrollerRef.current;
+        if (!scroller) return;
+        const saved = savedScrollRef.current[activeDataKey] ?? {
+          left: 0,
+          top: 0,
+        };
+        scroller.scrollTo({
+          left: saved.left,
+          top: saved.top,
+          behavior: reducedMotion ? "auto" : "smooth",
+        });
+      },
+      [activeDataKey, isWorldFit, onWorldFitChange, reducedMotion]
+    );
+    const exportPicture = useCallback(
+      async (options: PortfolioPictureInput) => {
+        const root = scrollerRef.current;
+        if (!root || !layout || awaitingLayout)
+          throw new Error("The field is not ready to export yet.");
+        return renderPortfolioPicture(root, layout, pointsById, {
+          ...options,
+          darkMode,
+          marketProfile,
+          showHalos,
+          visualsById,
+        });
+      },
+      [
+        awaitingLayout,
+        darkMode,
+        layout,
+        marketProfile,
+        pointsById,
+        showHalos,
+        visualsById,
+      ]
+    );
     useImperativeHandle(
       ref,
       () => ({
         start,
         focusCat: scrollToCat,
         toggleSeeAll,
+        restoreSeeAll,
         clearCompanyFocus: onClearCompany,
+        exportPicture,
       }),
-      [start, scrollToCat, toggleSeeAll, onClearCompany]
+      [
+        start,
+        scrollToCat,
+        toggleSeeAll,
+        restoreSeeAll,
+        onClearCompany,
+        exportPicture,
+      ]
     );
 
     useLayoutEffect(() => {
@@ -569,23 +1035,72 @@ const PortfolioField = forwardRef<PortfolioFieldHandle, PortfolioFieldProps>(
     const detailsOpen = Boolean(
       selectedPoint && selectedCat && selectedVisible && !isWorldFit
     );
-    const phone = sceneSize.width < 640;
+    const phone = sceneSize.width < 768;
     const detailsWidth = Math.min(336, sceneSize.width - 28);
-    const catHalf = ((selectedCat?.size ?? 0) * scale) / 2;
-    const detailsOnRight =
-      selectedScreenX + catHalf + 24 + detailsWidth <= sceneSize.width - 14;
-    const detailsLeft = clamp(
-      detailsOnRight
-        ? selectedScreenX + catHalf + 24
-        : selectedScreenX - catHalf - 24 - detailsWidth,
-      14,
-      Math.max(14, sceneSize.width - detailsWidth - 14)
+    const catHalf = ((selectedCat?.size ?? 0) / 2) * scale;
+    const catRect = {
+      left: selectedScreenX - catHalf,
+      right: selectedScreenX + catHalf,
+      top: selectedScreenY - catHalf,
+      bottom: selectedScreenY + catHalf,
+    };
+    const detailsHeight = 460;
+    const maxDetailsTop = Math.max(96, sceneSize.height - detailsHeight - 96);
+    const headerRect = {
+      left: 12,
+      right: phone ? sceneSize.width - 12 : 372,
+      top: 12,
+      bottom: headerBottom,
+    };
+    const detailCandidates = [
+      {
+        left: catRect.right + 24,
+        top: clamp(catRect.top, 96, maxDetailsTop),
+      },
+      {
+        left: catRect.left - 24 - detailsWidth,
+        top: clamp(catRect.top, 96, maxDetailsTop),
+      },
+      {
+        left: clamp(catRect.left, 14, sceneSize.width - detailsWidth - 14),
+        top: catRect.top - 24 - detailsHeight,
+      },
+      {
+        left: clamp(catRect.left, 14, sceneSize.width - detailsWidth - 14),
+        top: catRect.bottom + 24,
+      },
+    ].map(candidate => ({
+      ...candidate,
+      right: candidate.left + detailsWidth,
+      bottom: candidate.top + detailsHeight,
+    }));
+    const fittingPlacement = detailCandidates.find(
+      candidate =>
+        candidate.left >= 14 &&
+        candidate.right <= sceneSize.width - 14 &&
+        candidate.top >= 14 &&
+        candidate.bottom <= sceneSize.height - 96 &&
+        !rectsOverlap(candidate, catRect) &&
+        !rectsOverlap(candidate, headerRect)
     );
-    const detailsTop = clamp(
-      selectedScreenY - 110,
-      96,
-      Math.max(96, sceneSize.height - 430)
-    );
+    const fallbackOnRight =
+      sceneSize.width - catRect.right >= catRect.left - 14;
+    const detailsLeft =
+      fittingPlacement?.left ??
+      clamp(
+        fallbackOnRight ? catRect.right + 24 : catRect.left - 24 - detailsWidth,
+        14,
+        Math.max(14, sceneSize.width - detailsWidth - 14)
+      );
+    const detailsTop =
+      fittingPlacement?.top ?? clamp(catRect.top, 96, maxDetailsTop);
+    const detailsPlacement = phone
+      ? "sheet"
+      : fittingPlacement
+        ? fittingPlacement.left > catRect.left
+          ? "beside"
+          : "clear"
+        : "fallback";
     const overlayTheme = getPortfolioOverlayTheme(darkMode);
     const detailsId =
       mode === "transactions" ? "transaction-details" : "holding-details";
@@ -647,10 +1162,14 @@ const PortfolioField = forwardRef<PortfolioFieldHandle, PortfolioFieldProps>(
           focusedCompany !== null &&
           companyMatches.length > 0 &&
           point.company !== focusedCompany;
+        const questionFaded =
+          guidedQuestion !== null &&
+          !matchesGuidedQuestion(point, guidedQuestion);
         if (
           (taxFilter === "highlight" && !point.taxSensitive) ||
           searchHidden ||
-          companyFaded
+          companyFaded ||
+          questionFaded
         )
           ids.add(point.id);
       });
@@ -658,10 +1177,75 @@ const PortfolioField = forwardRef<PortfolioFieldHandle, PortfolioFieldProps>(
     }, [
       companyMatches.length,
       focusedCompany,
+      guidedQuestion,
       mode,
       points,
       searchTerm,
       taxFilter,
+    ]);
+    const catRenderData = useMemo(() => {
+      if (!layout) return [];
+      return layout.cats.flatMap(cat => {
+        const point = pointsById.get(cat.id);
+        if (!point) return [];
+        const visuals = visualsById.get(cat.id)?.visuals ?? {
+          sizeNorm: 0.5,
+          colorNorm: 0,
+          impactNorm: 0,
+        };
+        const metrics = labelState?.metrics[cat.id];
+        const searchMatch =
+          !searchTerm || point.company.toLocaleLowerCase().includes(searchTerm);
+        const searchHidden = Boolean(searchTerm && !searchMatch);
+        const entry: VisiblePoint = {
+          point,
+          size: cat.size,
+          stroke: 2.4,
+          pigment: getKittyPigment(visuals.colorNorm, darkMode),
+          emphasis: getKittyEmphasis(visuals.impactNorm, point.pnl),
+          bobDuration: clamp(
+            3.6 - Math.min(1.75, Math.abs(point.pnlPercent) / 35),
+            1.7,
+            3.6
+          ),
+        };
+        return [
+          {
+            cat,
+            point,
+            entry,
+            searchMatch,
+            searchHidden,
+            muted: mutedIds.has(cat.id),
+            costumes: showCostumes ? (costumesById.get(cat.id) ?? []) : [],
+            layout: {
+              box: cat.box,
+              catX: cat.x,
+              catY: cat.y,
+              labelLines: metrics?.lines ?? [point.company],
+              labelWidth: metrics?.width ?? maxLabelWidth,
+              returnText:
+                metrics?.returnText ?? formatKittyReturn(point, marketProfile),
+              dayMoveText: metrics?.dayMoveText ?? formatKittyDayMove(point),
+              showLabel: !isWorldFit || scale >= 0.85,
+            },
+          },
+        ];
+      });
+    }, [
+      costumesById,
+      darkMode,
+      isWorldFit,
+      labelState,
+      layout,
+      marketProfile,
+      maxLabelWidth,
+      mutedIds,
+      pointsById,
+      scale,
+      searchTerm,
+      showCostumes,
+      visualsById,
     ]);
     const { playOpening } = useFieldChoreography({
       rootRef: scrollerRef,
@@ -691,7 +1275,23 @@ const PortfolioField = forwardRef<PortfolioFieldHandle, PortfolioFieldProps>(
       )
         return;
       scrollToOpening("auto");
-      playOpening();
+      let shouldStageEntrance = true;
+      try {
+        shouldStageEntrance =
+          !entrancePlayedRef.current &&
+          window.sessionStorage.getItem(OPENING_ENTRANCE_KEY) !== "true";
+      } catch {
+        // Storage can be blocked; the entrance remains a one-time enhancement.
+      }
+      entrancePlayedRef.current = true;
+      if (shouldStageEntrance) {
+        playOpening();
+        try {
+          window.sessionStorage.setItem(OPENING_ENTRANCE_KEY, "true");
+        } catch {
+          // The field still works when session storage is unavailable.
+        }
+      }
       openedDataRef.current = activeDataKey;
     }, [
       layout,
@@ -825,11 +1425,7 @@ const PortfolioField = forwardRef<PortfolioFieldHandle, PortfolioFieldProps>(
             : "Each kitty is one holding. Bigger kitties represent more money in the active lens. Scroll in any direction to meet the rest."}
         </p>
         <div className="sr-only" role="status" aria-atomic="true">
-          {pending
-            ? "Updating field layout…"
-            : !layout
-              ? "Arranging kitties…"
-              : (error ?? "")}
+          {awaitingLayout ? "Updating field layout…" : (error ?? "")}
         </div>
         <div className="sr-only" role="status" aria-atomic="true">
           {monthStatus}
@@ -844,7 +1440,7 @@ const PortfolioField = forwardRef<PortfolioFieldHandle, PortfolioFieldProps>(
           tabIndex={0}
           aria-labelledby="portfolio-field-title"
           aria-describedby="portfolio-field-description"
-          aria-busy={pending}
+          aria-busy={awaitingLayout}
           data-kitty-viewport
           data-field-motion={frozen ? "resting" : "active"}
           data-layout-pending={pending}
@@ -857,9 +1453,15 @@ const PortfolioField = forwardRef<PortfolioFieldHandle, PortfolioFieldProps>(
           onClickCapture={handleClickCapture}
           onScroll={event => {
             hasScrolledRef.current = true;
-            setScrollPosition({
-              left: event.currentTarget.scrollLeft,
-              top: event.currentTarget.scrollTop,
+            if (scrollFrameRef.current !== null) return;
+            scrollFrameRef.current = requestAnimationFrame(() => {
+              scrollFrameRef.current = null;
+              const scroller = scrollerRef.current;
+              if (!scroller) return;
+              setScrollPosition({
+                left: scroller.scrollLeft,
+                top: scroller.scrollTop,
+              });
             });
           }}
         >
@@ -898,8 +1500,8 @@ const PortfolioField = forwardRef<PortfolioFieldHandle, PortfolioFieldProps>(
                   <span
                     className={
                       darkMode
-                        ? "absolute -translate-y-1/2 bg-[#101617] px-1 font-mono text-[10px] font-bold text-stone-200"
-                        : "absolute -translate-y-1/2 bg-white px-1 font-mono text-[10px] font-bold text-stone-800"
+                        ? "absolute -translate-y-1/2 bg-[#101617] px-1 font-mono text-[12px] font-bold text-stone-200"
+                        : "absolute -translate-y-1/2 bg-white px-1 font-mono text-[12px] font-bold text-stone-800"
                     }
                     style={{ left: 4, top: timelineLayout.zeroY }}
                   >
@@ -944,8 +1546,8 @@ const PortfolioField = forwardRef<PortfolioFieldHandle, PortfolioFieldProps>(
                         data-month-label
                         className={
                           darkMode
-                            ? "absolute -translate-x-1/2 whitespace-nowrap bg-[#101617] px-1 font-mono text-[10px] font-medium text-stone-200"
-                            : "absolute -translate-x-1/2 whitespace-nowrap bg-white px-1 font-mono text-[10px] font-medium text-stone-700"
+                            ? "absolute -translate-x-1/2 whitespace-nowrap bg-[#101617] px-1 font-mono text-[12px] font-medium text-stone-200"
+                            : "absolute -translate-x-1/2 whitespace-nowrap bg-white px-1 font-mono text-[12px] font-medium text-stone-700"
                         }
                         style={{
                           left: month.left + month.width / 2,
@@ -957,33 +1559,17 @@ const PortfolioField = forwardRef<PortfolioFieldHandle, PortfolioFieldProps>(
                     ))}
                 </div>
               )}
-              {layout.cats.map(cat => {
-                const point = pointsById.get(cat.id);
-                if (!point) return null;
-                const visuals = visualsById.get(cat.id)?.visuals ?? {
-                  sizeNorm: 0.5,
-                  colorNorm: 0,
-                  impactNorm: 0,
-                };
-                const metrics = labelState?.metrics[cat.id];
-                const searchMatch =
-                  !searchTerm ||
-                  point.company.toLocaleLowerCase().includes(searchTerm);
-                const searchHidden = Boolean(searchTerm && !searchMatch);
-                const muted = mutedIds.has(cat.id);
-                const entry: VisiblePoint = {
+              {catRenderData.map(
+                ({
+                  cat,
                   point,
-                  size: cat.size,
-                  stroke: 2.4,
-                  pigment: getKittyPigment(visuals.colorNorm, darkMode),
-                  emphasis: getKittyEmphasis(visuals.impactNorm, point.pnl),
-                  bobDuration: clamp(
-                    3.6 - Math.min(1.75, Math.abs(point.pnlPercent) / 35),
-                    1.7,
-                    3.6
-                  ),
-                };
-                return (
+                  entry,
+                  searchMatch,
+                  searchHidden,
+                  muted,
+                  costumes,
+                  layout: catLayout,
+                }) => (
                   <div
                     key={cat.id}
                     data-cat-id={cat.id}
@@ -1008,13 +1594,17 @@ const PortfolioField = forwardRef<PortfolioFieldHandle, PortfolioFieldProps>(
                       showBadges={showBadges}
                       showHalos={showHalos}
                       darkMode={darkMode}
-                      costumes={
-                        showCostumes ? (costumesById.get(cat.id) ?? []) : []
-                      }
+                      costumes={costumes}
                       marketProfile={marketProfile}
                       focusRingWidth={2 / scale}
                       focusRingOffset={2 / scale}
                       stateRingScale={1 / scale}
+                      focusScrollMarginTop={headerBottom + 12}
+                      focusScrollMarginBottom={
+                        window.innerWidth <= 661 ? 92 : 96
+                      }
+                      inView={visibleCatIds.has(cat.id)}
+                      pageVisible={pageVisible}
                       transaction={mode === "transactions"}
                       detailsId={
                         detailsOpen && selectedId === cat.id
@@ -1026,45 +1616,20 @@ const PortfolioField = forwardRef<PortfolioFieldHandle, PortfolioFieldProps>(
                       tabIndexOverride={
                         searchTerm ? (cat.id === activeMatchId ? 0 : -1) : 0
                       }
-                      layout={{
-                        box: cat.box,
-                        catX: cat.x,
-                        catY: cat.y,
-                        labelLines: metrics?.lines ?? [point.company],
-                        labelWidth: metrics?.width ?? maxLabelWidth,
-                        returnText:
-                          metrics?.returnText ??
-                          formatKittyReturn(point, marketProfile),
-                        dayMoveText:
-                          metrics?.dayMoveText ?? formatKittyDayMove(point),
-                        showLabel: !isWorldFit || scale >= 0.85,
-                      }}
-                      onHover={() => undefined}
-                      onLeave={() => undefined}
-                      onClick={() => {
-                        if (isWorldFit) {
-                          scrollToCat(cat.id);
-                          return;
-                        }
-                        setScrollPosition({
-                          left: scrollerRef.current?.scrollLeft ?? 0,
-                          top: scrollerRef.current?.scrollTop ?? 0,
-                        });
-                        if (mode === "transactions") {
-                          setCompanyPurchaseId(cat.id);
-                          if (selectedId === cat.id) {
-                            if (focusedCompany === point.company)
-                              onToggleCompany(point.company);
-                          } else if (focusedCompany !== point.company) {
-                            onToggleCompany(point.company);
-                          }
-                        }
-                        onSelect(cat.id);
-                      }}
+                      layout={catLayout}
+                      onHover={noop}
+                      onLeave={noop}
+                      onFocused={revealFocusedCat}
+                      guidedFilterActive={guidedQuestion !== null}
+                      guidedMatch={
+                        guidedQuestion === null ||
+                        matchesGuidedQuestion(point, guidedQuestion)
+                      }
+                      onClick={handleCatClick}
                     />
                   </div>
-                );
-              })}
+                )
+              )}
             </div>
           )}
           {mode === "transactions" && timelineLayout && (
@@ -1092,7 +1657,7 @@ const PortfolioField = forwardRef<PortfolioFieldHandle, PortfolioFieldProps>(
                   <span
                     key={`pinned-${month.month ?? "none"}`}
                     data-current-month={current || undefined}
-                    className={`absolute top-0 flex h-full -translate-x-1/2 flex-col items-center justify-center font-mono text-[9px] leading-[11px] ${
+                    className={`absolute top-0 flex h-full -translate-x-1/2 flex-col items-center justify-center font-mono text-[12px] leading-[14px] ${
                       current ? "font-bold" : "font-medium"
                     }`}
                     style={{ left: screenLeft }}
@@ -1104,176 +1669,93 @@ const PortfolioField = forwardRef<PortfolioFieldHandle, PortfolioFieldProps>(
               })}
             </div>
           )}
-          <AnimatePresence>
-            {detailsOpen && selectedPoint && selectedCat && (
-              <motion.section
-                ref={detailsPanelRef}
-                id={detailsId}
-                aria-labelledby={`${detailsId}-title`}
-                initial={
-                  reducedMotion ? false : { opacity: 1, y: 12, scale: 0.98 }
-                }
-                animate={{ y: 0, scale: 1 }}
-                onFocusCapture={() => {
-                  detailsContainedFocusRef.current = true;
-                }}
-                onBlurCapture={event => {
-                  const next = event.relatedTarget;
-                  if (
-                    !(next instanceof Node) ||
-                    !event.currentTarget.contains(next)
-                  )
-                    detailsContainedFocusRef.current = false;
-                }}
-                exit={
-                  reducedMotion
-                    ? { opacity: 0 }
-                    : { opacity: 0, y: 10, scale: 0.98 }
-                }
-                transition={{
-                  duration: reducedMotion ? 0 : 0.22,
-                  ease: [0.23, 1, 0.32, 1],
-                }}
-                className={`fixed z-40 overflow-hidden rounded-2xl border backdrop-blur ${overlayTheme.panel}`}
-                style={
-                  phone
-                    ? {
-                        left: 14,
-                        right: 14,
-                        bottom:
-                          mode === "transactions" && focusedCompany
-                            ? "calc(156px + env(safe-area-inset-bottom))"
-                            : "calc(92px + env(safe-area-inset-bottom))",
-                        maxHeight: "min(60dvh, 520px)",
-                      }
-                    : {
-                        left: detailsLeft,
-                        top: detailsTop,
-                        width: detailsWidth,
-                        maxHeight: `calc(100dvh - ${detailsTop + (mode === "transactions" && focusedCompany ? 156 : 96)}px)`,
-                      }
-                }
-              >
-                <div
-                  className={`flex items-start justify-between border-b px-5 py-4 ${overlayTheme.divider}`}
+          {!phone && (
+            <AnimatePresence>
+              {detailsOpen && selectedPoint && selectedCat && (
+                <motion.section
+                  id={detailsId}
+                  data-details-placement={detailsPlacement}
+                  aria-labelledby={`${detailsId}-title`}
+                  initial={
+                    reducedMotion ? false : { opacity: 1, y: 12, scale: 0.98 }
+                  }
+                  animate={{ y: 0, scale: 1 }}
+                  onFocusCapture={() => {
+                    detailsContainedFocusRef.current = true;
+                  }}
+                  onBlurCapture={event => {
+                    const next = event.relatedTarget;
+                    if (
+                      !(next instanceof Node) ||
+                      !event.currentTarget.contains(next)
+                    )
+                      detailsContainedFocusRef.current = false;
+                  }}
+                  exit={
+                    reducedMotion
+                      ? { opacity: 0 }
+                      : { opacity: 0, y: 10, scale: 0.98 }
+                  }
+                  transition={{
+                    duration: reducedMotion ? 0 : 0.22,
+                    ease: [0.23, 1, 0.32, 1],
+                  }}
+                  className={`fixed z-40 overflow-x-hidden overflow-y-auto rounded-2xl border backdrop-blur ${overlayTheme.panel}`}
+                  style={{
+                    left: detailsLeft,
+                    top: detailsTop,
+                    width: detailsWidth,
+                    maxHeight: `calc(100dvh - ${detailsTop + (mode === "transactions" && focusedCompany ? 156 : 96)}px)`,
+                  }}
                 >
-                  <div>
-                    <h2
-                      ref={detailsHeadingRef}
-                      id={`${detailsId}-title`}
-                      tabIndex={-1}
-                      className={`font-serif text-[19px] leading-5 ${overlayTheme.title}`}
-                    >
-                      {selectedPoint.company}
-                    </h2>
-                    <p
-                      className={`mt-1 font-mono text-[12px] uppercase tracking-[.12em] ${darkMode ? "text-stone-400" : "text-stone-500"}`}
-                    >
-                      {selectedPoint.lots.length === 1
-                        ? "Transaction lot"
-                        : `${selectedPoint.lots.length} transaction lots`}
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={onCloseDetails}
-                    aria-label="Close details"
-                    className={`min-h-11 min-w-11 rounded-full p-1 transition active:scale-95 ${overlayTheme.closeButton}`}
-                  >
-                    <X aria-hidden="true" size={16} />
-                  </button>
-                </div>
-                <div
-                  className={`grid grid-cols-2 gap-x-5 border-b px-5 py-3 ${overlayTheme.divider}`}
-                >
-                  <MetricRow
-                    label="Quantity"
-                    value={formatMarketNumber(selectedPoint.qty, marketProfile)}
-                    theme={overlayTheme}
+                  <PortfolioDetailsContent
+                    point={selectedPoint}
+                    marketProfile={marketProfile}
+                    darkMode={darkMode}
+                    detailsId={detailsId}
+                    headingRef={detailsHeadingRef}
+                    onClose={onCloseDetails}
                   />
-                  <MetricRow
-                    label="Avg. buy"
-                    value={formatPrice(selectedPoint.avgPrice, marketProfile)}
-                    theme={overlayTheme}
-                  />
-                  <MetricRow
-                    label="Current"
-                    value={formatPrice(
-                      selectedPoint.currentPrice,
-                      marketProfile
-                    )}
-                    theme={overlayTheme}
-                  />
-                  <MetricRow
-                    label="Unrealized P&L"
-                    value={`${selectedPoint.pnl > 0 ? "+" : ""}${formatCurrency(selectedPoint.pnl, marketProfile)}`}
-                    theme={overlayTheme}
-                  />
-                </div>
-                <div
-                  tabIndex={0}
-                  role="region"
-                  aria-labelledby={`${detailsId}-lots-title`}
-                  className="max-h-48 overflow-y-auto px-5 py-3"
-                >
-                  <h3
-                    id={`${detailsId}-lots-title`}
-                    className={`mb-2 font-mono text-[12px] uppercase tracking-[.12em] ${overlayTheme.muted}`}
-                  >
-                    Lot breakdown
-                  </h3>
-                  {selectedPoint.lots.map(lot => {
-                    const lotPnl =
-                      lot.buy_qty * (lot.current_price - lot.avg_price);
-                    const days = ageInDays(lot.buy_date);
-                    const completedYears = Math.floor((days ?? 0) / 365);
-                    return (
-                      <div
-                        key={lot.id}
-                        className={`grid grid-cols-[1fr_auto] gap-2 border-t py-2 first:border-t-0 ${overlayTheme.divider}`}
-                      >
-                        <div>
-                          <p
-                            className={`font-mono text-[12px] ${overlayTheme.lotText}`}
-                          >
-                            {lot.buy_qty} ×{" "}
-                            {formatPrice(lot.avg_price, marketProfile)}
-                          </p>
-                          <p
-                            className={`font-mono text-[12px] ${overlayTheme.muted}`}
-                          >
-                            {lot.buy_date
-                              ? formatMarketDate(lot.buy_date, marketProfile)
-                              : "Date unavailable"}
-                            {days ? ` · ${days}d` : ""}
-                            {completedYears
-                              ? ` · ${completedYears}y complete`
-                              : ""}
-                          </p>
-                        </div>
-                        <span
-                          className={`self-center whitespace-nowrap font-mono text-[12px] ${lotPnl > 0 ? overlayTheme.profit : lotPnl < 0 ? overlayTheme.loss : overlayTheme.muted}`}
-                        >
-                          {lotPnl > 0 ? "+" : ""}
-                          {formatCurrency(lotPnl, marketProfile)}
-                        </span>
-                      </div>
-                    );
-                  })}
-                </div>
-                {selectedPoint.taxSensitive && (
-                  <div
-                    className={`flex items-center gap-2 border-t px-5 py-3 font-mono text-[12px] ${overlayTheme.taxNotice}`}
-                  >
-                    <Sparkles aria-hidden="true" size={13} />{" "}
-                    {marketProfile.taxReviewAgeDays !== null
-                      ? `Loss lot near/over the ${marketProfile.taxReviewAgeDays}-day review threshold.`
-                      : "Loss lot flagged for review."}
-                  </div>
-                )}
-              </motion.section>
-            )}
-          </AnimatePresence>
+                </motion.section>
+              )}
+            </AnimatePresence>
+          )}
+          {phone && selectedPoint && selectedCat && (
+            <PhoneDetailsDialog
+              id={detailsId}
+              open={detailsOpen}
+              onClose={onCloseDetails}
+              labelledBy={`${detailsId}-title`}
+              headingRef={detailsHeadingRef}
+              headerBottom={headerBottom}
+              bottomOffset={
+                mode === "transactions" && focusedCompany ? 156 : 76
+              }
+              panelClass={overlayTheme.panel}
+              handleClass={darkMode ? "bg-[#607d85]" : "bg-stone-300"}
+              onFocusCapture={() => {
+                detailsContainedFocusRef.current = true;
+              }}
+              onBlurCapture={event => {
+                const next = event.relatedTarget;
+                if (
+                  !(next instanceof Node) ||
+                  !event.currentTarget.contains(next)
+                )
+                  detailsContainedFocusRef.current = false;
+              }}
+            >
+              <PortfolioDetailsContent
+                point={selectedPoint}
+                marketProfile={marketProfile}
+                darkMode={darkMode}
+                detailsId={detailsId}
+                headingRef={detailsHeadingRef}
+                onClose={onCloseDetails}
+                stickyHeader
+              />
+            </PhoneDetailsDialog>
+          )}
         </section>
         {mode === "transactions" &&
           focusedCompany &&
@@ -1298,7 +1780,7 @@ const PortfolioField = forwardRef<PortfolioFieldHandle, PortfolioFieldProps>(
                 {focusedCompany}
               </span>
               <span
-                className={`shrink-0 font-mono text-[11px] tabular-nums ${
+                className={`shrink-0 font-mono text-[12px] tabular-nums ${
                   darkMode ? "text-stone-300" : "text-stone-600"
                 }`}
               >

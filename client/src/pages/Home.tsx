@@ -28,37 +28,81 @@ import { deriveCostumeStates, type CostumeId } from "@/lib/portfolioCostumes";
 import { buildMrBunglesDigest } from "@/lib/mrBunglesDigest";
 import {
   getMarketProfile,
-  formatMarketDate,
   type MarketProfile,
   type MarketProfileId,
 } from "@shared/marketProfiles";
 import MrBungles from "@/components/MrBungles";
+import { loadDemoPortfolio } from "@/lib/portfolioLoader";
+import { shouldShowOpeningGuide, writeOpeningGuideSeen } from "@/lib/uiState";
 import {
-  getPortfolioFooterClassName,
-  PORTFOLIO_FOOTER_SEPARATOR_CLASS,
-} from "@/lib/portfolioFooter";
-import { parsePortfolioResponse } from "@/lib/portfolioLoader";
-import { legendShouldAutoOpen, writeLegendSeen } from "@/lib/uiState";
+  getPortfolioOpening,
+  type GuidedQuestionId,
+} from "@/lib/portfolioOpening";
+import type { PortfolioPictureScope } from "@/lib/exportPortfolioPicture";
 import {
   useCallback,
   useEffect,
   useMemo,
   useRef,
   useState,
+  type CSSProperties,
   type KeyboardEvent as ReactKeyboardEvent,
 } from "react";
 import { toast } from "sonner";
-import { Link } from "wouter";
 
 type ViewMode = "holdings" | "transactions";
 type TaxFilter = "all" | "highlight" | "isolate";
 
 const PORTFOLIO_CSV_URL = "/data/portfolio.csv";
+const PORTFOLIO_META_URL = "/data/portfolio-meta.json";
+const PORTFOLIO_IMPORT_KEY = "ekitty-portfolio-import-v1";
 const PORTFOLIO_STORAGE_KEY = "ekitty-portfolio-csv";
+const PORTFOLIO_IMPORT_DATE_KEY = "ekitty-portfolio-imported-at-v1";
 const BADGES_STORAGE_KEY = "ekitty-show-pnl-badges-v1";
 const COSTUMES_STORAGE_KEY = "ekitty-show-costumes-v1";
 const MARKET_STORAGE_KEY = "ekitty-market-v1";
 const SHOCKING_PINK = "#ff1493";
+
+type StoredPortfolioImport = {
+  csv: string;
+  importedAt: string | null;
+};
+
+function isStoredPortfolioImport(
+  value: unknown
+): value is StoredPortfolioImport {
+  if (!value || typeof value !== "object") return false;
+  const candidate = value as Record<string, unknown>;
+  return (
+    typeof candidate.csv === "string" &&
+    (typeof candidate.importedAt === "string" || candidate.importedAt === null)
+  );
+}
+
+function readStoredPortfolioImport(
+  storage: Storage
+): StoredPortfolioImport | null {
+  try {
+    const stored = storage.getItem(PORTFOLIO_IMPORT_KEY);
+    if (stored) {
+      try {
+        const parsed: unknown = JSON.parse(stored);
+        if (isStoredPortfolioImport(parsed)) return parsed;
+      } catch {
+        // Fall through to the legacy pair when the atomic entry is malformed.
+      }
+    }
+    const csv = storage.getItem(PORTFOLIO_STORAGE_KEY);
+    return csv
+      ? {
+          csv,
+          importedAt: storage.getItem(PORTFOLIO_IMPORT_DATE_KEY),
+        }
+      : null;
+  } catch {
+    return null;
+  }
+}
 
 export default function Home() {
   const [records, setRecords] = useState<PortfolioLot[]>([]);
@@ -108,9 +152,16 @@ export default function Home() {
   const [focusedCompany, setFocusedCompany] = useState<string | null>(null);
   const [companyQuery, setCompanyQuery] = useState("");
   const [findOpen, setFindOpen] = useState(false);
+  const [headerBottom, setHeaderBottom] = useState(104);
   const [activeMatchIndex, setActiveMatchIndex] = useState(0);
   const [searchStatus, setSearchStatus] = useState("");
   const [uploadNotice, setUploadNotice] = useState<{
+    kind: "error" | "success";
+    message: string;
+  } | null>(null);
+  const [pictureBusy, setPictureBusy] = useState(false);
+  const [pictureIncludeLabels, setPictureIncludeLabels] = useState(false);
+  const [pictureNotice, setPictureNotice] = useState<{
     kind: "error" | "success";
     message: string;
   } | null>(null);
@@ -121,13 +172,26 @@ export default function Home() {
     y: 0,
     visible: false,
   });
-  const [dataUpdatedAt, setDataUpdatedAt] = useState<string | null>(null);
+  const [dataSource, setDataSource] = useState<"demo" | "imported" | null>(
+    null
+  );
+  const [pricesAsOf, setPricesAsOf] = useState<string | null>(null);
+  const [importedAt, setImportedAt] = useState<string | null>(null);
+  const [guidedQuestion, setGuidedQuestion] = useState<GuidedQuestionId | null>(
+    null
+  );
+  const [guidedStatus, setGuidedStatus] = useState("");
+  const [guideVisible, setGuideVisible] = useState(() =>
+    shouldShowOpeningGuide(window.localStorage)
+  );
+  const questionPreviousFitRef = useRef(false);
   const litterboxRef = useRef<HTMLButtonElement | null>(null);
   const drawerInvokerRef = useRef<HTMLElement | null>(null);
   const helpButtonRef = useRef<HTMLButtonElement | null>(null);
   const findButtonRef = useRef<HTMLButtonElement | null>(null);
   const findInputRef = useRef<HTMLInputElement | null>(null);
   const fieldRef = useRef<PortfolioFieldHandle | null>(null);
+  const pictureBusyRef = useRef(false);
   const searchStatusTimer = useRef<number | null>(null);
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(
     () =>
@@ -145,6 +209,21 @@ export default function Home() {
   // Reduced motion pauses the field without touching the user's own Freeze choice,
   // so their intent is preserved when the OS preference is toggled back off.
   const effectiveFrozen = frozen || reducedMotion;
+
+  useEffect(() => {
+    const header = document.getElementById("ekitty-header");
+    if (!header) return;
+    const measure = () =>
+      setHeaderBottom(Math.ceil(header.getBoundingClientRect().bottom));
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(header);
+    window.addEventListener("resize", measure);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", measure);
+    };
+  }, []);
 
   const closeHoldingDetails = useCallback(() => {
     const id = selectedId;
@@ -182,7 +261,6 @@ export default function Home() {
 
   const closeLegend = useCallback(() => {
     setLegendOpen(false);
-    writeLegendSeen(window.localStorage);
     requestAnimationFrame(() =>
       helpButtonRef.current?.focus({ preventScroll: true })
     );
@@ -190,9 +268,11 @@ export default function Home() {
 
   const openDrawer = useCallback(() => {
     drawerInvokerRef.current =
-      document.activeElement instanceof HTMLElement
+      litterboxRef.current ??
+      (document.activeElement instanceof HTMLElement &&
+      document.activeElement !== document.body
         ? document.activeElement
-        : null;
+        : null);
     setDrawerOpen(true);
   }, []);
 
@@ -231,7 +311,6 @@ export default function Home() {
                 ?.focus({ preventScroll: true })
             );
           },
-          markLegendSeen: () => writeLegendSeen(window.localStorage),
         },
         event
       );
@@ -267,6 +346,10 @@ export default function Home() {
         ? asHoldingPoints(eligibleRecords, marketProfile)
         : transactionPoints,
     [eligibleRecords, transactionPoints, viewMode, marketProfile]
+  );
+  const opening = useMemo(
+    () => getPortfolioOpening(points, viewMode, marketProfile),
+    [points, viewMode, marketProfile]
   );
   const costumeLayersById = useMemo(
     () =>
@@ -401,61 +484,102 @@ export default function Home() {
       `Match ${nextIndex + 1} of ${searchMatches.length}: ${match.company}.`
     );
   };
-  const resetViewport = useCallback(() => {
-    setFocusedCompany(null);
-    setCompanyQuery("");
-    setTaxFilter("all");
-    setSelectedId(null);
-    setFrozen(false);
-    setFindOpen(false);
-    setIsWorldFit(false);
-    requestAnimationFrame(() => fieldRef.current?.start());
-  }, []);
+  const resetViewport = useCallback(
+    (count = points.length) => {
+      setFocusedCompany(null);
+      setCompanyQuery("");
+      setTaxFilter("all");
+      setSelectedId(null);
+      setFrozen(false);
+      setFindOpen(false);
+      setGuidedQuestion(null);
+      setGuidedStatus(
+        `Showing all ${count} ${viewMode === "holdings" ? "kitties" : "purchases"}.`
+      );
+      setIsWorldFit(false);
+      requestAnimationFrame(() => fieldRef.current?.start());
+    },
+    [points.length, viewMode]
+  );
 
   const toggleWorldFit = useCallback(() => {
     fieldRef.current?.toggleSeeAll();
   }, []);
 
+  const toggleGuidedQuestion = useCallback(
+    (question: GuidedQuestionId) => {
+      if (guidedQuestion === question) {
+        setGuidedQuestion(null);
+        setGuidedStatus(
+          `Showing all ${points.length} ${viewMode === "holdings" ? "kitties" : "purchases"}.`
+        );
+        fieldRef.current?.restoreSeeAll(questionPreviousFitRef.current);
+        return;
+      }
+      if (guidedQuestion === null) questionPreviousFitRef.current = isWorldFit;
+      const selectedQuestion = opening.questions.find(
+        candidate => candidate.id === question
+      );
+      if (selectedQuestion) {
+        setGuidedStatus(
+          `${selectedQuestion.label}: ${selectedQuestion.count} of ${points.length} ${viewMode === "holdings" ? "kitties" : "purchases"} highlighted; all remain in the field.`
+        );
+      }
+      setCompanyQuery("");
+      setTaxFilter("all");
+      setSelectedId(null);
+      setFocusedCompany(null);
+      setGuidedQuestion(question);
+      setIsWorldFit(true);
+    },
+    [guidedQuestion, isWorldFit, opening.questions, points.length, viewMode]
+  );
+
   useEffect(() => {
     setSelectedId(null);
     setFocusedCompany(null);
+    setGuidedQuestion(null);
+    setGuidedStatus("");
+    setIsWorldFit(false);
   }, [showEtfs, viewMode]);
 
-  const loadPortfolioCsv = useCallback(() => {
-    const stored = localStorage.getItem(PORTFOLIO_STORAGE_KEY);
-    if (stored) {
-      const parsed = parsePortfolioCsv(stored);
-      if (parsed.records.length) {
-        setRecords(parsed.records);
-        setDataUpdatedAt(new Date().toISOString());
-        return;
+  const loadPortfolioCsv = useCallback(async () => {
+    try {
+      const stored = readStoredPortfolioImport(window.localStorage);
+      if (stored) {
+        const parsed = parsePortfolioCsv(stored.csv);
+        if (parsed.records.length) {
+          setRecords(parsed.records);
+          setDataSource("imported");
+          setImportedAt(stored.importedAt);
+          setPricesAsOf(null);
+          return;
+        }
       }
+    } catch {
+      // Storage can be blocked; the demo portfolio still loads normally.
     }
-    fetch(PORTFOLIO_CSV_URL)
-      .then(parsePortfolioResponse)
-      .then(({ records: nextRecords, lastModified }) => {
-        setRecords(nextRecords);
-        setDataUpdatedAt(lastModified ?? new Date().toISOString());
-        setUploadNotice(null);
-      })
-      .catch((error: unknown) => {
-        setUploadNotice({
-          kind: "error",
-          message:
-            error instanceof Error
-              ? error.message
-              : "Portfolio download failed.",
-        });
+
+    try {
+      const { records: nextRecords, pricesAsOf: nextPricesAsOf } =
+        await loadDemoPortfolio(PORTFOLIO_CSV_URL, PORTFOLIO_META_URL);
+      setRecords(nextRecords);
+      setDataSource("demo");
+      setPricesAsOf(nextPricesAsOf);
+      setImportedAt(null);
+      setUploadNotice(null);
+    } catch (error: unknown) {
+      setUploadNotice({
+        kind: "error",
+        message:
+          error instanceof Error ? error.message : "Portfolio download failed.",
       });
+    }
   }, []);
 
   useEffect(() => {
     loadPortfolioCsv();
   }, [loadPortfolioCsv]);
-
-  useEffect(() => {
-    setLegendOpen(legendShouldAutoOpen(window.localStorage));
-  }, []);
 
   useEffect(() => {
     // One-time toast when the OS contrast preference auto-enabled badges and
@@ -506,6 +630,12 @@ export default function Home() {
 
   const importFile = useCallback((file?: File) => {
     if (!file) return;
+    const invoker =
+      document.activeElement instanceof HTMLElement &&
+      document.activeElement !== document.body
+        ? document.activeElement
+        : null;
+    setUploadNotice(null);
     file
       .text()
       .then(text => {
@@ -514,16 +644,46 @@ export default function Home() {
           setUploadNotice({ kind: "error", message: parsed.error });
           return;
         }
-        localStorage.setItem(PORTFOLIO_STORAGE_KEY, text);
+        const savedAt = new Date().toISOString();
+        let savedLocally = true;
+        try {
+          window.localStorage.setItem(
+            PORTFOLIO_IMPORT_KEY,
+            JSON.stringify({ csv: text, importedAt: savedAt })
+          );
+        } catch {
+          savedLocally = false;
+        }
+        if (savedLocally) {
+          try {
+            window.localStorage.removeItem(PORTFOLIO_STORAGE_KEY);
+            window.localStorage.removeItem(PORTFOLIO_IMPORT_DATE_KEY);
+          } catch {
+            // The atomic entry is already persisted; legacy cleanup is optional.
+          }
+        }
         setRecords(parsed.records);
-        setDataUpdatedAt(new Date().toISOString());
+        setDataSource("imported");
+        setImportedAt(savedAt);
+        setPricesAsOf(null);
         setUploadNotice({
           kind: "success",
-          message: `${parsed.records.length} lots loaded into the field.`,
+          message: savedLocally
+            ? `${parsed.records.length} lots loaded. Your portfolio; price date not supplied. Saved in this browser.`
+            : `${parsed.records.length} lots loaded. Your portfolio; price date not supplied. Browser storage is unavailable, so this import lasts only for this visit.`,
         });
         setSelectedId(null);
         setFocusedCompany(null);
         setTaxFilter("all");
+        setGuidedQuestion(null);
+        setGuidedStatus("");
+        if (!invoker?.isConnected) {
+          window.setTimeout(() => {
+            document
+              .querySelector<HTMLElement>("[data-kitty-viewport]")
+              ?.focus({ preventScroll: true });
+          }, 0);
+        }
       })
       .catch(() => {
         setUploadNotice({
@@ -532,6 +692,51 @@ export default function Home() {
         });
       });
   }, []);
+
+  const savePicture = useCallback(
+    async (scope: PortfolioPictureScope) => {
+      if (pictureBusyRef.current) return;
+      const invoker =
+        document.activeElement instanceof HTMLElement
+          ? document.activeElement
+          : null;
+      pictureBusyRef.current = true;
+      setPictureBusy(true);
+      setPictureNotice(null);
+      try {
+        const blob = await fieldRef.current?.exportPicture({
+          scope,
+          includeLabels: pictureIncludeLabels,
+        });
+        if (!blob) throw new Error("The field is not ready to export yet.");
+        const url = URL.createObjectURL(blob);
+        const anchor = document.createElement("a");
+        anchor.href = url;
+        anchor.download = `ekitty-${viewMode}-${scope}.png`;
+        document.body.appendChild(anchor);
+        anchor.click();
+        anchor.remove();
+        window.setTimeout(() => URL.revokeObjectURL(url), 1_000);
+        setPictureNotice({
+          kind: "success",
+          message: `${scope === "view" ? "Current view" : "Whole field"} picture download started.`,
+        });
+      } catch (error: unknown) {
+        setPictureNotice({
+          kind: "error",
+          message:
+            error instanceof Error
+              ? error.message
+              : "The picture could not be saved.",
+        });
+      } finally {
+        pictureBusyRef.current = false;
+        setPictureBusy(false);
+        if (invoker?.isConnected) invoker.focus({ preventScroll: true });
+      }
+    },
+    [pictureIncludeLabels, viewMode]
+  );
 
   const mouseToyActive = mousePosition.visible && !reducedMotion && !drawerOpen;
 
@@ -546,18 +751,36 @@ export default function Home() {
     <>
       <PortfolioHeader
         stats={portfolioStats}
+        headline={opening.headline}
         hasPortfolio={records.length > 0}
         darkMode={darkMode}
         marketProfile={marketProfile}
-        onOpenPortfolio={() => {
-          setViewMode("holdings");
-          openDrawer();
+        viewMode={viewMode}
+        onViewModeChange={setViewMode}
+        dataSource={dataSource}
+        pricesAsOf={pricesAsOf}
+        importedAt={importedAt}
+        onImportFile={importFile}
+        questions={opening.questions}
+        activeQuestion={guidedQuestion}
+        onQuestionToggle={toggleGuidedQuestion}
+        guideVisible={guideVisible}
+        onDismissGuide={() => {
+          setGuideVisible(false);
+          writeOpeningGuideSeen(window.localStorage);
+          requestAnimationFrame(() =>
+            document
+              .getElementById("portfolio-headline")
+              ?.focus({ preventScroll: true })
+          );
         }}
         onFind={toggleFind}
         findOpen={findOpen}
         findButtonRef={findButtonRef}
+        inert={drawerOpen}
       />
       <main
+        inert={drawerOpen}
         data-mouse-cursor={mouseToyActive}
         onPointerMove={event => {
           if (
@@ -611,7 +834,7 @@ export default function Home() {
             if (drawerOpen) closeDrawer();
             else openDrawer();
           }}
-          onStart={resetViewport}
+          onStart={() => resetViewport()}
           onToggleSeeAll={toggleWorldFit}
           onToggleTheme={() => setDarkMode(current => !current)}
           onToggleHelp={() => {
@@ -638,6 +861,12 @@ export default function Home() {
         </div>
         <div className="sr-only" role="status" aria-atomic="true">
           {uploadNotice?.message ?? ""}
+        </div>
+        <div className="sr-only" role="status" aria-atomic="true">
+          {guidedStatus}
+        </div>
+        <div className="sr-only" role="status" aria-atomic="true">
+          {pictureNotice?.message ?? ""}
         </div>
         {records.length === 0 && (
           <div
@@ -695,8 +924,8 @@ export default function Home() {
                 <p
                   className={
                     darkMode
-                      ? "mt-2 font-mono text-[10px] tracking-[.12em] text-stone-400"
-                      : "mt-2 font-mono text-[10px] tracking-[.12em] text-stone-400"
+                      ? "mt-2 font-mono text-[12px] tracking-[.12em] text-stone-300"
+                      : "mt-2 font-mono text-[12px] tracking-[.12em] text-stone-600"
                   }
                 >
                   or click to browse · columns: company · buy_qty · avg_price ·
@@ -715,11 +944,11 @@ export default function Home() {
                 className={
                   uploadNotice.kind === "error"
                     ? darkMode
-                      ? "mt-6 font-mono text-[10px] text-[#ff6b6b]"
-                      : "mt-6 font-mono text-[10px] text-[#ff3b3b]"
+                      ? "mt-6 font-mono text-[12px] text-[#ff6b6b]"
+                      : "mt-6 font-mono text-[12px] text-[#c52222]"
                     : darkMode
-                      ? "mt-6 font-mono text-[10px] text-[#4ade80]"
-                      : "mt-6 font-mono text-[10px] text-emerald-700"
+                      ? "mt-6 font-mono text-[12px] text-[#4ade80]"
+                      : "mt-6 font-mono text-[12px] text-emerald-700"
                 }
               >
                 {uploadNotice.message}
@@ -729,8 +958,13 @@ export default function Home() {
         )}
         {records.length > 0 && (
           <search
-            className={`fixed bottom-11 left-1/2 z-40 flex -translate-x-1/2 items-center gap-2 rounded-full border px-4 shadow-[0_6px_18px_-12px_rgba(41,37,36,.28)] max-md:bottom-auto max-md:top-[11.5rem] ${!findOpen ? "max-md:hidden" : ""} ${darkMode ? "border-[#607d85] bg-[#142022] text-stone-100" : "border-[#76706a] bg-white text-stone-900"}`}
-            style={{ width: "min(420px, calc(100vw - 24px))" }}
+            className={`fixed bottom-11 left-1/2 z-40 flex -translate-x-1/2 items-center gap-2 rounded-full border px-4 shadow-[0_6px_18px_-12px_rgba(41,37,36,.28)] max-md:bottom-auto max-md:top-[var(--search-top)] ${!findOpen ? "max-md:hidden" : ""} ${darkMode ? "border-[#607d85] bg-[#142022] text-stone-100" : "border-[#76706a] bg-white text-stone-900"}`}
+            style={
+              {
+                width: "min(420px, calc(100vw - 24px))",
+                "--search-top": `${headerBottom + 12}px`,
+              } as CSSProperties
+            }
           >
             <label htmlFor="holding-search" className="sr-only">
               Find a company
@@ -743,13 +977,13 @@ export default function Home() {
               value={companyQuery}
               onChange={event => setCompanyQuery(event.target.value)}
               onKeyDown={handleSearchKeyDown}
-              className="h-11 min-w-0 flex-1 bg-transparent font-mono text-[12px] outline-none placeholder:text-stone-500"
+              className="h-11 min-w-0 flex-1 bg-transparent font-mono text-[12px] outline-none placeholder:text-stone-600"
               placeholder="Find a company"
             />
             {searchTerm && (
               <span
                 aria-hidden="true"
-                className="shrink-0 font-mono text-[12px] tabular-nums text-stone-500"
+                className="shrink-0 font-mono text-[12px] tabular-nums text-stone-700 dark:text-stone-300"
               >
                 {searchMatches.length}
               </span>
@@ -779,6 +1013,7 @@ export default function Home() {
           onClearCompany={() => setFocusedCompany(null)}
           searchTerm={searchTerm}
           activeMatchId={searchMatches[safeActiveMatchIndex]?.id}
+          guidedQuestion={guidedQuestion}
           isWorldFit={isWorldFit}
           onWorldFitChange={setIsWorldFit}
           frozen={effectiveFrozen}
@@ -829,13 +1064,19 @@ export default function Home() {
           setTaxFilter={filter => {
             setTaxFilter(filter);
             setSelectedId(null);
+            setGuidedQuestion(null);
+            setGuidedStatus("");
           }}
           showEtfs={showEtfs}
           setShowEtfs={setShowEtfs}
           darkMode={darkMode}
           etfLotCount={etfLotCount}
           marketId={marketId}
-          setMarketId={setMarketId}
+          setMarketId={id => {
+            setMarketId(id);
+            setGuidedQuestion(null);
+            setGuidedStatus("");
+          }}
           marketProfile={marketProfile}
           frozen={frozen}
           setFrozen={setFrozen}
@@ -848,22 +1089,42 @@ export default function Home() {
           setShowCostumes={setShowCostumes}
           onImportFile={importFile}
           uploadNotice={uploadNotice}
+          onSavePicture={savePicture}
+          pictureBusy={pictureBusy}
+          pictureNotice={pictureNotice}
+          pictureIncludeLabels={pictureIncludeLabels}
+          setPictureIncludeLabels={setPictureIncludeLabels}
           hasDates={transactionPoints.some(point => Boolean(point.oldestDate))}
           onRestore={() => {
             setUploadNotice(null);
-            fetch(PORTFOLIO_CSV_URL)
-              .then(parsePortfolioResponse)
-              .then(({ records: nextRecords, lastModified }) => {
-                localStorage.removeItem(PORTFOLIO_STORAGE_KEY);
+            loadDemoPortfolio(PORTFOLIO_CSV_URL, PORTFOLIO_META_URL)
+              .then(({ records: nextRecords, pricesAsOf: nextPricesAsOf }) => {
+                try {
+                  window.localStorage.removeItem(PORTFOLIO_IMPORT_KEY);
+                  window.localStorage.removeItem(PORTFOLIO_STORAGE_KEY);
+                  window.localStorage.removeItem(PORTFOLIO_IMPORT_DATE_KEY);
+                } catch {
+                  // The demo still loads when browser storage is blocked.
+                }
                 setRecords(nextRecords);
-                setDataUpdatedAt(lastModified ?? new Date().toISOString());
+                setDataSource("demo");
+                setPricesAsOf(nextPricesAsOf);
+                setImportedAt(null);
                 setUploadNotice({
                   kind: "success",
                   message: `${nextRecords.length} lots reloaded from portfolio.csv.`,
                 });
+                const nextEligibleRecords = showEtfs
+                  ? nextRecords
+                  : nextRecords.filter(record => !record.isETF);
+                const restoredPointCount = (
+                  viewMode === "holdings"
+                    ? asHoldingPoints(nextEligibleRecords, marketProfile)
+                    : asTransactionPoints(nextEligibleRecords, marketProfile)
+                ).length;
                 setSelectedId(null);
                 setFocusedCompany(null);
-                resetViewport();
+                resetViewport(restoredPointCount);
               })
               .catch((error: unknown) => {
                 setUploadNotice({
@@ -879,11 +1140,11 @@ export default function Home() {
           loadedLotCount={eligibleRecords.length}
         />
         <MrBungles
-          key={`${JSON.stringify(mrBunglesDigest)}${viewMode}${visualLens}`}
           digest={mrBunglesDigest}
           viewMode={viewMode}
           darkMode={darkMode}
           frozen={effectiveFrozen}
+          suspended={drawerOpen || legendOpen || Boolean(selectedId)}
           onShowMe={focusMrBunglesTarget}
           onSpeak={() => {
             setSelectedId(null);
@@ -892,40 +1153,6 @@ export default function Home() {
           }}
         />
       </main>
-      <footer className={getPortfolioFooterClassName(darkMode)}>
-        <span>
-          Data updated{" "}
-          {dataUpdatedAt ? formatMarketDate(dataUpdatedAt, marketProfile) : "—"}
-        </span>
-        <span aria-hidden="true" className={PORTFOLIO_FOOTER_SEPARATOR_CLASS}>
-          ·
-        </span>
-        <Link
-          href="/privacy"
-          className={
-            darkMode
-              ? "transition hover:text-stone-200"
-              : "transition hover:text-stone-800"
-          }
-        >
-          Privacy
-        </Link>
-        <span aria-hidden="true" className={PORTFOLIO_FOOTER_SEPARATOR_CLASS}>
-          ·
-        </span>
-        <a
-          href="https://thecontrarian.in"
-          target="_blank"
-          rel="noreferrer"
-          className={
-            darkMode
-              ? "transition hover:text-stone-200"
-              : "transition hover:text-stone-800"
-          }
-        >
-          © 2026 Mahesh Shantaram / thecontrarian.in
-        </a>
-      </footer>
     </>
   );
 }

@@ -25,7 +25,6 @@ describe("closeTopOverlay", () => {
         closeLegend,
         closeSelected,
         closeCompanyFocus,
-        markLegendSeen: vi.fn(),
       },
       event
     );
@@ -53,7 +52,6 @@ describe("closeTopOverlay", () => {
         closeLegend: vi.fn(),
         closeSelected: vi.fn(),
         closeCompanyFocus,
-        markLegendSeen: vi.fn(),
       },
       event
     );

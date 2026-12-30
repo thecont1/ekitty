@@ -1,28 +1,32 @@
 import { describe, expect, it } from "vitest";
-import { legendShouldAutoOpen, readLegendSeen, writeLegendSeen } from "./uiState";
+import { shouldShowOpeningGuide, writeOpeningGuideSeen } from "./uiState";
 
-describe("legend persistence", () => {
-  it("auto-opens until the versioned seen flag is explicitly written", () => {
+describe("opening guidance persistence", () => {
+  it("shows until dismissed and then stays dismissed", () => {
     const values = new Map<string, string>();
     const storage = {
       getItem: (key: string) => values.get(key) ?? null,
-      setItem: (key: string, value: string) => { values.set(key, value); },
+      setItem: (key: string, value: string) => {
+        values.set(key, value);
+      },
     };
 
-    expect(readLegendSeen(storage)).toBe(false);
-    expect(legendShouldAutoOpen(storage)).toBe(true);
-    writeLegendSeen(storage);
-    expect(readLegendSeen(storage)).toBe(true);
-    expect(legendShouldAutoOpen(storage)).toBe(false);
+    expect(shouldShowOpeningGuide(storage)).toBe(true);
+    writeOpeningGuideSeen(storage);
+    expect(shouldShowOpeningGuide(storage)).toBe(false);
   });
 
   it("fails open when storage access is blocked", () => {
     const storage = {
-      getItem: () => { throw new Error("blocked"); },
-      setItem: () => { throw new Error("blocked"); },
+      getItem: () => {
+        throw new Error("blocked");
+      },
+      setItem: () => {
+        throw new Error("blocked");
+      },
     };
 
-    expect(legendShouldAutoOpen(storage)).toBe(true);
-    expect(() => writeLegendSeen(storage)).not.toThrow();
+    expect(shouldShowOpeningGuide(storage)).toBe(true);
+    expect(() => writeOpeningGuideSeen(storage)).not.toThrow();
   });
 });

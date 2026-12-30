@@ -20,6 +20,10 @@ client/
     lib/
       portfolio.ts        # CSV parsing + all financial calculations (pure)
       portfolioVisuals.ts # visual encoding: size/pigment/emphasis per lens (pure)
+      portfolioOpening.ts # factual headline + guided-question counts (pure)
+      portfolioMeta.ts    # validated demo price-date metadata (pure)
+      kittyExpressions.ts # return-based face derivation (pure)
+      exportPortfolioPicture.ts # Canvas 2D PNG rendering (browser-only)
       packField.ts        # deterministic Holdings/Timeline packing (pure)
       kittyLabels.ts      # canvas-measured cat labels (browser-only)
       uiState.ts          # UI state helpers (pure)
@@ -74,8 +78,10 @@ Pipeline:
    - `trade-quality` — size from P&L magnitude, colour from entry quality
    - `capital-at-risk` — alternative risk-weighted encoding
    - Normalisation uses linear or √ scaling with clamped percentiles so one whale holding doesn't flatten the entire palette.
-4. **Layout** — deterministic overlap-free packing for Holdings and Transactions (`packField.ts`). Both views share measured labels, native scrolling, selection, search, Start, and See all.
-5. **Animate** — see §4.
+4. **Opening** — `portfolioOpening.ts` derives the headline and guided-question counts from the active view's points. Deep losses are at least 25% below cost; movers require a verified previous close and an absolute move of at least 2%; tax review uses the active market profile.
+5. **Expression** — `kittyExpressions.ts` derives content above +1%, neutral within ±1%, and worried below −1%; zero-cost or invalid returns stay neutral.
+6. **Layout** — deterministic overlap-free packing for Holdings and Transactions (`packField.ts`). Both views share measured labels, native scrolling, selection, search, Start, and See all.
+7. **Animate** — see §4.
 
 ### Data honesty rules
 
@@ -83,7 +89,8 @@ These are enforced in code, not convention:
 
 - **Day-change is never imputed.** `prev_close_price` is optional per lot. Day-mover values are computed only when _every_ contributing lot has a valid positive previous close; partial coverage renders as "unavailable", never zero.
 - **Current-value-by-date ≠ historical value.** The (prototype-stage) cumulative series idea is explicitly gated in `docs/timeline-storytelling-spike.md`: with only today's marks, a dated value series answers "what would accumulated lots be worth today", not "what was the portfolio worth then". The doc requires explicit labelling and a ship/reject review gate.
-- Uploaded CSVs are stored in `localStorage` under `ekitty-portfolio-csv`; "Reload portfolio.csv" clears it and refalls back to the served file (whose `Last-Modified` becomes the "data updated" dateline).
+- Uploaded CSVs are stored in `localStorage` under `ekitty-portfolio-csv`, with the saved import timestamp under `ekitty-portfolio-imported-at-v1`. The header labels them “Your portfolio”, shows the import date, and states that the price date was not supplied.
+- The demo CSV and `portfolio-meta.json` are fetched with `cache: "no-cache"`. `pricesAsOf` is validated as a real ISO calendar date and displayed independently of the computer clock. Missing or invalid metadata renders “Price date not supplied”; `Last-Modified` is never presented as the price date.
 - Tax flags are the existing loss-plus-330-day age heuristic, not verified tax eligibility. Holding age means oldest known lot; no missing dates, prior closes, history, volatility, or quote freshness are invented.
 
 ## 4. Rendering and animation
@@ -96,14 +103,29 @@ These are enforced in code, not convention:
 
 **Transactions navigation** — the same native two-axis scroller used by Holdings carries the timeline. Start opens the latest purchase month with the zero line in view. Month labels sit on the line and duplicate into a pinned row below the header whenever the line leaves the viewport; the active month is announced after scrolling settles. Same-company focus fades other companies without moving cats, and Previous/Next purchases move focus to off-screen matches.
 
-**Field choreography** — `useFieldChoreography.ts` uses GSAP only for compositor-friendly `opacity`/`transform` work: a staggered opening reveal ordered by holding weight or latest purchase month, a left-to-right zero-line draw, month-label entrance, See all zoom, pinned-month row slide, same-company fade stagger, and a subtle selected-focus ring bloom. Native scrolling remains the only user-driven pan/zoom mechanism. Freeze and reduced motion skip movement and apply final states immediately; no animation changes layout or financial data.
+**Field choreography** — `useFieldChoreography.ts` uses GSAP only for compositor-friendly `opacity`/`transform` work: a staggered opening reveal of visible cats ordered largest first, a left-to-right zero-line draw, month-label entrance, See all zoom, pinned-month row slide, same-company fade stagger, and a subtle selected-focus ring bloom. Native scrolling remains the only user-driven pan/zoom mechanism. Freeze and reduced motion skip movement and apply final states immediately; no animation changes layout or financial data.
+
+**First-session entrance** — the opening reveal plays once per tab session, largest first, with a 12px rise and opacity over at most 900ms. `sessionStorage` suppresses repeat visits; reduced motion and Freeze apply the final state without movement. The factual headline renders immediately and is never animated.
+
+**Guided questions** — selecting a question saves the current See all state, fits the field, and fades non-matches to 20% without removing or moving them. Selecting the same question again restores the prior See all state and scroll position. Questions with no matches, no verified day-change coverage, or no market tax rule are omitted.
+
+**Details placement** — desktop placement tests right, left, above, and below candidates against the selected cat and header, then uses the first clear fit. Widths below 768px use a native modal `<dialog>` in the top layer, with focus trapping, inert background, Escape dismissal, a height cap below the measured header, and a scrollable body above the persistent controls. Metric values stay on one line.
+
+**Expressions and reaction** — `PortfolioKittySvg` changes only the eyes and mouth for content, neutral, and worried states. `CatGlyph` triggers one 220ms blink/paw-dip reaction on hover, focus, or tap, guarded by Freeze and reduced motion. The accessible cat name includes the expression label.
+
+**Viewport-only bob** — a shared `IntersectionObserver` watches the real cat buttons with a zero threshold. Only intersecting cats receive the 0–2px bob animation. `visibilitychange` removes the animation while the tab is hidden; Freeze and reduced motion apply the same static final state.
+
+**Picture export** — `exportPortfolioPicture.ts` uses standard Canvas 2D and serialized SVG images, not the volatility-gated `canvas-html` API. It exports either the current field viewport or the whole packed field, caps output at 4096px, and draws no text by default. Optional labels include company names and return percentages only; amounts are never drawn.
 
 **Accessibility constraints baked into motion:**
 
 - `prefers-reduced-motion` freezes bobbing (`effectiveFrozen`) while keeping every interaction functional.
 - Every cat is a real `<button>` with a fully descriptive `aria-label` (company, profit/loss, amount, percent, active lens, day move, ETF/tax status). Transaction names also include purchase date, quantity, average buy, invested value, and current value.
+- Cat accessible names include the derived expression; the legend provides text equivalents for all three faces.
 - The shared scroll region is focusable, named, and padded so focused cats clear the fixed header and control bar. Search exposes one debounced polite status and Enter cycles matches without moving focus.
 - Controls meet 48px minimum touch targets; hover affordances have focus equivalents.
+- Mr. Bungles reveals a privacy notice on first mouse hover, keyboard focus, or tap. The first activation only confirms the notice; a later activation sends the digest. The notice auto-dismisses and never remains over the field after sending.
+- Persistent field, drawer, legend, and detail text is at least 12px. Privacy and credit links live in Help and Settings rather than a low-contrast fixed footer.
 
 ### Costume semantics
 
@@ -128,7 +150,7 @@ Each kitty may wear one main costume (plus an ETF basket). `deriveCostumeStates(
 
 The design language ("Inkfield Menagerie", documented in `ideas.md`) drives several technical choices:
 
-- **White canvas sovereignty.** The field remains primary; five compact labelled controls persist in a solid adaptive bar, and accounting stays behind Settings. Overlays are temporary and subordinate to the cats.
+- **White canvas sovereignty.** The field remains primary; the factual header stays compact, five labelled controls persist in a solid adaptive bar, and accounting stays behind Settings. Overlays are temporary and subordinate to the cats.
 - **Typography:** DM Mono for everything numeric/control, Fraunces reserved for the drawer title and focus label (editorial contrast), loaded via Google Fonts with `display=swap`.
 - **Catkin Gold `#D8AE37` is semantically reserved** for tax-loss collars and key emphasis, and is the dark-theme focus colour — never decoration. The light-theme focus token uses high-contrast charcoal so the ring remains visible on white.
 - **Colour direction:** gains use alpine-to-emerald greens, losses clay-to-rose reds (`#17885b`/`#ff3b3b`, dark-mode variants `#4ade80`/`#ff6b6b`). Dark mode is a full token set in `index.css` toggled through `ThemeContext`, not a filter.
@@ -161,9 +183,9 @@ Mr. Bungles is an optional, click-only AI commentary feature: the Glass Kitty pe
 
 ## 7. Testing
 
-Unit tests target the **pure layers** — `lib/portfolio.test.ts`, `portfolioAcceptance.test.ts`, `portfolioVisuals.test.ts`, `packField.test.ts`, `timelineMonth.test.ts`, `portfolioOverlays.test.ts`, `uiState.test.ts` — covering CSV edge cases, aggregation correctness, percentile/normalisation behaviour, deterministic Holdings/Timeline packing, area proportionality, real-data no-overlap checks, undated placement, long histories, timezone-safe month derivation, and UI-state helpers. Because the Vite root is `client/`, all tests — including the server HTTP endpoint tests (`lib/mrBunglesEndpoint.test.ts`) — live under `client/src`. Run with `pnpm test` or `pnpm exec vitest` (Vitest 4).
+Unit tests target the **pure layers** — `lib/portfolio.test.ts`, `portfolioAcceptance.test.ts`, `portfolioVisuals.test.ts`, `portfolioOpening.test.ts`, `portfolioMeta.test.ts`, `portfolioLoader.test.ts`, `kittyExpressions.test.ts`, `packField.test.ts`, `timelineMonth.test.ts`, `portfolioOverlays.test.ts`, `uiState.test.ts` — covering CSV edge cases, aggregation correctness, percentile/normalisation behaviour, factual headline/question counts, metadata validation and no-cache loading, expression thresholds, deterministic Holdings/Timeline packing, area proportionality, real-data no-overlap checks, undated placement, long histories, timezone-safe month derivation, and UI-state helpers. Because the Vite root is `client/`, all tests — including the server HTTP endpoint tests (`lib/mrBunglesEndpoint.test.ts`) — live under `client/src`. Run with `pnpm test` or `pnpm exec vitest` (Vitest 4).
 
-SSR component tests cover glyph paths, costume layers, accessible labels, and legend scope. Browser checks validate perceptual rendering and interaction at desktop/mobile sizes, in both themes, with keyboard and reduced motion. Additional data acceptance scripts include:
+SSR component tests cover glyph paths, expressions, costume layers, accessible labels, and legend scope. Browser checks validate perceptual rendering and interaction at desktop/mobile sizes, in both themes, with keyboard and reduced motion, plus visibility-aware bobbing and text-free/labeled PNG export. Additional data acceptance scripts include:
 
 - `scripts/verify-august-placement.mts` — reports specific companies' transaction month indices against the true first/last dated months, with no 24/48-month cap.
 - `scripts/verify-refresh.mts` — parses the current canonical CSV and summarises rows/dated rows/ETF classification/year-badge eligibility against expectations after each data refresh.
@@ -177,7 +199,7 @@ This split is deliberate: financial math and both packing modes are exact and re
 - **Market profiles.** `shared/marketProfiles.ts` is the single source of currency code/symbol, digit grouping, date style, and the age-based loss-review threshold per market (India default; US, Singapore, UK companions — SG/UK set `taxReviewAgeDays: null` rather than inventing a threshold). The drawer switch re-dresses the field live; the digest carries `market` so Mr. Bungles speaks the same units, and the schema validates `taxFlag` against the profile's threshold.
 - **Single-page scope.** wouter routes exist for `/`, `/privacy`, and a 404 fallback; there is no deep-linkable state (drawer open, selected cat, zoom). State is intentionally ephemeral except the imported CSV.
 - **localStorage as the only persistence.** Clearing site data loses an uploaded portfolio. The canonical `portfolio.csv` in-repo is the durable record.
-- **Prices are manual.** `current_price` comes from whatever produced the CSV. Nothing fetches live quotes — a privacy choice, not an oversight.
+- **Prices are manual.** `current_price` comes from whatever produced the CSV. Nothing fetches live quotes — a privacy choice, not an oversight. The demo date comes only from committed metadata; imports do not claim a price date.
 - **Daily-move text uses verified prior-close data.** The canonical `client/public/data/portfolio.csv` was refreshed from Yahoo Finance NSE chart data on 30 December 2026 and every lot has a positive `prev_close_price`. A violet line appears only for moves of at least 2%; missing coverage suppresses it for the affected holding. Never synthesize it.
 - **Transactions has no month cap or zoom window.** Every month between the first and last dated purchase renders, empty months included. Native scrolling replaces the old camera, month zoom, and older/newer buttons.
 - **Dev scripts assume Linux paths** (`scripts/*.mts`); they're migration artifacts from the original build environment, not part of the runtime.
@@ -185,6 +207,7 @@ This split is deliberate: financial math and both packing modes are exact and re
 - **Do not exclude tests from `tsconfig.json`.** An excluded test opens in an IDE inferred project without `paths`, so imports such as `@shared/*` degrade to `any` and callbacks report `noImplicitAny`; keeping tests included makes editor diagnostics match `pnpm check`.
 - **Tailwind v4 `focus-visible:outline` never sets `outline-style`.** Use `focus-visible:outline-solid` for focus rings on non-`button`/`select`/`input` elements. The global rule in `index.css` covers buttons, selects, inputs, and the shared scroll region.
 - **Standalone SVG mounts need explicit size.** `PortfolioKittySvg` carries no width/height attributes; browser-default 300×150 overflows small wrappers — set `width:100%;height:100%` (or fixed dims) on the host.
+- **Picture export is local and text-free by default.** Canvas rendering uses serialized SVG images and never draws amounts. Company names and return percentages appear only after explicit opt-in.
 - **Guard stale async `finally` blocks by controller.** When a new request can start before an old one settles, compare `pendingAbort.current !== controller` inside `finally` so an old request can't clear the new one's busy state or timeout.
 
 ## 9. Extension points
