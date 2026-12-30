@@ -15,8 +15,8 @@ client/
   index.html              # Vite entry; fonts, analytics snippet
   public/data/            # canonical portfolio.csv (served at /data/)
   src/
-    pages/Home.tsx        # portfolio state, Transactions physics/camera, interactions
-    components/           # HoldingsField, CatGlyph, FieldControls, Drawer, Header, Legend
+    pages/Home.tsx        # portfolio state, search, controls, and interactions
+    components/           # PortfolioField, CatGlyph, FieldControls, Drawer, Header, Legend
     lib/
       portfolio.ts        # CSV parsing + all financial calculations (pure)
       portfolioVisuals.ts # visual encoding: size/pigment/emphasis per lens (pure)
@@ -24,7 +24,7 @@ client/
       kittyLabels.ts      # canvas-measured cat labels (browser-only)
       uiState.ts          # UI state helpers (pure)
       *.test.ts           # vitest unit tests for the pure modules
-    hooks/                # usePackedField, usePersistFn, useComposition, useMobile
+    hooks/                # usePackedField/usePackedTimeline, usePersistFn, useComposition, useMobile
     contexts/ThemeContext # light/dark mode
 shared/const.ts           # constants shared between client and server
 shared/mrBungles.ts       # Mr. Bungles digest schema + grounded directive builders (client and server)
@@ -46,7 +46,7 @@ vite.config.ts            # build config + three custom dev plugins
 | Build tool        | Vite                                                                                | 7.3.8   |
 | Styling           | Tailwind CSS v4 (`@tailwindcss/vite`, CSS-first config)                             | 4.1     |
 | Component library | shadcn/ui-style Radix primitives in `components/ui/`                                | —       |
-| Animation         | CSS transitions + GSAP camera tweens + Transactions `requestAnimationFrame` physics | 3.15    |
+| Animation         | CSS transitions + Framer Motion overlays                                            | —       |
 | Charts            | None in the shipped path (recharts present only for a `ui/chart.tsx` shim)          | —       |
 | Server (prod)     | Express static file server, bundled with esbuild                                    | 4.21    |
 | Router            | wouter (patched — see §6)                                                           | 3.7     |
@@ -58,7 +58,7 @@ vite.config.ts            # build config + three custom dev plugins
 ### Deliberate absences
 
 - **No state-management library.** The app is one screen; `useState`/`useMemo` in `Home.tsx` plus a theme context cover it. Redux/Zustand would be architecture tourism.
-- **No charting library.** The transaction timeline is drawn as positioned DOM nodes on a GSAP-transformed world container, not as a chart. A chart lib would fight the physics-field metaphor.
+- **No charting library.** The transaction timeline is drawn as positioned DOM nodes inside the shared native scroller, not as a chart. A chart lib would fight the ink-field metaphor.
 - **No backend portfolio logic.** The sole exception is `POST /api/mr-bungles`: a bounded, validated, cached forwarder to an env-configured model provider; portfolio calculations stay client-side.
 
 ## 3. Data model and pipeline
@@ -74,7 +74,7 @@ Pipeline:
    - `trade-quality` — size from P&L magnitude, colour from entry quality
    - `capital-at-risk` — alternative risk-weighted encoding
    - Normalisation uses linear or √ scaling with clamped percentiles so one whale holding doesn't flatten the entire palette.
-4. **Layout** — deterministic overlap-free packing for Holdings (`packField.ts`); the existing force-directed month-strip simulation remains for Transactions until phase 2.
+4. **Layout** — deterministic overlap-free packing for Holdings and Transactions (`packField.ts`). Both views share measured labels, native scrolling, selection, search, Start, and See all.
 5. **Animate** — see §4.
 
 ### Data honesty rules
@@ -92,13 +92,15 @@ These are enforced in code, not convention:
 
 **Holdings scrolling** — one fixed native `overflow:auto` region provides touch, trackpad, scrollbar, and keyboard scrolling. Mouse drag-to-pan is additive and suppresses clicks after a 6px threshold. Start, See all, search, and Mr. Bungles targeting all scroll this same container. Position changes use a 450ms transform transition; reduced motion removes the movement.
 
-**Transactions motion** — the existing `requestAnimationFrame` loop in `Home.tsx` integrates per-node velocities with month anchors, peer repulsion, and edge pressure. Its GSAP camera remains a separate transform layer for grid, kitties, and dateline. Node positions live in refs, not React state.
+**Transactions layout** — `packTimeline()` creates one column per literal month from the first dated purchase through the last. Busy months widen; empty months remain narrow tracks. Gains stack above a shared zero line and losses below it, ordered by absolute money P&L. Undated purchases append to a distinct `No date` column. The app and tests share `getTimelineFieldOptions()`.
+
+**Transactions navigation** — the same native two-axis scroller used by Holdings carries the timeline. Start opens the latest purchase month with the zero line in view. Month labels sit on the line and duplicate into a pinned row below the header whenever the line leaves the viewport; the active month is announced after scrolling settles. Same-company focus fades other companies without moving cats, and Previous/Next purchases move focus to off-screen matches.
 
 **Accessibility constraints baked into motion:**
 
-- `prefers-reduced-motion` freezes bobbing and Transactions physics (`effectiveFrozen`) while keeping every interaction functional.
-- Every cat is a real `<button>` with a fully descriptive `aria-label` (company, profit/loss, amount, percent, active lens, day move, ETF/tax status), a visible high-contrast focus ring, and Tab order that hides search-filtered-out cats.
-- The Holdings scroll region is focusable, named, and padded so focused cats clear the fixed header and control bar. Search exposes one debounced polite status and Enter cycles matches without moving focus.
+- `prefers-reduced-motion` freezes bobbing (`effectiveFrozen`) while keeping every interaction functional.
+- Every cat is a real `<button>` with a fully descriptive `aria-label` (company, profit/loss, amount, percent, active lens, day move, ETF/tax status). Transaction names also include purchase date, quantity, average buy, invested value, and current value.
+- The shared scroll region is focusable, named, and padded so focused cats clear the fixed header and control bar. Search exposes one debounced polite status and Enter cycles matches without moving focus.
 - Controls meet 48px minimum touch targets; hover affordances have focus equivalents.
 
 ### Costume semantics
@@ -136,7 +138,7 @@ The design language ("Inkfield Menagerie", documented in `ideas.md`) drives seve
 - **pnpm 12's supply-chain gate is enforced.** `minimumReleaseAgeExclude` contains exact transient exclusions for `electron-to-chromium@1.5.516` and `https-proxy-agent@5.0.2`, which were published inside pnpm's minimum release-age window after Dependabot merged them. Keep exclusions version-specific and remove them once the packages age out.
 - **wouter is patched** (`patches/wouter@3.7.1.patch`). The patch and the `tailwindcss>nanoid` override are declared in `pnpm-workspace.yaml` so they survive lockfile regeneration under pnpm 12. If you bump wouter, re-check the patch applies.
 - **esbuild bundles the server separately** from Vite (`server/index.ts → dist/index.js`, `--packages=external`): the server keeps normal Node resolution for express while the client gets Vite's optimised bundle. One `pnpm build` produces both.
-- **Client vendors are split by role** (React, motion, camera, and validation) so the entry chunk stays below Vite's 500 kB warning threshold and stable libraries can be cached independently.
+- **Client vendors are split by role** (React, motion, and validation) so the entry chunk stays below Vite's 500 kB warning threshold and stable libraries can be cached independently.
 - **Vite root points at `client/`**, aliases `@` → `client/src`, `@shared` → `shared/`. Output goes to `dist/public`, matching what the Express server serves.
 - **Three custom dev-only Vite plugins** live inline in `vite.config.ts`:
   1. **Storage proxy** — serves `/data/*` from local `client/public/data/`, the canonical privacy-preserving source. Missing files return 404.
@@ -157,16 +159,16 @@ Mr. Bungles is an optional, click-only AI commentary feature: the Glass Kitty pe
 
 ## 7. Testing
 
-Unit tests target the **pure layers** — `lib/portfolio.test.ts`, `portfolioAcceptance.test.ts`, `portfolioVisuals.test.ts`, `packField.test.ts`, `uiState.test.ts` — covering CSV edge cases, aggregation correctness, percentile/normalisation behaviour, deterministic packing, area proportionality, real-data no-overlap checks, and UI-state helpers. Because the Vite root is `client/`, all tests — including the server HTTP endpoint tests (`lib/mrBunglesEndpoint.test.ts`) — live under `client/src`. Run with `pnpm test` or `pnpm exec vitest` (Vitest 4).
+Unit tests target the **pure layers** — `lib/portfolio.test.ts`, `portfolioAcceptance.test.ts`, `portfolioVisuals.test.ts`, `packField.test.ts`, `portfolioOverlays.test.ts`, `uiState.test.ts` — covering CSV edge cases, aggregation correctness, percentile/normalisation behaviour, deterministic Holdings/Timeline packing, area proportionality, real-data no-overlap checks, undated placement, long histories, and UI-state helpers. Because the Vite root is `client/`, all tests — including the server HTTP endpoint tests (`lib/mrBunglesEndpoint.test.ts`) — live under `client/src`. Run with `pnpm test` or `pnpm exec vitest` (Vitest 4).
 
 SSR component tests cover glyph paths, costume layers, accessible labels, and legend scope. Browser checks validate perceptual rendering and interaction at desktop/mobile sizes, in both themes, with keyboard and reduced motion. Additional data acceptance scripts include:
 
-- `scripts/verify-august-placement.mts` — asserts specific companies' transactions land in the correct literal month serials on the timeline axis.
+- `scripts/verify-august-placement.mts` — reports specific companies' transaction month indices against the true first/last dated months, with no 24/48-month cap.
 - `scripts/verify-refresh.mts` — parses the current canonical CSV and summarises rows/dated rows/ETF classification/year-badge eligibility against expectations after each data refresh.
 
-(Both scripts contain hardcoded paths from their original authoring environment; update the path before reuse.)
+(`verify-refresh.mts` still contains a hardcoded path from its original authoring environment; update it before reuse.)
 
-This split is deliberate: financial math and Holdings packing are exact and regression-tested; Transactions physics remains perceptual and is verified visually at desktop/mobile breakpoints (see `gsap_camera_validation.md` for the camera migration validation notes).
+This split is deliberate: financial math and both packing modes are exact and regression-tested; perceptual rendering and interaction are also verified in Chromium at desktop/mobile breakpoints.
 
 ## 8. Known constraints and sharp edges
 
@@ -175,11 +177,11 @@ This split is deliberate: financial math and Holdings packing are exact and regr
 - **localStorage as the only persistence.** Clearing site data loses an uploaded portfolio. The canonical `portfolio.csv` in-repo is the durable record.
 - **Prices are manual.** `current_price` comes from whatever produced the CSV. Nothing fetches live quotes — a privacy choice, not an oversight.
 - **Daily-move text uses verified prior-close data.** The canonical `client/public/data/portfolio.csv` was refreshed from Yahoo Finance NSE chart data on 30 December 2026 and every lot has a positive `prev_close_price`. A violet line appears only for moves of at least 2%; missing coverage suppresses it for the affected holding. Never synthesize it.
-- **Timeline caps at a 24-month window** with right-anchored drag-zoom; older months remain reachable via navigation but never render simultaneously.
+- **Transactions has no month cap or zoom window.** Every month between the first and last dated purchase renders, empty months included. Native scrolling replaces the old camera, month zoom, and older/newer buttons.
 - **Dev scripts assume Linux paths** (`scripts/*.mts`); they're migration artifacts from the original build environment, not part of the runtime.
 - **Map iterators need `Array.from`.** The TS target predates downlevel iteration; spread/`for…of` over `Map` iterators fails typecheck — collect with `Array.from(...)` instead.
 - **Do not exclude tests from `tsconfig.json`.** An excluded test opens in an IDE inferred project without `paths`, so imports such as `@shared/*` degrade to `any` and callbacks report `noImplicitAny`; keeping tests included makes editor diagnostics match `pnpm check`.
-- **Tailwind v4 `focus-visible:outline` never sets `outline-style`.** Use `focus-visible:outline-solid` for focus rings on non-`button`/`select`/`input` elements. The global rule in `index.css` covers buttons, selects, inputs, and the Holdings scroll region.
+- **Tailwind v4 `focus-visible:outline` never sets `outline-style`.** Use `focus-visible:outline-solid` for focus rings on non-`button`/`select`/`input` elements. The global rule in `index.css` covers buttons, selects, inputs, and the shared scroll region.
 - **Standalone SVG mounts need explicit size.** `PortfolioKittySvg` carries no width/height attributes; browser-default 300×150 overflows small wrappers — set `width:100%;height:100%` (or fixed dims) on the host.
 - **Guard stale async `finally` blocks by controller.** When a new request can start before an old one settles, compare `pendingAbort.current !== controller` inside `finally` so an old request can't clear the new one's busy state or timeout.
 
