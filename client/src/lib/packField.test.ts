@@ -7,6 +7,7 @@ import {
   asTransactionPoints,
   parsePortfolioCsv,
 } from "./portfolio";
+import { timelineMonthFromDate } from "./timelineMonth";
 import { deriveHoldingVisuals } from "./portfolioVisuals";
 import {
   catSize,
@@ -42,21 +43,13 @@ function realItems(viewportWidth: number): PackItem[] {
   }));
 }
 
-function serialFromDate(date?: string) {
-  if (!date) return null;
-  const parsed = new Date(date);
-  return Number.isNaN(parsed.getTime())
-    ? null
-    : parsed.getFullYear() * 12 + parsed.getMonth();
-}
-
 function realTimelineItems(viewportWidth: number): TimelineItem[] {
   return transactionVisuals.map(transaction => ({
     id: transaction.id,
     weight: transaction.visuals.sizeRaw,
     labelWidth: viewportWidth < 640 ? 160 : 190,
     labelHeight: 68,
-    month: serialFromDate(transaction.oldestDate),
+    month: timelineMonthFromDate(transaction.oldestDate),
     pnl: transaction.pnl,
   }));
 }
