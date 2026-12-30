@@ -714,11 +714,7 @@ const PortfolioField = forwardRef<PortfolioFieldHandle, PortfolioFieldProps>(
     }, [detailsOpen, selectedId]);
 
     useLayoutEffect(() => {
-      if (
-        selectedId &&
-        !detailsOpen &&
-        detailsContainedFocusRef.current
-      ) {
+      if (selectedId && !detailsOpen && detailsContainedFocusRef.current) {
         const button = document.querySelector<HTMLButtonElement>(
           `[data-point-id="${CSS.escape(selectedId)}"]`
         );
@@ -1120,6 +1116,14 @@ const PortfolioField = forwardRef<PortfolioFieldHandle, PortfolioFieldProps>(
                 animate={{ y: 0, scale: 1 }}
                 onFocusCapture={() => {
                   detailsContainedFocusRef.current = true;
+                }}
+                onBlurCapture={event => {
+                  const next = event.relatedTarget;
+                  if (
+                    !(next instanceof Node) ||
+                    !event.currentTarget.contains(next)
+                  )
+                    detailsContainedFocusRef.current = false;
                 }}
                 exit={
                   reducedMotion

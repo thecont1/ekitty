@@ -77,16 +77,28 @@ export function useFieldChoreography({
     const art = Array.from(
       world.querySelectorAll<HTMLElement>("[data-kitty-art]")
     );
+    const zeroLine = zeroLineRef.current;
+    const monthLabels = Array.from(
+      world.querySelectorAll<HTMLElement>("[data-month-label]")
+    );
+    const focusRings = Array.from(
+      world.querySelectorAll<HTMLElement>('[data-ring="focus"]')
+    );
     gsap.killTweensOf(art);
-    gsap.killTweensOf(world);
+    if (zeroLine) gsap.killTweensOf(zeroLine);
+    gsap.killTweensOf(monthLabels);
+    gsap.killTweensOf(focusRings);
     gsap.set(art, {
       opacity: (index, target) =>
         mutedIds.has(target.dataset.kittyArt ?? "") ? 0.2 : 1,
       scale: (index, target) =>
         mutedIds.has(target.dataset.kittyArt ?? "") ? 0.985 : 1,
     });
+    if (zeroLine) gsap.set(zeroLine, { scaleX: 1 });
+    gsap.set(monthLabels, { opacity: 1, y: 0 });
+    gsap.set(focusRings, { opacity: 1, scale: 1 });
     gsap.set(world, { opacity: 1 });
-  }, [animate, mutedIds, worldRef]);
+  }, [animate, mutedIds, worldRef, zeroLineRef]);
 
   useLayoutEffect(() => {
     const row = pinnedRowRef.current;
@@ -168,7 +180,6 @@ export function useFieldChoreography({
       .map(wrapper => wrapper.querySelector<HTMLElement>("[data-kitty-art]"))
       .filter((element): element is HTMLElement => Boolean(element));
     gsap.killTweensOf(art);
-    gsap.killTweensOf(world);
     if (!animate) {
       gsap.set(art, {
         opacity: (index, target) =>
