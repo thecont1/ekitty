@@ -57,7 +57,7 @@ The five labelled controls sit in a compact bar at the top right on desktop and 
   - Import a different CSV anytime
 
 **Start** clears search and tax filters and returns to the opening position: the largest holding or the latest purchase month. **See all** fits the whole field on screen and toggles back. **Dark / Light** changes theme. **Help** opens the legend.
-There's also a Find field, mouse drag-to-pan, and full keyboard access. Every cat is reachable with Tab and announces its numbers to screen readers. If your system asks for reduced motion, the cats politely hold still.
+There's also a Find field, mouse drag-to-pan, and full keyboard access. Every cat is reachable with Tab and announces its numbers to screen readers. Openings and focus changes have a restrained ink-like choreography; if your system asks for reduced motion, the cats politely hold still.
 
 ## Running it yourself
 

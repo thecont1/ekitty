@@ -46,7 +46,7 @@ vite.config.ts            # build config + three custom dev plugins
 | Build tool        | Vite                                                                                | 7.3.8   |
 | Styling           | Tailwind CSS v4 (`@tailwindcss/vite`, CSS-first config)                             | 4.1     |
 | Component library | shadcn/ui-style Radix primitives in `components/ui/`                                | —       |
-| Animation         | CSS transitions + Framer Motion overlays                                            | —       |
+| Animation         | CSS transitions + GSAP field choreography + Framer Motion overlays                  | 3.15    |
 | Charts            | None in the shipped path (recharts present only for a `ui/chart.tsx` shim)          | —       |
 | Server (prod)     | Express static file server, bundled with esbuild                                    | 4.21    |
 | Router            | wouter (patched — see §6)                                                           | 3.7     |
@@ -90,11 +90,13 @@ These are enforced in code, not convention:
 
 **Holdings layout** — `packField()` sorts by the active lens weight, scales cat area proportionally with a legible minimum, and places each reserved cat-plus-label box on a deterministic outward search. The app and tests share `getHoldingsFieldOptions()`. Labels are measured with canvas after `document.fonts.ready`; portfolios above 120 items run in a Web Worker and the previous layout stays visible until the replacement arrives.
 
-**Holdings scrolling** — one fixed native `overflow:auto` region provides touch, trackpad, scrollbar, and keyboard scrolling. Mouse drag-to-pan is additive and suppresses clicks after a 6px threshold. Start, See all, search, and Mr. Bungles targeting all scroll this same container. Position changes use a 450ms transform transition; reduced motion removes the movement.
+**Holdings scrolling** — one fixed native `overflow:auto` region provides touch, trackpad, scrollbar, and keyboard scrolling. Mouse drag-to-pan is additive and suppresses clicks after a 6px threshold. Start, See all, search, and Mr. Bungles targeting all scroll this same container. GSAP animates the world transform for See all; reduced motion applies the final state instantly.
 
 **Transactions layout** — `packTimeline()` creates one column per literal month from the first dated purchase through the last. Busy months widen; empty months remain narrow tracks. Gains stack above a shared zero line and losses below it, ordered by absolute money P&L. Undated purchases append to a distinct `No date` column. The app and tests share `getTimelineFieldOptions()`.
 
 **Transactions navigation** — the same native two-axis scroller used by Holdings carries the timeline. Start opens the latest purchase month with the zero line in view. Month labels sit on the line and duplicate into a pinned row below the header whenever the line leaves the viewport; the active month is announced after scrolling settles. Same-company focus fades other companies without moving cats, and Previous/Next purchases move focus to off-screen matches.
+
+**Field choreography** — `useFieldChoreography.ts` uses GSAP only for compositor-friendly `opacity`/`transform` work: a staggered opening reveal ordered by holding weight or latest purchase month, a left-to-right zero-line draw, month-label entrance, See all zoom, pinned-month row slide, same-company fade stagger, and a subtle selected-focus ring bloom. Native scrolling remains the only user-driven pan/zoom mechanism. Freeze and reduced motion skip movement and apply final states immediately; no animation changes layout or financial data.
 
 **Accessibility constraints baked into motion:**
 
@@ -138,7 +140,7 @@ The design language ("Inkfield Menagerie", documented in `ideas.md`) drives seve
 - **pnpm 12's supply-chain gate is enforced.** `minimumReleaseAgeExclude` contains exact transient exclusions for `electron-to-chromium@1.5.516` and `https-proxy-agent@5.0.2`, which were published inside pnpm's minimum release-age window after Dependabot merged them. Keep exclusions version-specific and remove them once the packages age out.
 - **wouter is patched** (`patches/wouter@3.7.1.patch`). The patch and the `tailwindcss>nanoid` override are declared in `pnpm-workspace.yaml` so they survive lockfile regeneration under pnpm 12. If you bump wouter, re-check the patch applies.
 - **esbuild bundles the server separately** from Vite (`server/index.ts → dist/index.js`, `--packages=external`): the server keeps normal Node resolution for express while the client gets Vite's optimised bundle. One `pnpm build` produces both.
-- **Client vendors are split by role** (React, motion, and validation) so the entry chunk stays below Vite's 500 kB warning threshold and stable libraries can be cached independently.
+- **Client vendors are split by role** (React, motion, camera/GSAP, and validation) so the entry chunk stays below Vite's 500 kB warning threshold and stable libraries can be cached independently.
 - **Vite root points at `client/`**, aliases `@` → `client/src`, `@shared` → `shared/`. Output goes to `dist/public`, matching what the Express server serves.
 - **Three custom dev-only Vite plugins** live inline in `vite.config.ts`:
   1. **Storage proxy** — serves `/data/*` from local `client/public/data/`, the canonical privacy-preserving source. Missing files return 404.
@@ -159,7 +161,7 @@ Mr. Bungles is an optional, click-only AI commentary feature: the Glass Kitty pe
 
 ## 7. Testing
 
-Unit tests target the **pure layers** — `lib/portfolio.test.ts`, `portfolioAcceptance.test.ts`, `portfolioVisuals.test.ts`, `packField.test.ts`, `portfolioOverlays.test.ts`, `uiState.test.ts` — covering CSV edge cases, aggregation correctness, percentile/normalisation behaviour, deterministic Holdings/Timeline packing, area proportionality, real-data no-overlap checks, undated placement, long histories, and UI-state helpers. Because the Vite root is `client/`, all tests — including the server HTTP endpoint tests (`lib/mrBunglesEndpoint.test.ts`) — live under `client/src`. Run with `pnpm test` or `pnpm exec vitest` (Vitest 4).
+Unit tests target the **pure layers** — `lib/portfolio.test.ts`, `portfolioAcceptance.test.ts`, `portfolioVisuals.test.ts`, `packField.test.ts`, `timelineMonth.test.ts`, `portfolioOverlays.test.ts`, `uiState.test.ts` — covering CSV edge cases, aggregation correctness, percentile/normalisation behaviour, deterministic Holdings/Timeline packing, area proportionality, real-data no-overlap checks, undated placement, long histories, timezone-safe month derivation, and UI-state helpers. Because the Vite root is `client/`, all tests — including the server HTTP endpoint tests (`lib/mrBunglesEndpoint.test.ts`) — live under `client/src`. Run with `pnpm test` or `pnpm exec vitest` (Vitest 4).
 
 SSR component tests cover glyph paths, costume layers, accessible labels, and legend scope. Browser checks validate perceptual rendering and interaction at desktop/mobile sizes, in both themes, with keyboard and reduced motion. Additional data acceptance scripts include:
 
