@@ -31,26 +31,27 @@ server/mrBungles.ts       # validated, rate-limited, cached router for /api/mr-b
 server/mrBunglesProvider.ts # OpenAI-compatible provider call (server env only)
 server/mr-bungles-prompt.ts # Mr. Bungles system/wire contract
 scripts/                  # one-off data verification scripts (.mts)
+pnpm-workspace.yaml       # pnpm 12 patches, overrides, build allowances, and release-age exclusions
 vite.config.ts            # build config + three custom dev plugins
 ```
 
 ## 2. Stack
 
-| Layer | Choice | Version |
-| --- | --- | --- |
-| Language | TypeScript (strict, `tsc --noEmit` gate) | 5.6 |
-| UI framework | React | 19.2 |
-| Build tool | Vite | 7 |
-| Styling | Tailwind CSS v4 (`@tailwindcss/vite`, CSS-first config) | 4.1 |
-| Component library | shadcn/ui-style Radix primitives in `components/ui/` | — |
-| Animation | GSAP (camera tweens) + hand-rolled `requestAnimationFrame` physics | 3.15 |
-| Charts | None in the shipped path (recharts present only for a `ui/chart.tsx` shim) | — |
-| Server (prod) | Express static file server, bundled with esbuild | 4.21 |
-| Router | wouter (patched — see §6) | 3.7 |
-| Forms/validation | react-hook-form + zod v4 | — |
-| Tests | Vitest | 2.1 |
-| Package manager | pnpm 10 (enforced via `packageManager` + SHA-512 pin) | 10.4 |
-| License | Dual: non-commercial free / commercial paid — see [LICENSE.md](LICENSE.md) | — |
+| Layer             | Choice                                                                              | Version |
+| ----------------- | ----------------------------------------------------------------------------------- | ------- |
+| Language          | TypeScript (strict, `tsc --noEmit` gate)                                            | 5.6     |
+| UI framework      | React                                                                               | 19.2    |
+| Build tool        | Vite                                                                                | 7.3.8   |
+| Styling           | Tailwind CSS v4 (`@tailwindcss/vite`, CSS-first config)                             | 4.1     |
+| Component library | shadcn/ui-style Radix primitives in `components/ui/`                                | —       |
+| Animation         | GSAP (camera tweens) + hand-rolled `requestAnimationFrame` physics                  | 3.15    |
+| Charts            | None in the shipped path (recharts present only for a `ui/chart.tsx` shim)          | —       |
+| Server (prod)     | Express static file server, bundled with esbuild                                    | 4.21    |
+| Router            | wouter (patched — see §6)                                                           | 3.7     |
+| Forms/validation  | react-hook-form + zod v4                                                            | —       |
+| Tests             | Vitest                                                                              | 4.1     |
+| Package manager   | pnpm 12 (`packageManager` pins the version; settings live in `pnpm-workspace.yaml`) | 12.5.1  |
+| License           | Dual: non-commercial free / commercial paid — see [LICENSE.md](LICENSE.md)          | —       |
 
 ### Deliberate absences
 
@@ -66,7 +67,7 @@ Pipeline:
 
 1. **Parse** — `parsePortfolioCsv()` in `lib/portfolio.ts`. Hand-rolled line/cell parser (handles quoted cells, `\r\n`, currency symbols via a `[^0-9.-]` scrub). No CSV dependency; parsing is pure and unit-tested.
 2. **Aggregate** — lots roll up into company-level `PortfolioPoint`s: invested value, current value, absolute and percentage P&L, lot age, tax sensitivity, ETF flag.
-3. **Derive visuals** — `portfolioVisuals.ts` maps each point to size / pigment / emphasis under the active *visual lens*:
+3. **Derive visuals** — `portfolioVisuals.ts` maps each point to size / pigment / emphasis under the active _visual lens_:
    - `portfolio-impact` — size from position value, colour from P&L sign and magnitude
    - `trade-quality` — size from P&L magnitude, colour from entry quality
    - `capital-at-risk` — alternative risk-weighted encoding
@@ -78,7 +79,7 @@ Pipeline:
 
 These are enforced in code, not convention:
 
-- **Day-change is never imputed.** `prev_close_price` is optional per lot. Day-mover values are computed only when *every* contributing lot has a valid positive previous close; partial coverage renders as "unavailable", never zero.
+- **Day-change is never imputed.** `prev_close_price` is optional per lot. Day-mover values are computed only when _every_ contributing lot has a valid positive previous close; partial coverage renders as "unavailable", never zero.
 - **Current-value-by-date ≠ historical value.** The (prototype-stage) cumulative series idea is explicitly gated in `docs/timeline-storytelling-spike.md`: with only today's marks, a dated value series answers "what would accumulated lots be worth today", not "what was the portfolio worth then". The doc requires explicit labelling and a ship/reject review gate.
 - Uploaded CSVs are stored in `localStorage` under `ekitty-portfolio-csv`; "Reload portfolio.csv" clears it and refalls back to the served file (whose `Last-Modified` becomes the "data updated" dateline).
 - Tax flags are the existing loss-plus-330-day age heuristic, not verified tax eligibility. Holding age means oldest known lot; no missing dates, prior closes, history, volatility, or quote freshness are invented.
@@ -92,28 +93,29 @@ Two independent motion systems:
 **Camera** — pan/zoom is a separate transform layer ("world" divs for grid, kitties, and the dateline) moved with GSAP tweens (`force3D`, shared easing). Drag-to-zoom on the month viewport, viewport reset, and focus-on-company all route through one `cameraTween` ref so animations never stack.
 
 **Accessibility constraints baked into motion:**
+
 - `prefers-reduced-motion` freezes the field entirely (`effectiveFrozen`) while keeping every interaction functional.
 - Every cat is a real `<button>` with a fully descriptive `aria-label` (company, profit/loss, amount, percent, active lens, ETF/tax status), visible focus ring in Catkin Gold, and Tab order that hides search-filtered-out cats.
 - Controls meet 48px minimum touch targets; hover affordances have focus equivalents.
 
 ### Costume semantics
 
-Each kitty may wear one main costume (plus an ETF basket). `deriveCostumeStates()` in `client/src/lib/portfolioCostumes.ts` computes the eligible states per record; `COSTUME_ORDER` decides priority, the first non-`basket` eligible state is drawn, and any remaining eligible states are not drawn. Share denominators are the ETF-filtered portfolio *before* search or tax-isolate filters; a share is unavailable when denominator inputs are negative or non-finite. The costume palette uses brass `#9b5939`/`#d79b79` — never Catkin Gold — and adds no animation beyond the base bob; costumes freeze under reduced motion and the Freeze control.
+Each kitty may wear one main costume (plus an ETF basket). `deriveCostumeStates()` in `client/src/lib/portfolioCostumes.ts` computes the eligible states per record; `COSTUME_ORDER` decides priority, the first non-`basket` eligible state is drawn, and any remaining eligible states are not drawn. Share denominators are the ETF-filtered portfolio _before_ search or tax-isolate filters; a share is unavailable when denominator inputs are negative or non-finite. The costume palette uses brass `#9b5939`/`#d79b79` — never Catkin Gold — and adds no animation beyond the base bob; costumes freeze under reduced motion and the Freeze control.
 
-| Costume | Field view | Transactions view |
-| --- | --- | --- |
-| Wounded | Bandage · blended loss of at least 25%. | Bandage · this purchase has lost at least 25%. |
-| Monopoly | Top hat + green coat · at least 20% of portfolio current value. | — |
-| Firefighter | — | Fire jacket · this purchase used at least 10% of invested capital. |
-| Parachute | Parachute · holding down at least 2% today; every lot covered. | Parachute · purchase down at least 2% today; prior close known. |
-| Rocket | Rocket pack · holding up at least 2% today; every lot covered. | Rocket pack · purchase up at least 2% today; prior close known. |
-| Strutting | Brass chain + shades · blended gain of at least 50%. | Brass chain + shades · this purchase has gained at least 50%. |
-| Patchwork | Split coat · winning and losing purchases within one holding. | — |
-| Fledgling | Eggshell cap · every purchase is dated and under 30 days old. | Eggshell cap · this purchase is under 30 days old. |
-| Veteran | Reading glasses · oldest known purchase is at least 730 days old. | Reading glasses · this purchase is at least 730 days old. |
-| Tightrope | Balance pole · blended return is within 1% of break-even. | Balance pole · this purchase is within 1% of break-even. |
-| Fog | Dotted veil · day-change unavailable for the complete holding. | Dotted veil · day-change unavailable for this purchase. |
-| Basket | Woven basket · all contributing lots are classified as ETF. | Woven basket · this purchase is classified as ETF. |
+| Costume     | Field view                                                        | Transactions view                                                  |
+| ----------- | ----------------------------------------------------------------- | ------------------------------------------------------------------ |
+| Wounded     | Bandage · blended loss of at least 25%.                           | Bandage · this purchase has lost at least 25%.                     |
+| Monopoly    | Top hat + green coat · at least 20% of portfolio current value.   | —                                                                  |
+| Firefighter | —                                                                 | Fire jacket · this purchase used at least 10% of invested capital. |
+| Parachute   | Parachute · holding down at least 2% today; every lot covered.    | Parachute · purchase down at least 2% today; prior close known.    |
+| Rocket      | Rocket pack · holding up at least 2% today; every lot covered.    | Rocket pack · purchase up at least 2% today; prior close known.    |
+| Strutting   | Brass chain + shades · blended gain of at least 50%.              | Brass chain + shades · this purchase has gained at least 50%.      |
+| Patchwork   | Split coat · winning and losing purchases within one holding.     | —                                                                  |
+| Fledgling   | Eggshell cap · every purchase is dated and under 30 days old.     | Eggshell cap · this purchase is under 30 days old.                 |
+| Veteran     | Reading glasses · oldest known purchase is at least 730 days old. | Reading glasses · this purchase is at least 730 days old.          |
+| Tightrope   | Balance pole · blended return is within 1% of break-even.         | Balance pole · this purchase is within 1% of break-even.           |
+| Fog         | Dotted veil · day-change unavailable for the complete holding.    | Dotted veil · day-change unavailable for this purchase.            |
+| Basket      | Woven basket · all contributing lots are classified as ETF.       | Woven basket · this purchase is classified as ETF.                 |
 
 ## 5. Design system decisions
 
@@ -127,9 +129,11 @@ The design language ("Inkfield Menagerie", documented in `ideas.md`) drives seve
 
 ## 6. Tooling and build decisions
 
-- **pnpm pinned by hash** (`packageManager` + `pnpm-lock.yaml`) — reproducible installs across machines; also enables `patchedDependencies`.
-- **wouter is patched** (`patches/wouter@3.7.1.patch`). The patch is declared in `pnpm.overrides`-style config so it survives lockfile regeneration. If you bump wouter, re-check the patch applies.
+- **pnpm is pinned by `packageManager`** and configured through `pnpm-workspace.yaml`; `pnpm-lock.yaml` records the resolved graph, patch hash, and override for reproducible installs.
+- **pnpm 12's supply-chain gate is enforced.** `minimumReleaseAgeExclude` contains exact transient exclusions for `electron-to-chromium@1.5.516` and `https-proxy-agent@5.0.2`, which were published inside pnpm's minimum release-age window after Dependabot merged them. Keep exclusions version-specific and remove them once the packages age out.
+- **wouter is patched** (`patches/wouter@3.7.1.patch`). The patch and the `tailwindcss>nanoid` override are declared in `pnpm-workspace.yaml` so they survive lockfile regeneration under pnpm 12. If you bump wouter, re-check the patch applies.
 - **esbuild bundles the server separately** from Vite (`server/index.ts → dist/index.js`, `--packages=external`): the server keeps normal Node resolution for express while the client gets Vite's optimised bundle. One `pnpm build` produces both.
+- **Client vendors are split by role** (React, motion, camera, and validation) so the entry chunk stays below Vite's 500 kB warning threshold and stable libraries can be cached independently.
 - **Vite root points at `client/`**, aliases `@` → `client/src`, `@shared` → `shared/`. Output goes to `dist/public`, matching what the Express server serves.
 - **Three custom dev-only Vite plugins** live inline in `vite.config.ts`:
   1. **Storage proxy** — serves `/data/*` from local `client/public/data/`, the canonical privacy-preserving source. Missing files return 404.
@@ -143,14 +147,14 @@ The design language ("Inkfield Menagerie", documented in `ideas.md`) drives seve
 Mr. Bungles is an optional, click-only AI commentary feature: the Glass Kitty perch speaks one grounded directive per click.
 
 - **Digest construction is client-side and validated twice.** `shared/mrBungles.ts` defines a strict Zod schema for the digest and the reply; the client and endpoint separately enforce a 32 KiB request limit. The digest carries at most 13 targets: the union of the top 3 by concentration, worst losers, best gainers (by absolute P&L), and day movers (by absolute percent), plus one quiet curiosity. Holdings use company totals; transactions use the exact lot. Totals cover the full ETF-filtered portfolio, while targets respect the active search and tax-isolate filters.
-- **The model selects, never writes.** The system/wire contract in `server/mr-bungles-prompt.ts` instructs the model to return exactly one of the digest's precomputed, grounded utterances — not a freeform financial forecast. The response is validated verbatim against the digest on the server *and* again in the client. The persona has no chat channel, signature, or disclaimer; the single app-level disclaimer lives in the portfolio legend.
+- **The model selects, never writes.** The system/wire contract in `server/mr-bungles-prompt.ts` instructs the model to return exactly one of the digest's precomputed, grounded utterances — not a freeform financial forecast. The response is validated verbatim against the digest on the server _and_ again in the client. The persona has no chat channel, signature, or disclaimer; the single app-level disclaimer lives in the portfolio legend.
 - **Provider wiring:** the server provider (`server/mrBunglesProvider.ts`) calls an OpenAI-compatible Chat Completions endpoint over native `fetch`. `LLM_PROVIDER=morph` (the default) reads `MORPH_API_KEY` / `MORPH_MODEL` (default `morph-kimik3`) / `MORPH_BASE_URL` (default `https://api.morphllm.com/v1`); any other `LLM_PROVIDER` falls back to the generic `MR_BUNGLES_BASE_URL` / `MR_BUNGLES_MODEL` / `MR_BUNGLES_API_KEY` path, which defaults to OpenAI. All are server-only env (read from `.env` through `process.loadEnvFile`); the API key never reaches the client bundle.
-- **Operation bounds:** server reply cache 64 entries / 60 s, client cache 8 entries / 60 s (memory only); identical in-flight requests deduplicate, at most 4 concurrent distinct calls, and at most 30 new provider calls per rolling minute per process. The provider deadline is 20 s and the provider body is capped at 64 KiB. Failure map: malformed JSON/schema → 400, oversized body → 413, wrong content type → 415, non-POST → 405, foreign origin → 403, schema-valid digest without actionable targets → 422, busy or rate-limited → 429, unconfigured → 503, ungrounded or upstream failure → 502.
+- **Operation bounds:** server reply cache 64 entries / 60 s, client cache 8 entries / 60 s (memory only); identical in-flight requests deduplicate, at most 4 concurrent distinct calls, and at most 30 new provider calls per rolling minute per process. The provider deadline is 40 s, the client deadline is 45 s, and the provider body is capped at 64 KiB. Failure map: malformed JSON/schema → 400, oversized body → 413, wrong content type → 415, non-POST → 405, foreign origin → 403, schema-valid digest without actionable targets → 422, busy or rate-limited → 429, unconfigured → 503, ungrounded or upstream failure → 502.
 - This is **not** distributed rate control or auth; public deployments that need additional abuse resistance should add edge controls rather than new infrastructure here. Static-only hosting or `pnpm preview` cannot supply the endpoint — the field still works and Mr. Bungles reports himself unavailable.
 
 ## 7. Testing
 
-Unit tests target the **pure layers** — `lib/portfolio.test.ts`, `portfolioAcceptance.test.ts`, `portfolioVisuals.test.ts`, `uiState.test.ts` — covering CSV edge cases, aggregation correctness, percentile/normalisation behaviour, and UI-state helpers. Because the Vite root is `client/`, all tests — including the server HTTP endpoint tests (`lib/mrBunglesEndpoint.test.ts`) — live under `client/src`. Run with `pnpm test` or `pnpm exec vitest` (Vitest 2).
+Unit tests target the **pure layers** — `lib/portfolio.test.ts`, `portfolioAcceptance.test.ts`, `portfolioVisuals.test.ts`, `uiState.test.ts` — covering CSV edge cases, aggregation correctness, percentile/normalisation behaviour, and UI-state helpers. Because the Vite root is `client/`, all tests — including the server HTTP endpoint tests (`lib/mrBunglesEndpoint.test.ts`) — live under `client/src`. Run with `pnpm test` or `pnpm exec vitest` (Vitest 4).
 
 SSR component tests cover glyph paths, costume layers, accessible labels, and legend scope. Browser checks validate perceptual rendering and interaction at desktop/mobile sizes, in both themes, with keyboard and reduced motion. Additional data acceptance scripts include:
 
@@ -167,6 +171,7 @@ This split is deliberate: financial math must be exact and regression-tested; th
 - **Single-page scope.** wouter routes exist for `/`, `/privacy`, and a 404 fallback; there is no deep-linkable state (drawer open, selected cat, zoom). State is intentionally ephemeral except the imported CSV.
 - **localStorage as the only persistence.** Clearing site data loses an uploaded portfolio. The canonical `portfolio.csv` in-repo is the durable record.
 - **Prices are manual.** `current_price` comes from whatever produced the CSV. Nothing fetches live quotes — a privacy choice, not an oversight.
+- **Mover rings are implemented but gated off.** `MOVER_RING_ENABLED` remains `false` because the canonical `client/public/data/portfolio.csv` has no `prev_close_price` column. Enable the ring only when real prior-close data is present; never synthesize it.
 - **Timeline caps at a 24-month window** with right-anchored drag-zoom; older months remain reachable via navigation but never render simultaneously.
 - **Dev scripts assume Linux paths** (`scripts/*.mts`); they're migration artifacts from the original build environment, not part of the runtime.
 - **Map iterators need `Array.from`.** The TS target predates downlevel iteration; spread/`for…of` over `Map` iterators fails typecheck — collect with `Array.from(...)` instead.

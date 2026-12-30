@@ -58,7 +58,7 @@ There's also a light/dark mode switch, a search box to find a specific company, 
 
 ## Running it yourself
 
-You need [Node.js](https://nodejs.org) 20.19+ or 22.12+ and [pnpm](https://pnpm.io).
+You need [Node.js](https://nodejs.org) 20.19+ or 22.12+ and [pnpm](https://pnpm.io) 12.5.1 (pinned by `packageManager`).
 
 ```bash
 pnpm install      # install dependencies

@@ -28,9 +28,18 @@ function vitePluginStorageProxy(): Plugin {
           return;
         }
 
-        const localPath = path.join(PROJECT_ROOT, "client", "public", "data", filename);
+        const localPath = path.join(
+          PROJECT_ROOT,
+          "client",
+          "public",
+          "data",
+          filename
+        );
         if (fs.existsSync(localPath) && fs.statSync(localPath).isFile()) {
-          res.writeHead(200, { "Content-Type": "text/csv; charset=utf-8", "Cache-Control": "no-store" });
+          res.writeHead(200, {
+            "Content-Type": "text/csv; charset=utf-8",
+            "Cache-Control": "no-store",
+          });
           fs.createReadStream(localPath).pipe(res);
           return;
         }
@@ -47,13 +56,31 @@ function vitePluginMrBungles(): Plugin {
     name: "mr-bungles-api",
     configureServer(server: ViteDevServer) {
       const app = express();
-      app.use("/api/mr-bungles", createMrBunglesRouter({ provider: createMrBunglesProvider({ ...loadEnv(server.config.mode, PROJECT_ROOT, ["MR_BUNGLES_", "MORPH_", "LLM_PROVIDER"]), ...process.env }) }));
+      app.use(
+        "/api/mr-bungles",
+        createMrBunglesRouter({
+          provider: createMrBunglesProvider({
+            ...loadEnv(server.config.mode, PROJECT_ROOT, [
+              "MR_BUNGLES_",
+              "MORPH_",
+              "LLM_PROVIDER",
+            ]),
+            ...process.env,
+          }),
+        })
+      );
       server.middlewares.use(app);
     },
   };
 }
 
-const plugins = [react(), tailwindcss(), jsxLocPlugin(), vitePluginStorageProxy(), vitePluginMrBungles()];
+const plugins = [
+  react(),
+  tailwindcss(),
+  jsxLocPlugin(),
+  vitePluginStorageProxy(),
+  vitePluginMrBungles(),
+];
 
 export default defineConfig({
   plugins,
@@ -69,15 +96,22 @@ export default defineConfig({
   build: {
     outDir: path.resolve(import.meta.dirname, "dist/public"),
     emptyOutDir: true,
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          "react-vendor": ["react", "react-dom"],
+          motion: ["framer-motion"],
+          camera: ["gsap"],
+          validation: ["zod"],
+        },
+      },
+    },
   },
   server: {
     port: 3000,
     strictPort: false, // Will find next available port if 3000 is busy
     host: true,
-    allowedHosts: [
-      "localhost",
-      "127.0.0.1",
-    ],
+    allowedHosts: ["localhost", "127.0.0.1"],
     fs: {
       strict: true,
       deny: ["**/.*"],
