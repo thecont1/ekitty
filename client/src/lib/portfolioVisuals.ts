@@ -143,10 +143,6 @@ function mixHex(start: string, end: string, amount: number) {
   return `#${mixed.join("")}`;
 }
 
-export function getKittyRadius(sizeNorm: number, minSize: number, maxSize: number) {
-  return minSize + clamp(sizeNorm, 0, 1) * (maxSize - minSize);
-}
-
 export function getKittyPigment(colorNorm: number, darkMode: boolean): PigmentStyle {
   const magnitude = Math.abs(clamp(colorNorm, -1, 1));
   if (magnitude < 0.02) return { fill: "transparent", ink: darkMode ? "#a6b5ba" : "#6f7d85", fillOpacity: 0, direction: "neutral" };

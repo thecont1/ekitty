@@ -7,7 +7,6 @@ import {
   derivePortfolioModel,
   getKittyEmphasis,
   getKittyPigment,
-  getKittyRadius,
   normalizeLinear,
   normalizeLog,
   normalizeSigned,
@@ -119,8 +118,6 @@ describe("derived portfolio visual model", () => {
 
 describe("kitty visual mappings", () => {
   it("maps normalized channels into bounded prepared rendering values", () => {
-    expect(getKittyRadius(0, 40, 200)).toBe(40);
-    expect(getKittyRadius(1, 40, 200)).toBe(200);
     expect(getKittyPigment(-1, false).direction).toBe("loss");
     expect(getKittyPigment(1, true).direction).toBe("profit");
     expect(getKittyPigment(0, false).direction).toBe("neutral");

@@ -11,9 +11,9 @@ import {
   type MouseEvent as ReactMouseEvent,
 } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { Sparkles, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, Sparkles, X } from "lucide-react";
 import { CatGlyph, type VisiblePoint } from "@/components/CatGlyph";
-import { usePackedField } from "@/hooks/usePackedField";
+import { usePackedField, usePackedTimeline } from "@/hooks/usePackedField";
 import {
   formatKittyDayMove,
   formatKittyReturn,
@@ -24,7 +24,10 @@ import {
   centerCatScroll,
   fitFieldScale,
   getHoldingsFieldOptions,
+  getTimelineFieldOptions,
   type PackedCat,
+  type TimelineItem,
+  type TimelineResult,
 } from "@/lib/packField";
 import {
   ageInDays,
@@ -46,13 +49,15 @@ import {
   type MarketProfile,
 } from "@shared/marketProfiles";
 
-export type HoldingsFieldHandle = {
+export type PortfolioFieldHandle = {
   start: () => void;
   focusCat: (id: string) => void;
   toggleSeeAll: () => void;
+  clearCompanyFocus: () => void;
 };
 
-type HoldingsFieldProps = {
+type PortfolioFieldProps = {
+  mode: "holdings" | "transactions";
   points: PortfolioPoint[];
   visualsById: Map<string, DerivedHolding>;
   costumesById: Map<string, CostumeId[]>;
@@ -66,6 +71,9 @@ type HoldingsFieldProps = {
   selectedId: string | null;
   onSelect: (id: string) => void;
   onCloseDetails: () => void;
+  focusedCompany: string | null;
+  onToggleCompany: (company: string) => void;
+  onClearCompany: () => void;
   searchTerm: string;
   activeMatchId?: string;
   isWorldFit: boolean;
@@ -85,6 +93,40 @@ type DragState = {
 
 function clamp(value: number, min: number, max: number) {
   return Math.max(min, Math.min(max, value));
+}
+
+function serialFromDate(date?: string) {
+  if (!date) return null;
+  const parsed = new Date(date);
+  return Number.isNaN(parsed.getTime())
+    ? null
+    : parsed.getFullYear() * 12 + parsed.getMonth();
+}
+
+function timelineMonthParts(
+  month: number | null,
+  marketProfile: MarketProfile
+) {
+  if (month === null) return { month: "No", year: "date" };
+  const date = new Date(Math.floor(month / 12), month % 12, 1);
+  return {
+    month: new Intl.DateTimeFormat(marketProfile.locale, {
+      month: "short",
+    }).format(date),
+    year: String(date.getFullYear()),
+  };
+}
+
+function timelineMonthLabel(
+  month: number | null,
+  marketProfile: MarketProfile
+) {
+  if (month === null) return "No date";
+  const date = new Date(Math.floor(month / 12), month % 12, 1);
+  return new Intl.DateTimeFormat(marketProfile.locale, {
+    month: "short",
+    year: "numeric",
+  }).format(date);
 }
 
 function MetricRow({
@@ -108,9 +150,10 @@ function MetricRow({
   );
 }
 
-const HoldingsField = forwardRef<HoldingsFieldHandle, HoldingsFieldProps>(
-  function HoldingsField(
+const PortfolioField = forwardRef<PortfolioFieldHandle, PortfolioFieldProps>(
+  function PortfolioField(
     {
+      mode,
       points,
       visualsById,
       costumesById,
@@ -124,6 +167,9 @@ const HoldingsField = forwardRef<HoldingsFieldHandle, HoldingsFieldProps>(
       selectedId,
       onSelect,
       onCloseDetails,
+      focusedCompany,
+      onToggleCompany,
+      onClearCompany,
       searchTerm,
       activeMatchId,
       isWorldFit,
@@ -143,6 +189,11 @@ const HoldingsField = forwardRef<HoldingsFieldHandle, HoldingsFieldProps>(
     } | null>(null);
     const [scrollPosition, setScrollPosition] = useState({ left: 0, top: 0 });
     const [dragging, setDragging] = useState(false);
+    const [headerBottom, setHeaderBottom] = useState(104);
+    const [monthStatus, setMonthStatus] = useState("");
+    const [companyPurchaseId, setCompanyPurchaseId] = useState<string | null>(
+      null
+    );
     const scrollerRef = useRef<HTMLElement | null>(null);
     const dragRef = useRef<DragState | null>(null);
     const suppressClickRef = useRef(false);
@@ -152,7 +203,8 @@ const HoldingsField = forwardRef<HoldingsFieldHandle, HoldingsFieldProps>(
     const openedDataRef = useRef<string | null>(null);
     const detailsHeadingRef = useRef<HTMLHeadingElement | null>(null);
     const previousSelectedRef = useRef<string | null>(null);
-    const previousDetailsOpenRef = useRef(false);
+    const hasScrolledRef = useRef(false);
+    const announcedMonthRef = useRef<string | null>(null);
 
     useEffect(() => {
       const update = () =>
@@ -160,6 +212,21 @@ const HoldingsField = forwardRef<HoldingsFieldHandle, HoldingsFieldProps>(
       update();
       window.addEventListener("resize", update);
       return () => window.removeEventListener("resize", update);
+    }, []);
+
+    useEffect(() => {
+      const header = document.getElementById("ekitty-header");
+      if (!header) return;
+      const measure = () =>
+        setHeaderBottom(Math.ceil(header.getBoundingClientRect().bottom));
+      measure();
+      const observer = new ResizeObserver(measure);
+      observer.observe(header);
+      window.addEventListener("resize", measure);
+      return () => {
+        observer.disconnect();
+        window.removeEventListener("resize", measure);
+      };
     }, []);
 
     const maxLabelWidth = sceneSize.width < 640 ? 160 : 190;
@@ -179,14 +246,30 @@ const HoldingsField = forwardRef<HoldingsFieldHandle, HoldingsFieldProps>(
       };
     }, [points, marketProfile, maxLabelWidth, labelKey]);
 
-    const options = useMemo(
+    const holdingOptions = useMemo(
       () => getHoldingsFieldOptions(sceneSize.width),
       [sceneSize.width]
     );
-    const dataKey = points
+    const timelineOptions = useMemo(() => {
+      const dated = points
+        .map(point => serialFromDate(point.oldestDate))
+        .filter((month): month is number => month !== null);
+      return {
+        ...getTimelineFieldOptions(sceneSize.width),
+        firstMonth: dated.length ? Math.min(...dated) : 0,
+        lastMonth: dated.length ? Math.max(...dated) : -1,
+      };
+    }, [points, sceneSize.width]);
+    const holdingDataKey = points
       .map(point => `${point.id}:${point.investedValue}:${point.pnl}`)
       .join("|");
-    const items = useMemo(() => {
+    const timelineDataKey = points
+      .map(
+        point =>
+          `${point.id}:${point.investedValue}:${point.pnl}:${serialFromDate(point.oldestDate) ?? "none"}`
+      )
+      .join("|");
+    const holdingItems = useMemo(() => {
       if (labelState?.key !== labelKey) return [];
       return points.map(point => {
         const metrics = labelState.metrics[point.id];
@@ -199,12 +282,45 @@ const HoldingsField = forwardRef<HoldingsFieldHandle, HoldingsFieldProps>(
         };
       });
     }, [points, visualsById, labelState, labelKey, maxLabelWidth]);
-    const {
-      result: layout,
-      resultKey,
-      pending,
-      error,
-    } = usePackedField(items, options, labelState?.key === labelKey, dataKey);
+    const timelineItems = useMemo<TimelineItem[]>(() => {
+      if (labelState?.key !== labelKey) return [];
+      return points.map(point => {
+        const metrics = labelState.metrics[point.id];
+        return {
+          id: point.id,
+          weight:
+            visualsById.get(point.id)?.visuals.sizeRaw ?? point.investedValue,
+          labelWidth: metrics?.width ?? maxLabelWidth,
+          labelHeight: metrics?.height ?? 48,
+          month: serialFromDate(point.oldestDate),
+          pnl: point.pnl,
+        };
+      });
+    }, [points, visualsById, labelState, labelKey, maxLabelWidth]);
+    const labelsReady = labelState?.key === labelKey;
+    const holdingPack = usePackedField(
+      holdingItems,
+      holdingOptions,
+      mode === "holdings" && labelsReady,
+      holdingDataKey
+    );
+    const timelinePack = usePackedTimeline(
+      timelineItems,
+      timelineOptions,
+      mode === "transactions" && labelsReady,
+      timelineDataKey
+    );
+    const layout =
+      mode === "holdings" ? holdingPack.result : timelinePack.result;
+    const resultKey =
+      mode === "holdings" ? holdingPack.resultKey : timelinePack.resultKey;
+    const pending =
+      mode === "holdings" ? holdingPack.pending : timelinePack.pending;
+    const error = mode === "holdings" ? holdingPack.error : timelinePack.error;
+    const activeDataKey =
+      mode === "holdings" ? holdingDataKey : timelineDataKey;
+    const timelineLayout =
+      mode === "transactions" ? (layout as TimelineResult | null) : null;
     const fitScale = useMemo(
       () =>
         layout ? fitFieldScale(layout, sceneSize.width, sceneSize.height) : 1,
@@ -268,11 +384,60 @@ const HoldingsField = forwardRef<HoldingsFieldHandle, HoldingsFieldProps>(
       [catsById, isWorldFit, onWorldFitChange, reducedMotion]
     );
 
+    const scrollToOpening = useCallback(
+      (behavior: ScrollBehavior = "auto") => {
+        const scroller = scrollerRef.current;
+        if (!scroller || !layout) return;
+        if (mode === "holdings") {
+          const largest = [...layout.cats].sort((a, b) => b.size - a.size)[0];
+          if (!largest) return;
+          const target = centerCatScroll(
+            largest,
+            scroller.clientWidth,
+            scroller.clientHeight
+          );
+          scroller.scrollTo({
+            left: clamp(
+              target.left,
+              0,
+              Math.max(0, scroller.scrollWidth - scroller.clientWidth)
+            ),
+            top: clamp(
+              target.top,
+              0,
+              Math.max(0, scroller.scrollHeight - scroller.clientHeight)
+            ),
+            behavior,
+          });
+          return;
+        }
+        if (!timelineLayout) return;
+        const latestMonth =
+          [...timelineLayout.months]
+            .reverse()
+            .find(month => month.month !== null) ??
+          timelineLayout.months.at(-1);
+        if (!latestMonth) return;
+        scroller.scrollTo({
+          left: clamp(
+            latestMonth.left + latestMonth.width - scroller.clientWidth + 24,
+            0,
+            Math.max(0, scroller.scrollWidth - scroller.clientWidth)
+          ),
+          top: clamp(
+            timelineLayout.zeroY - scroller.clientHeight / 2,
+            0,
+            Math.max(0, scroller.scrollHeight - scroller.clientHeight)
+          ),
+          behavior,
+        });
+      },
+      [layout, mode, timelineLayout]
+    );
+
     const start = useCallback(() => {
-      if (!layout?.cats.length) return;
-      const largest = [...layout.cats].sort((a, b) => b.size - a.size)[0];
-      scrollToCat(largest.id);
-    }, [layout, scrollToCat]);
+      scrollToOpening(reducedMotion ? "auto" : "smooth");
+    }, [reducedMotion, scrollToOpening]);
 
     const toggleSeeAll = useCallback(
       () => onWorldFitChange(!isWorldFit),
@@ -280,8 +445,13 @@ const HoldingsField = forwardRef<HoldingsFieldHandle, HoldingsFieldProps>(
     );
     useImperativeHandle(
       ref,
-      () => ({ start, focusCat: scrollToCat, toggleSeeAll }),
-      [start, scrollToCat, toggleSeeAll]
+      () => ({
+        start,
+        focusCat: scrollToCat,
+        toggleSeeAll,
+        clearCompanyFocus: onClearCompany,
+      }),
+      [start, scrollToCat, toggleSeeAll, onClearCompany]
     );
 
     useLayoutEffect(() => {
@@ -315,32 +485,14 @@ const HoldingsField = forwardRef<HoldingsFieldHandle, HoldingsFieldProps>(
       if (
         !scroller ||
         !layout?.cats.length ||
-        resultKey !== dataKey ||
+        resultKey !== activeDataKey ||
         isWorldFit ||
-        openedDataRef.current === dataKey
+        openedDataRef.current === activeDataKey
       )
         return;
-      const largest = [...layout.cats].sort((a, b) => b.size - a.size)[0];
-      const target = centerCatScroll(
-        largest,
-        scroller.clientWidth,
-        scroller.clientHeight
-      );
-      scroller.scrollTo({
-        left: clamp(
-          target.left,
-          0,
-          Math.max(0, scroller.scrollWidth - scroller.clientWidth)
-        ),
-        top: clamp(
-          target.top,
-          0,
-          Math.max(0, scroller.scrollHeight - scroller.clientHeight)
-        ),
-        behavior: "auto",
-      });
-      openedDataRef.current = dataKey;
-    }, [layout, resultKey, dataKey, isWorldFit]);
+      scrollToOpening("auto");
+      openedDataRef.current = activeDataKey;
+    }, [layout, resultKey, activeDataKey, isWorldFit, scrollToOpening]);
 
     const handlePointerDown = (event: ReactPointerEvent<HTMLElement>) => {
       if (event.pointerType !== "mouse" || event.button !== 0) return;
@@ -428,17 +580,60 @@ const HoldingsField = forwardRef<HoldingsFieldHandle, HoldingsFieldProps>(
       Math.max(96, sceneSize.height - 430)
     );
     const overlayTheme = getPortfolioOverlayTheme(darkMode);
+    const detailsId =
+      mode === "transactions" ? "transaction-details" : "holding-details";
+    const companyMatches = useMemo(() => {
+      if (mode !== "transactions" || !focusedCompany) return [];
+      return points
+        .filter(point => point.company === focusedCompany)
+        .sort((left, right) => {
+          const leftDate = left.oldestDate ?? "";
+          const rightDate = right.oldestDate ?? "";
+          if (!leftDate && rightDate) return 1;
+          if (leftDate && !rightDate) return -1;
+          return (
+            leftDate.localeCompare(rightDate) || left.id.localeCompare(right.id)
+          );
+        });
+    }, [focusedCompany, mode, points]);
+    const companyIndex = Math.max(
+      0,
+      companyMatches.findIndex(point => point.id === companyPurchaseId)
+    );
+    const zeroScreenY = timelineLayout
+      ? offsetY + timelineLayout.zeroY * scale - scrollPosition.top
+      : 0;
+    const monthRowPinned = Boolean(
+      mode === "transactions" &&
+        timelineLayout &&
+        !isWorldFit &&
+        (zeroScreenY < headerBottom + 52 ||
+          zeroScreenY > sceneSize.height - 110)
+    );
+    const currentMonth = useMemo(() => {
+      if (!timelineLayout || isWorldFit) return null;
+      const center = scrollPosition.left + sceneSize.width / 2 - offsetX;
+      return (
+        timelineLayout.months.find(
+          month =>
+            center >= month.left * scale &&
+            center <= (month.left + month.width) * scale
+        ) ?? null
+      );
+    }, [
+      timelineLayout,
+      isWorldFit,
+      scrollPosition.left,
+      sceneSize.width,
+      offsetX,
+      scale,
+    ]);
 
     useLayoutEffect(() => {
-      if (
-        detailsOpen &&
-        (!previousDetailsOpenRef.current ||
-          selectedId !== previousSelectedRef.current)
-      ) {
+      if (detailsOpen && selectedId !== previousSelectedRef.current) {
         detailsHeadingRef.current?.focus({ preventScroll: true });
       }
       previousSelectedRef.current = selectedId;
-      previousDetailsOpenRef.current = detailsOpen;
     }, [detailsOpen, selectedId]);
 
     useEffect(() => {
@@ -451,15 +646,73 @@ const HoldingsField = forwardRef<HoldingsFieldHandle, HoldingsFieldProps>(
       }
     }, [detailsOpen, selectedId]);
 
+    useEffect(() => {
+      if (
+        mode !== "transactions" ||
+        !currentMonth ||
+        !hasScrolledRef.current ||
+        isWorldFit
+      )
+        return;
+      const label = timelineMonthLabel(currentMonth.month, marketProfile);
+      if (announcedMonthRef.current === label) return;
+      if (announcedMonthRef.current === null) {
+        announcedMonthRef.current = label;
+        return;
+      }
+      const timer = window.setTimeout(() => {
+        announcedMonthRef.current = label;
+        setMonthStatus(`Showing ${label}.`);
+      }, 400);
+      return () => window.clearTimeout(timer);
+    }, [currentMonth, isWorldFit, marketProfile, mode]);
+
+    const navigateCompanyPurchase = (direction: -1 | 1) => {
+      if (companyMatches.length < 2) return;
+      const nextIndex =
+        (companyIndex + direction + companyMatches.length) %
+        companyMatches.length;
+      const next = companyMatches[nextIndex];
+      setCompanyPurchaseId(next.id);
+      scrollToCat(next.id);
+      window.setTimeout(
+        () =>
+          document
+            .querySelector<HTMLButtonElement>(
+              `[data-point-id="${CSS.escape(next.id)}"]`
+            )
+            ?.focus({ preventScroll: true }),
+        reducedMotion || isWorldFit ? 0 : 500
+      );
+    };
+
     return (
       <>
+        <h2 id="portfolio-field-title" className="sr-only">
+          {mode === "transactions"
+            ? "Transactions kitty field"
+            : "Holdings kitty field"}
+        </h2>
+        <p id="portfolio-field-description" className="sr-only">
+          {mode === "transactions"
+            ? "Purchases by month and unrealized profit or loss. Older purchases are left and newer purchases are right. Gains sit above the shared line and losses below it. Purchases without a date have their own No date column."
+            : "Each kitty is one holding. Bigger kitties represent more money in the active lens. Scroll in any direction to meet the rest."}
+        </p>
         <div className="sr-only" role="status" aria-atomic="true">
-          {!layout ? "Arranging kitties…" : (error ?? "")}
+          {pending
+            ? "Updating field layout…"
+            : !layout
+              ? "Arranging kitties…"
+              : (error ?? "")}
+        </div>
+        <div className="sr-only" role="status" aria-atomic="true">
+          {monthStatus}
         </div>
         <section
           ref={scrollerRef}
           tabIndex={0}
-          aria-label="Portfolio kitty field. Scroll in any direction."
+          aria-labelledby="portfolio-field-title"
+          aria-describedby="portfolio-field-description"
           aria-busy={pending}
           data-kitty-viewport
           data-field-motion={frozen ? "resting" : "active"}
@@ -471,6 +724,7 @@ const HoldingsField = forwardRef<HoldingsFieldHandle, HoldingsFieldProps>(
           onPointerCancel={endPointerDrag}
           onClickCapture={handleClickCapture}
           onScroll={event => {
+            hasScrolledRef.current = true;
             setScrollPosition({
               left: event.currentTarget.scrollLeft,
               top: event.currentTarget.scrollTop,
@@ -493,6 +747,82 @@ const HoldingsField = forwardRef<HoldingsFieldHandle, HoldingsFieldProps>(
                 transform: `translate(${offsetX}px, ${offsetY}px) scale(${scale})`,
               }}
             >
+              {mode === "transactions" && timelineLayout && (
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0"
+                  data-timeline-axis
+                >
+                  <div
+                    data-timeline-zero-line
+                    className={
+                      darkMode
+                        ? "absolute left-0 border-t-2 border-[#a6c2cc]"
+                        : "absolute left-0 border-t-2 border-[#44403c]"
+                    }
+                    style={{ top: timelineLayout.zeroY, width: layout.width }}
+                  />
+                  <span
+                    className={
+                      darkMode
+                        ? "absolute -translate-y-1/2 bg-[#101617] px-1 font-mono text-[10px] font-bold text-stone-200"
+                        : "absolute -translate-y-1/2 bg-white px-1 font-mono text-[10px] font-bold text-stone-800"
+                    }
+                    style={{ left: 4, top: timelineLayout.zeroY }}
+                  >
+                    0
+                  </span>
+                  {timelineLayout.months.map(month => (
+                    <div
+                      key={`month-${month.month ?? "none"}`}
+                      data-month={month.month ?? "none"}
+                      className={
+                        darkMode
+                          ? "absolute bottom-0 top-0 border-l border-[#284149]/45"
+                          : "absolute bottom-0 top-0 border-l border-[#d6d3d1]/70"
+                      }
+                      style={{
+                        left: month.left,
+                        width: month.width,
+                        height: layout.height,
+                      }}
+                    />
+                  ))}
+                  {timelineLayout.months
+                    .filter(
+                      month => month.month !== null && month.month % 12 === 0
+                    )
+                    .map(month => (
+                      <div
+                        key={`year-${month.month}`}
+                        className={
+                          darkMode
+                            ? "absolute bottom-0 top-0 w-px bg-[#70b9e8]"
+                            : "absolute bottom-0 top-0 w-px bg-[#1d6fa5]"
+                        }
+                        style={{ left: month.left, height: layout.height }}
+                      />
+                    ))}
+                  {timelineLayout.months
+                    .filter(month => month.count > 0)
+                    .map(month => (
+                      <span
+                        key={`label-${month.month ?? "none"}`}
+                        className={
+                          darkMode
+                            ? "absolute -translate-x-1/2 whitespace-nowrap bg-[#101617] px-1 font-mono text-[10px] font-medium text-stone-200"
+                            : "absolute -translate-x-1/2 whitespace-nowrap bg-white px-1 font-mono text-[10px] font-medium text-stone-700"
+                        }
+                        style={{
+                          left: month.left + month.width / 2,
+                          top: timelineLayout.zeroY + 6,
+                        }}
+                      >
+                        {timelineMonthLabel(month.month, marketProfile)}
+                      </span>
+                    ))}
+                </div>
+              )}
               {layout.cats.map(cat => {
                 const point = pointsById.get(cat.id);
                 if (!point) return null;
@@ -508,7 +838,10 @@ const HoldingsField = forwardRef<HoldingsFieldHandle, HoldingsFieldProps>(
                 const searchHidden = Boolean(searchTerm && !searchMatch);
                 const muted =
                   (taxFilter === "highlight" && !point.taxSensitive) ||
-                  searchHidden;
+                  searchHidden ||
+                  (mode === "transactions" &&
+                    focusedCompany !== null &&
+                    point.company !== focusedCompany);
                 const entry: VisiblePoint = {
                   point,
                   size: cat.size,
@@ -548,9 +881,17 @@ const HoldingsField = forwardRef<HoldingsFieldHandle, HoldingsFieldProps>(
                         showCostumes ? (costumesById.get(cat.id) ?? []) : []
                       }
                       marketProfile={marketProfile}
+                      focusRingWidth={2 / scale}
+                      focusRingOffset={2 / scale}
+                      transaction={mode === "transactions"}
+                      pressed={
+                        mode === "transactions"
+                          ? focusedCompany === point.company
+                          : undefined
+                      }
                       detailsId={
                         detailsOpen && selectedId === cat.id
-                          ? "holding-details"
+                          ? detailsId
                           : undefined
                       }
                       detailsCapability
@@ -582,6 +923,10 @@ const HoldingsField = forwardRef<HoldingsFieldHandle, HoldingsFieldProps>(
                           left: scrollerRef.current?.scrollLeft ?? 0,
                           top: scrollerRef.current?.scrollTop ?? 0,
                         });
+                        if (mode === "transactions") {
+                          setCompanyPurchaseId(cat.id);
+                          onToggleCompany(point.company);
+                        }
                         onSelect(cat.id);
                       }}
                     />
@@ -593,8 +938,8 @@ const HoldingsField = forwardRef<HoldingsFieldHandle, HoldingsFieldProps>(
           <AnimatePresence>
             {detailsOpen && selectedPoint && selectedCat && (
               <motion.section
-                id="holding-details"
-                aria-labelledby="holding-details-title"
+                id={detailsId}
+                aria-labelledby={`${detailsId}-title`}
                 initial={
                   reducedMotion ? false : { opacity: 0, y: 12, scale: 0.98 }
                 }
@@ -614,7 +959,10 @@ const HoldingsField = forwardRef<HoldingsFieldHandle, HoldingsFieldProps>(
                     ? {
                         left: 14,
                         right: 14,
-                        bottom: "calc(92px + env(safe-area-inset-bottom))",
+                        bottom:
+                          mode === "transactions" && focusedCompany
+                            ? "calc(156px + env(safe-area-inset-bottom))"
+                            : "calc(92px + env(safe-area-inset-bottom))",
                         maxHeight: "min(60dvh, 520px)",
                       }
                     : {
@@ -631,7 +979,7 @@ const HoldingsField = forwardRef<HoldingsFieldHandle, HoldingsFieldProps>(
                   <div>
                     <h2
                       ref={detailsHeadingRef}
-                      id="holding-details-title"
+                      id={`${detailsId}-title`}
                       tabIndex={-1}
                       className={`font-serif text-[19px] leading-5 ${overlayTheme.title}`}
                     >
@@ -682,11 +1030,11 @@ const HoldingsField = forwardRef<HoldingsFieldHandle, HoldingsFieldProps>(
                   />
                 </div>
                 <div className="max-h-48 overflow-y-auto px-5 py-3">
-                  <p
+                  <h3
                     className={`mb-2 font-mono text-[12px] uppercase tracking-[.12em] ${overlayTheme.muted}`}
                   >
                     Lot breakdown
-                  </p>
+                  </h3>
                   {selectedPoint.lots.map(lot => {
                     const lotPnl =
                       lot.buy_qty * (lot.current_price - lot.avg_price);
@@ -740,9 +1088,104 @@ const HoldingsField = forwardRef<HoldingsFieldHandle, HoldingsFieldProps>(
             )}
           </AnimatePresence>
         </section>
+        {mode === "transactions" && monthRowPinned && timelineLayout && (
+          <div
+            aria-hidden="true"
+            data-pinned-month-row
+            className={`pointer-events-none fixed left-0 right-0 z-20 h-11 overflow-hidden border-b backdrop-blur-[2px] ${
+              darkMode
+                ? "border-[#49636a] bg-[#101617]/92 text-stone-200"
+                : "border-stone-300 bg-white/92 text-stone-700"
+            }`}
+            style={{ top: headerBottom + 8 }}
+          >
+            {timelineLayout.months.map(month => {
+              const screenLeft =
+                offsetX +
+                (month.left + month.width / 2) * scale -
+                scrollPosition.left;
+              if (screenLeft < -60 || screenLeft > sceneSize.width + 60)
+                return null;
+              const parts = timelineMonthParts(month.month, marketProfile);
+              const current = currentMonth?.month === month.month;
+              return (
+                <span
+                  key={`pinned-${month.month ?? "none"}`}
+                  data-current-month={current || undefined}
+                  className={`absolute top-0 flex h-full -translate-x-1/2 flex-col items-center justify-center font-mono text-[9px] leading-[11px] ${
+                    current ? "font-bold" : "font-medium"
+                  }`}
+                  style={{ left: screenLeft }}
+                >
+                  <span>{parts.month}</span>
+                  <span>{parts.year}</span>
+                </span>
+              );
+            })}
+          </div>
+        )}
+        {mode === "transactions" &&
+          focusedCompany &&
+          companyMatches.length > 0 && (
+            <div
+              role="group"
+              aria-label={`${companyMatches.length} purchases of ${focusedCompany}`}
+              data-company-navigation
+              className={`fixed left-1/2 z-40 flex -translate-x-1/2 items-center gap-2 rounded-full border px-3 py-2 shadow-[0_6px_18px_-12px_rgba(41,37,36,.28)] ${
+                darkMode
+                  ? "border-[#607d85] bg-[#142022] text-stone-100"
+                  : "border-[#76706a] bg-white text-stone-900"
+              }`}
+              style={{
+                bottom: "calc(92px + env(safe-area-inset-bottom))",
+                maxWidth: "calc(100vw - 24px)",
+              }}
+            >
+              <span className="min-w-0 truncate font-mono text-[12px]">
+                {companyMatches.length}{" "}
+                {companyMatches.length === 1 ? "purchase" : "purchases"} of{" "}
+                {focusedCompany}
+              </span>
+              <span className="shrink-0 font-mono text-[11px] tabular-nums text-stone-500">
+                {companyIndex + 1}/{companyMatches.length}
+              </span>
+              {companyMatches.length > 1 && (
+                <>
+                  <button
+                    type="button"
+                    aria-label={`Previous purchase of ${focusedCompany}`}
+                    onClick={() => navigateCompanyPurchase(-1)}
+                    className="grid min-h-11 min-w-11 place-items-center rounded-full transition active:scale-95"
+                  >
+                    <ChevronLeft aria-hidden="true" size={18} />
+                  </button>
+                  <button
+                    type="button"
+                    aria-label={`Next purchase of ${focusedCompany}`}
+                    onClick={() => navigateCompanyPurchase(1)}
+                    className="grid min-h-11 min-w-11 place-items-center rounded-full transition active:scale-95"
+                  >
+                    <ChevronRight aria-hidden="true" size={18} />
+                  </button>
+                </>
+              )}
+              <button
+                type="button"
+                aria-label={`Clear ${focusedCompany} purchase focus`}
+                onClick={() => {
+                  onClearCompany();
+                  setCompanyPurchaseId(null);
+                  scrollerRef.current?.focus({ preventScroll: true });
+                }}
+                className="grid min-h-11 min-w-11 place-items-center rounded-full transition active:scale-95"
+              >
+                <X aria-hidden="true" size={16} />
+              </button>
+            </div>
+          )}
       </>
     );
   }
 );
 
-export default HoldingsField;
+export default PortfolioField;

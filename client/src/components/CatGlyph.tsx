@@ -1,8 +1,14 @@
 import PortfolioKittySvg from "@/components/PortfolioKittySvg";
 import { COSTUME_LEGEND, type CostumeId } from "@/lib/portfolioCostumes";
-import { formatCurrency, type PortfolioPoint } from "@/lib/portfolio";
+import {
+  formatCurrency,
+  formatPrice,
+  type PortfolioPoint,
+} from "@/lib/portfolio";
 import {
   DEFAULT_MARKET_PROFILE,
+  formatMarketDate,
+  formatMarketNumber,
   type MarketProfile,
 } from "@shared/marketProfiles";
 import type { PackRect } from "@/lib/packField";
@@ -54,6 +60,10 @@ export type CatGlyphProps = VisiblePoint & {
   detailsCapability?: boolean;
   tabIndexOverride?: number;
   muted?: boolean;
+  transaction?: boolean;
+  pressed?: boolean;
+  focusRingWidth?: number;
+  focusRingOffset?: number;
 };
 
 function variationOf(value: string) {
@@ -92,6 +102,10 @@ export function CatGlyph({
   detailsCapability,
   tabIndexOverride,
   muted = false,
+  transaction = false,
+  pressed,
+  focusRingWidth = 2,
+  focusRingOffset = 2,
 }: CatGlyphProps) {
   const variation = variationOf(point.id);
   const lean = (variation % 11) - 5;
@@ -123,6 +137,9 @@ export function CatGlyph({
       : point.pnl === 0
         ? "no unrealized profit or loss"
         : `${point.pnl > 0 ? "profit" : "loss"} ${formatCurrency(Math.abs(point.pnl), marketProfile)}, ${Math.abs(point.pnlPercent).toFixed(1)} percent`;
+  const transactionDescription = transaction
+    ? `; purchase date ${point.oldestDate ? formatMarketDate(point.oldestDate, marketProfile) : "unavailable"}; quantity ${formatMarketNumber(point.qty, marketProfile)}; average buy ${formatPrice(point.avgPrice, marketProfile)}; invested ${formatCurrency(point.investedValue, marketProfile)}; current value ${formatCurrency(point.currentValue, marketProfile)}`
+    : "";
   const returnClass =
     point.investedValue === 0
       ? darkMode
@@ -150,7 +167,8 @@ export function CatGlyph({
       type="button"
       tabIndex={tabIndexOverride ?? (searchHidden ? -1 : 0)}
       data-point-id={point.id}
-      aria-label={`${visibleName}; ${pnlDescription}; active ${visualLens.replaceAll("-", " ")} lens${dayMoveLabel}${point.isETF ? ", ETF" : ""}${point.taxSensitive ? ", loss-review flag" : ""}${costumes.length ? `; costumes: ${costumes.map(id => COSTUME_LEGEND[id].label).join(", ")}` : ""}`}
+      aria-label={`${visibleName}; ${pnlDescription}${transactionDescription}; active ${visualLens.replaceAll("-", " ")} lens${dayMoveLabel}${point.isETF ? ", ETF" : ""}${point.taxSensitive ? ", loss-review flag" : ""}${costumes.length ? `; costumes: ${costumes.map(id => COSTUME_LEGEND[id].label).join(", ")}` : ""}`}
+      aria-pressed={pressed}
       aria-controls={focused ? detailsId : undefined}
       aria-expanded={
         detailsCapability ? focused && Boolean(detailsId) : undefined
@@ -158,8 +176,19 @@ export function CatGlyph({
       className="group absolute z-10 block origin-center border-0 bg-transparent p-0 outline-none focus-visible:z-30 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
       style={
         layout
-          ? { width: boxWidth, height: boxHeight }
-          : { width: size, height: size, transform: "translate(-50%, -50%)" }
+          ? {
+              width: boxWidth,
+              height: boxHeight,
+              outlineWidth: focusRingWidth,
+              outlineOffset: focusRingOffset,
+            }
+          : {
+              width: size,
+              height: size,
+              transform: "translate(-50%, -50%)",
+              outlineWidth: focusRingWidth,
+              outlineOffset: focusRingOffset,
+            }
       }
       onMouseEnter={onHover}
       onMouseLeave={onLeave}
@@ -225,7 +254,7 @@ export function CatGlyph({
             <span
               aria-hidden="true"
               data-ring="focus"
-              className="absolute inset-[5%] rounded-full border-[1.5px] border-[#D8AE37]"
+              className="absolute inset-[5%] rounded-full border-[1.5px] border-[var(--focus-ring)]"
               style={{ borderStyle: "solid" }}
             />
           )}
@@ -233,7 +262,7 @@ export function CatGlyph({
             <span
               aria-hidden="true"
               data-ring="search"
-              className="absolute inset-[2%] rounded-full border-2 border-[#D8AE37] opacity-90"
+              className="absolute inset-[2%] rounded-full border-2 border-[var(--focus-ring)]"
               style={{ borderStyle: "dotted" }}
             />
           )}

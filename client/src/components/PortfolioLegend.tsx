@@ -39,6 +39,13 @@ export default function PortfolioLegend({ darkMode, onClose, visualLens, panelRe
         <li className="font-semibold text-current">Active lens · {copy.label}</li>
         <li>{copy.size}</li>
         <li>{copy.color}</li>
+        {viewMode === "transactions" && (
+          <li>
+            Each kitty is one purchase. Higher means more gained, lower means
+            more lost, within that month. Months run left to right; purchases
+            without a date sit in No date.
+          </li>
+        )}
         <li>Dashed ring on loss cats — shown when emphasis halos are on.</li>
         <li>Smallest kitties are drawn at a minimum size.</li>
         <li className="flex items-center gap-3"><span aria-hidden="true" className="ml-3 grid h-4 w-4 shrink-0 place-items-center rounded-full border border-stone-900 bg-white text-[11px] font-bold text-stone-900">±</span><span>plus/minus badge · profit/loss without relying on colour</span></li>
