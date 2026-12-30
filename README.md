@@ -29,7 +29,7 @@ Mr. Bungles, the Glass Kitty, points rather than chats. Click his quiet perch fo
 
 ## Bring your own data
 
-ekitty reads a plain CSV file — the kind you can export from your broker or make in any spreadsheet app. Five required columns, plus an optional `prev_close_price` for daily-move rings:
+ekitty reads a plain CSV file — the kind you can export from your broker or make in any spreadsheet app. Four required columns — `company`, `buy_qty`, `avg_price`, and `current_price` — plus optional `txn_date` and `prev_close_price` (used for daily-move rings):
 
 ```
 company,buy_qty,avg_price,current_price,prev_close_price,txn_date

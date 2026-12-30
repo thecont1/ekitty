@@ -452,6 +452,32 @@ describe("real portfolio.csv dense clusters (Step 3 acceptance)", () => {
 });
 
 describe("mover ring data reality check", () => {
+  it("labels mover movement relative to the supplied previous close", () => {
+    const point = asHoldingPoints(parsePortfolioCsv("company,buy_qty,avg_price,current_price,prev_close_price\nMover Inc,1,100,104,100").records)[0];
+    const markup = renderToStaticMarkup(createElement(CatGlyph, {
+      point,
+      size: 120,
+      stroke: 2,
+      pigment: { fill: "#fff", ink: "#17885b", fillOpacity: 0.4, direction: "profit" as const },
+      emphasis: { haloWidth: 3, haloOpacity: 0.4, symbol: "+" as const },
+      bobDuration: 3,
+      visualLens: "portfolio-impact" as const,
+      focused: false,
+      frozen: true,
+      searchHidden: false,
+      searchTerm: "",
+      searchMatch: false,
+      showBadges: false,
+      showHalos: false,
+      darkMode: false,
+      onHover: () => undefined,
+      onLeave: () => undefined,
+      onClick: () => undefined,
+    }));
+    expect(markup).toContain("4.0 percent from the supplied previous close");
+    expect(markup).not.toContain("percent today");
+  });
+
   it("the shipped portfolio.csv carries complete previous-close coverage and real mover candidates", () => {
     const csvPath = join(dirname(fileURLToPath(import.meta.url)), "../../public/data/portfolio.csv");
     const csv = readFileSync(csvPath, "utf8");

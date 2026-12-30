@@ -122,7 +122,7 @@ export function CatGlyph({ point, size, stroke, pigment, emphasis, bobDuration, 
   const bobStyle = frozen ? undefined : { animationName: "kitty-bob", animationDuration: `${bobDuration}s`, animationTimingFunction: "cubic-bezier(.42,0,.3,1)", animationIterationCount: "infinite", animationDirection: "alternate", animationDelay: `-${(hash(point.id) % 3000) / 1000}s` };
   const isMover = MOVER_RING_ENABLED && point.dayChangePercent !== undefined && Math.abs(point.dayChangePercent) >= 2;
   const moverLabel = isMover
-    ? `, ${(point.dayChangePercent as number) >= 0 ? "up" : "down"}${point.dayChange !== undefined ? ` ${formatCurrency(Math.abs(point.dayChange), marketProfile)}` : ""} ${Math.abs(point.dayChangePercent as number).toFixed(1)} percent today`
+    ? `, ${(point.dayChangePercent as number) >= 0 ? "up" : "down"}${point.dayChange !== undefined ? ` ${formatCurrency(Math.abs(point.dayChange), marketProfile)}` : ""} ${Math.abs(point.dayChangePercent as number).toFixed(1)} percent from the supplied previous close`
     : "";
 
   return (
