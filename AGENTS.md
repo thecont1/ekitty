@@ -25,14 +25,19 @@ documented in `TECH-SPEC.md` (run them with `pnpm`).
 
 ## Layout invariants
 
-- Holdings positions are deterministic and overlap-free (`packField.ts`). The
-  field may grow beyond the viewport; one native scroll container handles both
-  axes. Labels are part of each cat's reserved box, and selection, hover,
-  search, theme, drawer state, and Freeze never change positions.
+- Holdings and Transactions positions are deterministic and overlap-free
+  (`packField.ts`). The field may grow beyond the viewport; one native scroll
+  container handles both axes. Labels are part of each cat's reserved box, and
+  selection, hover, search, theme, drawer state, and Freeze never change
+  positions.
 - The five icon actions use one adaptive labelled bar: top right on desktop,
   full width at the bottom on phones. Start clears search/tax filters and
-  returns to the largest holding; See all fits the field and restores the prior
-  scroll position. Transactions keeps its existing simulation until phase 2.
+  returns to the largest holding or latest purchase month; See all fits the
+  field and restores the prior scroll position.
+- Transactions uses literal month columns with gains above a shared zero line
+  and losses below it. Undated purchases live only in a final `No date` column.
+  Clicking a purchase focuses its company without moving any cat; previous/next
+  controls reach same-company purchases that are off-screen.
 - The pink Mickey pointer replaces the native cursor only while its overlay
   is mounted and active (`data-mouse-cursor`); reduced motion, touch, drawer
   focus, and window blur always restore the native cursor.

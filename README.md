@@ -21,7 +21,7 @@ No dashboards, no tickers, no logins. Just cats that mean something.
 ## Two ways to look at your portfolio
 
 1. **Holdings view** — the default overlap-free field of all your holdings.
-2. **Transactions view** — every purchase becomes its own kitty, lined up under the month you bought it. Drag sideways to travel through time, and watch your past decisions scatter across a 24-month window.
+2. **Transactions view** — every purchase becomes its own kitty in its true month. Gains stack above a shared line, losses below it, and busy months grow wider. Scroll in any direction through the full history; purchases without a date sit in a final `No date` column. Click a purchase to focus its company, then use Previous/Next to reach its other purchases.
 
 ## Mr. Bungles
 
@@ -52,12 +52,12 @@ The five labelled controls sit in a compact bar at the top right on desktop and 
   - Switch between Holdings and Transactions views
   - Turn ETFs on/off
   - Turn costumes on/off (on by default)
-  - Toggle Freeze (stops bobbing and Transactions motion)
+  - Toggle Freeze (stops bobbing)
   - Change what drives each cat's size and colour (the "lenses")
   - Import a different CSV anytime
 
-**Start** clears search and tax filters and returns to the opening position. **See all** fits the whole Holdings field on screen and toggles back. **Dark / Light** changes theme. **Help** opens the legend.
-There's also a Find field, mouse drag-to-pan, and full keyboard access. Every cat is reachable with Tab and announces its numbers to screen readers. If your system asks for reduced motion, the cats politely hold still.
+**Start** clears search and tax filters and returns to the opening position: the largest holding or the latest purchase month. **See all** fits the whole field on screen and toggles back. **Dark / Light** changes theme. **Help** opens the legend.
+There's also a Find field, mouse drag-to-pan, and full keyboard access. Every cat is reachable with Tab and announces its numbers to screen readers. Openings and focus changes have a restrained ink-like choreography; if your system asks for reduced motion, the cats politely hold still.
 
 ## Running it yourself
 

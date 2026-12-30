@@ -1,16 +1,25 @@
 import {
   packField,
+  packTimeline,
   type FieldOptions,
   type PackItem,
   type PackResult,
+  type TimelineItem,
+  type TimelineOptions,
+  type TimelineResult,
 } from "./packField";
 
 type PackRequest = {
   requestId: number;
-  items: PackItem[];
-  options: FieldOptions;
+  mode: "field" | "timeline";
+  items: PackItem[] | TimelineItem[];
+  options: FieldOptions | TimelineOptions;
 };
-type PackResponse = { requestId: number; result?: PackResult; error?: string };
+type PackResponse = {
+  requestId: number;
+  result?: PackResult | TimelineResult;
+  error?: string;
+};
 type WorkerScope = {
   onmessage: ((event: MessageEvent<PackRequest>) => void) | null;
   postMessage: (message: PackResponse) => void;
@@ -18,9 +27,13 @@ type WorkerScope = {
 
 const workerScope = self as unknown as WorkerScope;
 workerScope.onmessage = event => {
-  const { requestId, items, options } = event.data;
+  const { requestId, mode, items, options } = event.data;
   try {
-    workerScope.postMessage({ requestId, result: packField(items, options) });
+    const result =
+      mode === "timeline"
+        ? packTimeline(items as TimelineItem[], options as TimelineOptions)
+        : packField(items as PackItem[], options as FieldOptions);
+    workerScope.postMessage({ requestId, result });
   } catch (error) {
     workerScope.postMessage({
       requestId,

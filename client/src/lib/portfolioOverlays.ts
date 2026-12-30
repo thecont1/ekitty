@@ -1,7 +1,7 @@
 import { clamp } from "@/lib/portfolioVisuals";
 
-export type OverlayState = { drawerOpen: boolean; legendOpen: boolean; selectedId: string | null };
-type OverlayClosers = { closeDrawer: () => void; closeLegend: () => void; closeSelected: () => void; markLegendSeen: () => void };
+export type OverlayState = { drawerOpen: boolean; legendOpen: boolean; selectedId: string | null; focusedCompany?: string | null };
+type OverlayClosers = { closeDrawer: () => void; closeLegend: () => void; closeSelected: () => void; markLegendSeen: () => void; closeCompanyFocus?: () => void };
 type PreventableEvent = { preventDefault: () => void };
 type ReadonlyStorage = { getItem: (key: string) => string | null };
 type WritableStorage = { setItem: (key: string, value: string) => void };
@@ -26,6 +26,11 @@ export function closeTopOverlay(state: OverlayState, closers: OverlayClosers, ev
   }
   if (state.selectedId) {
     closers.closeSelected();
+    event.preventDefault();
+    return;
+  }
+  if (state.focusedCompany && closers.closeCompanyFocus) {
+    closers.closeCompanyFocus();
     event.preventDefault();
   }
 }

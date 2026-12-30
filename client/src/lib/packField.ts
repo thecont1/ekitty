@@ -142,9 +142,9 @@ export function packField(
   return finish(placed, options.margin);
 }
 
-export type TimelineItem = PackItem & { month: number; pnl: number };
+export type TimelineItem = PackItem & { month: number | null; pnl: number };
 export type TimelineMonth = {
-  month: number;
+  month: number | null;
   left: number;
   width: number;
   count: number;
@@ -162,71 +162,104 @@ export type TimelineResult = PackResult & {
   zeroY: number;
 };
 
-/** Transactions: one column per month; gains stack up from a shared line, losses stack down. */
+function packTimelineMonth(
+  month: number | null,
+  items: TimelineItem[],
+  left: number,
+  heaviest: number,
+  options: TimelineOptions
+) {
+  if (!items.length) {
+    return {
+      cats: [] as PackedCat[],
+      month: { month, left, width: options.emptyWidth, count: 0 },
+      width: options.emptyWidth,
+    };
+  }
+
+  const sides = [
+    items.filter(item => item.pnl >= 0),
+    items.filter(item => item.pnl < 0),
+  ];
+  const across = Math.max(
+    1,
+    Math.ceil(Math.max(sides[0].length, sides[1].length) / options.perColumn)
+  );
+  const cell = Math.max(
+    ...items.map(
+      item =>
+        boxSize(item, catSize(item.weight, heaviest, options), options.gap).w
+    )
+  );
+  const cats: PackedCat[] = [];
+
+  sides.forEach((side, below) => {
+    const ordered = [...side].sort(
+      (a, b) =>
+        Math.abs(a.pnl) - Math.abs(b.pnl) ||
+        (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)
+    );
+    let edge = options.lineGap;
+    for (let start = 0; start < ordered.length; start += across) {
+      const row = ordered.slice(start, start + across).map(item => {
+        const size = catSize(item.weight, heaviest, options);
+        return { item, size, ...boxSize(item, size, options.gap) };
+      });
+      const rowHeight = Math.max(...row.map(entry => entry.h));
+      const inset = ((across - row.length) * cell) / 2;
+      row.forEach(({ item, size, w, h }, index) => {
+        const cx = left + inset + cell * (index + 0.5);
+        const top = below ? edge : -edge - h;
+        cats.push(
+          catAt(
+            item.id,
+            size,
+            { left: cx - w / 2, right: cx + w / 2, top, bottom: top + h },
+            options.gap
+          )
+        );
+      });
+      // A sub-pixel seam prevents adjacent rows from intersecting after
+      // floating-point translation without changing the visual rhythm.
+      edge += rowHeight + 0.01;
+    }
+  });
+
+  const width = cell * across;
+  return {
+    cats,
+    month: { month, left, width, count: items.length },
+    width,
+  };
+}
+
+/** Transactions: dated month columns plus an honest No date column when needed. */
 export function packTimeline(
   items: TimelineItem[],
   options: TimelineOptions
 ): TimelineResult {
-  const heaviest = Math.max(0, ...items.map(item => item.weight));
+  const heaviest = items.reduce(
+    (maximum, item) => Math.max(maximum, item.weight),
+    0
+  );
   const cats: PackedCat[] = [];
   const months: TimelineMonth[] = [];
   let left = 0;
 
   for (let month = options.firstMonth; month <= options.lastMonth; month += 1) {
     const here = items.filter(item => item.month === month);
-    if (!here.length) {
-      months.push({ month, left, width: options.emptyWidth, count: 0 });
-      left += options.emptyWidth;
-      continue;
-    }
+    const packed = packTimelineMonth(month, here, left, heaviest, options);
+    cats.push(...packed.cats);
+    months.push(packed.month);
+    left += packed.width;
+  }
 
-    const sides = [
-      here.filter(item => item.pnl >= 0),
-      here.filter(item => item.pnl < 0),
-    ];
-    const across = Math.max(
-      1,
-      Math.ceil(Math.max(sides[0].length, sides[1].length) / options.perColumn)
-    );
-    const cell = Math.max(
-      ...here.map(
-        item =>
-          boxSize(item, catSize(item.weight, heaviest, options), options.gap).w
-      )
-    );
-
-    sides.forEach((side, below) => {
-      const ordered = [...side].sort(
-        (a, b) =>
-          Math.abs(a.pnl) - Math.abs(b.pnl) ||
-          (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)
-      );
-      let edge = options.lineGap;
-      for (let start = 0; start < ordered.length; start += across) {
-        const row = ordered.slice(start, start + across).map(item => {
-          const size = catSize(item.weight, heaviest, options);
-          return { item, size, ...boxSize(item, size, options.gap) };
-        });
-        const rowHeight = Math.max(...row.map(entry => entry.h));
-        const inset = ((across - row.length) * cell) / 2;
-        row.forEach(({ item, size, w, h }, index) => {
-          const cx = left + inset + cell * (index + 0.5);
-          const top = below ? edge : -edge - h;
-          cats.push(
-            catAt(
-              item.id,
-              size,
-              { left: cx - w / 2, right: cx + w / 2, top, bottom: top + h },
-              options.gap
-            )
-          );
-        });
-        edge += rowHeight;
-      }
-    });
-
-    months.push({ month, left, width: cell * across, count: here.length });
-    left += cell * across;
+  const undated = items.filter(item => item.month === null);
+  if (undated.length) {
+    const packed = packTimelineMonth(null, undated, left, heaviest, options);
+    cats.push(...packed.cats);
+    months.push(packed.month);
+    left += packed.width;
   }
 
   const top = Math.min(-options.lineGap, ...cats.map(cat => cat.box.top));

@@ -1,6 +1,7 @@
 # Mover ring investigation (dev/eveta, Aug 2026)
 
 ## Question
+
 The legend documents a "mover ring - daily movement of at least 2%" but the
 ring was indistinguishable from the focus halo and never seemed to appear.
 Does day-change data actually exist and is the >=2% condition ever met?
@@ -8,6 +9,7 @@ Does day-change data actually exist and is the >=2% condition ever met?
 ## Findings
 
 **Data pipeline: fully supported.**
+
 - `parsePortfolioCsv` reads an optional `prev_close_price` column
   (aliases: previous_close_price, prev_close, close_price).
 - Per lot: `dayChange = current - prev_close`, `dayChangePercent = dayChange / prev_close * 100`.
@@ -28,6 +30,7 @@ the ring sat at `inset-[2%]`, nearly identical to the emphasis halo at
 `inset-[3%]`.
 
 ## Resolution
+
 Feature-flagged rather than deleted or left rendering a lie:
 
 - `MOVER_RING_ENABLED = false` in `client/src/pages/Home.tsx`, gated in
@@ -36,11 +39,11 @@ Feature-flagged rather than deleted or left rendering a lie:
   `PortfolioLegend` takes a `moverRingEnabled` prop (wired to
   `MOVER_RING_ENABLED`) and hides the row while it is false, so we don't
   surface a feature that cannot fire.
-- `kittyField.test.ts` pins both facts: the shipped CSV has no prev_close
-  column, and a CSV *with* prev_close produces correct mover candidates
-  (>=2% vs <1%).
+- `portfolio.test.ts` and `kittyLabels.test.ts` pin prior-close parsing and the
+  verified >=2% day-line threshold.
 
 ## To enable
+
 1. Add a `prev_close_price` column to portfolio.csv (or wire a live feed).
 2. Flip `MOVER_RING_ENABLED = true`.
 3. Restyle the ring distinctly from the focus halo (different stroke pattern

@@ -1,20 +1,31 @@
 import { useEffect, useRef, useState } from "react";
 import {
   packField,
+  packTimeline,
   type FieldOptions,
   type PackItem,
   type PackResult,
+  type TimelineItem,
+  type TimelineOptions,
+  type TimelineResult,
 } from "@/lib/packField";
 
-type PackResponse = { requestId: number; result?: PackResult; error?: string };
+type PackMode = "field" | "timeline";
+type PackResponse = {
+  requestId: number;
+  result?: PackResult | TimelineResult;
+  error?: string;
+};
 
-export function usePackedField(
-  items: PackItem[],
-  options: FieldOptions,
+function usePackedResult<Item, Options, Result>(
+  mode: PackMode,
+  items: Item[],
+  options: Options,
   enabled: boolean,
-  sourceKey: string
+  sourceKey: string,
+  pack: (items: Item[], options: Options) => Result
 ) {
-  const [result, setResult] = useState<PackResult | null>(null);
+  const [result, setResult] = useState<Result | null>(null);
   const [resultKey, setResultKey] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -26,7 +37,7 @@ export function usePackedField(
     setError(null);
 
     if (items.length <= 120) {
-      setResult(packField(items, options));
+      setResult(pack(items, options));
       setResultKey(sourceKey);
       setPending(false);
       return;
@@ -40,12 +51,12 @@ export function usePackedField(
     worker.onmessage = (event: MessageEvent<PackResponse>) => {
       if (event.data.requestId !== currentRequest) return;
       if (event.data.result) {
-        setResult(event.data.result);
+        setResult(event.data.result as Result);
         setResultKey(sourceKey);
       }
       if (event.data.error) {
         setError(event.data.error);
-        setResult(packField(items, options));
+        setResult(pack(items, options));
         setResultKey(sourceKey);
       }
       setPending(false);
@@ -54,15 +65,47 @@ export function usePackedField(
     worker.onerror = () => {
       if (currentRequest !== requestId.current) return;
       setError("Could not arrange the field in the background.");
-      setResult(packField(items, options));
+      setResult(pack(items, options));
       setResultKey(sourceKey);
       setPending(false);
       worker.terminate();
     };
-    worker.postMessage({ requestId: currentRequest, items, options });
+    worker.postMessage({ requestId: currentRequest, mode, items, options });
 
     return () => worker.terminate();
-  }, [enabled, items, options, sourceKey]);
+  }, [enabled, items, mode, options, pack, sourceKey]);
 
   return { result, resultKey, pending, error };
+}
+
+export function usePackedField(
+  items: PackItem[],
+  options: FieldOptions,
+  enabled: boolean,
+  sourceKey: string
+) {
+  return usePackedResult(
+    "field",
+    items,
+    options,
+    enabled,
+    sourceKey,
+    packField
+  );
+}
+
+export function usePackedTimeline(
+  items: TimelineItem[],
+  options: TimelineOptions,
+  enabled: boolean,
+  sourceKey: string
+) {
+  return usePackedResult(
+    "timeline",
+    items,
+    options,
+    enabled,
+    sourceKey,
+    packTimeline
+  );
 }
