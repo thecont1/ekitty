@@ -5,23 +5,16 @@ import { CatGlyph } from "../pages/Home";
 import { clampCardLeft, closeTopOverlay, readShowHalos, writeShowHalos } from "./portfolioOverlays";
 import PortfolioKittySvg from "../components/PortfolioKittySvg";
 import {
-  FIELD_ICON_LANE_PX,
   KITTY_HITBOX_WIDTH_RATIO,
   SEPARATION_FLOOR_PX,
-  ZONE_MARGIN_PX,
   FIELD_MAX_ACTIVE_MS,
   FIELD_QUIET_MS,
   advanceFieldRest,
-  constrainFieldNodeX,
   desiredSeparation,
-  fieldViewportWidth,
-  gravityBandNorms,
   kittyCollisionRadius,
   pairwiseClearance,
-  screenZoneToWorld,
   separatePairwise,
   settleFieldNodes,
-  zoneRepulsion,
   type FieldNode,
   type FieldRestState,
 } from "./kittyField";
@@ -94,64 +87,6 @@ describe("field sleep controller", () => {
   });
 });
 
-describe("permanent icon-lane bounds", () => {
-  it("carves the fixed 112px rail out of the viewport at every width", () => {
-    expect(FIELD_ICON_LANE_PX).toBe(112);
-    expect(fieldViewportWidth(320)).toBe(208);
-    expect(fieldViewportWidth(768)).toBe(656);
-    expect(fieldViewportWidth(1440)).toBe(1328);
-    expect(fieldViewportWidth(0)).toBe(1);
-  });
-
-  it("clamps nodes inside the visible field by their visual radius", () => {
-    for (const viewport of [320, 768, 1440]) {
-      const width = fieldViewportWidth(viewport);
-      const radius = 140 * 0.65 + 4;
-      const node: FieldNode = { x: width - 5, y: 300, vx: 2.5, vy: -1 };
-      constrainFieldNodeX(node, radius, width);
-      expect(node.x).toBe(width - radius);
-      expect(node.vx).toBe(0);
-      expect(node.vy).toBe(-1);
-      const left: FieldNode = { x: -50, y: 300, vx: -3, vy: 0 };
-      constrainFieldNodeX(left, radius, width);
-      expect(left.x).toBe(radius);
-      expect(left.vx).toBe(0);
-    }
-  });
-
-  it("preserves horizontal velocity when the node is already inside the bound", () => {
-    const node: FieldNode = { x: 400, y: 300, vx: 1.25, vy: 0.5 };
-    constrainFieldNodeX(node, 95, 1328);
-    expect(node.x).toBe(400);
-    expect(node.vx).toBe(1.25);
-  });
-
-  it("pins an oversized kitty to the field midpoint instead of overflowing", () => {
-    const node: FieldNode = { x: 40, y: 300, vx: -1, vy: 0 };
-    constrainFieldNodeX(node, 500, 208);
-    expect(node.x).toBe(104);
-    expect(node.vx).toBe(0);
-  });
-
-  it("composes with settleFieldNodes for the frozen and sleep paths", () => {
-    const width = fieldViewportWidth(320);
-    const nodes: FieldNode[] = [{ x: width - 4, y: 700.6, vx: 3, vy: 2 }];
-    settleFieldNodes(nodes, { width, height: 1998, radiusFor: () => kittyCollisionRadius(140) });
-    expect(nodes[0].x).toBe(width - kittyCollisionRadius(140));
-    const visualRadius = 140 * 0.65 + 4;
-    constrainFieldNodeX(nodes[0], visualRadius, width);
-    expect(nodes[0].x).toBe(width - visualRadius);
-    expect(nodes[0].vx).toBe(0);
-    expect(nodes[0].vy).toBe(0);
-  });
-
-  it("converts screen zones to world space through pan, zoom, and scroll", () => {
-    const zone = { left: 100, top: 60, right: 200, bottom: 160 };
-    expect(screenZoneToWorld(zone, { x: 20, y: 10, scale: 0.5 }, 30)).toEqual({ left: 160, top: 160, right: 360, bottom: 360 });
-    expect(screenZoneToWorld(zone, { x: 20, y: 10, scale: 1 }, 30)).toEqual({ left: 80, top: 80, right: 180, bottom: 180 });
-  });
-});
-
 describe("separatePairwise (dense-cluster solver)", () => {
   function makeCluster(n: number, spread: number): FieldNode[] {
     return Array.from({ length: n }, (_, i) => ({
@@ -202,59 +137,6 @@ describe("separatePairwise (dense-cluster solver)", () => {
     separatePairwise(nodes, [30, 30], 0.5, 0.4, 3);
     const distance = Math.hypot(nodes[1].x - nodes[0].x, nodes[1].y - nodes[0].y);
     expect(distance).toBeGreaterThan(0);
-  });
-});
-
-describe("gravity bands", () => {
-  it("uses a log mapping so whales don't compress everyone into one strip", () => {
-    const weights = [100_000_000, 500_000, 250_000, 120_000, 90_000, 60_000];
-    const norms = gravityBandNorms(weights);
-    expect(Math.min(...norms)).toBeCloseTo(0, 5);
-    expect(Math.max(...norms)).toBeCloseTo(1, 5);
-    // With a linear map, all but the whale would land below ~0.01; log keeps
-    // the mid-pack meaningfully spread across bands.
-    const midpack = norms.slice(1, -1);
-    expect(Math.max(...midpack) - Math.min(...midpack)).toBeGreaterThan(0.15);
-  });
-
-  it("handles uniform and empty portfolios", () => {
-    expect(gravityBandNorms([])).toEqual([]);
-    expect(gravityBandNorms([7, 7, 7])).toEqual([0.5, 0.5, 0.5]);
-  });
-
-  it("heavier weight maps to a lower band position (larger norm = lower)", () => {
-    const [small, huge] = gravityBandNorms([1_000, 9_000_000]);
-    expect(huge).toBeGreaterThan(small);
-  });
-});
-
-describe("zoneRepulsion (no-go zones)", () => {
-  const zone = { left: 900, top: 0, right: 1000, bottom: 120 };
-
-  it("leaves cats outside the zone margin untouched", () => {
-    const [fx, fy] = zoneRepulsion(400, 400, 30, zone);
-    expect(fx).toBe(0);
-    expect(fy).toBe(0);
-  });
-
-  it("pushes an intruding cat out along the shortest exit", () => {
-    // 980,60 sits inside the zone; the shortest exit is the zone's RIGHT edge
-    // (right boundary at x=1032 is 52px away vs 92–112px for the others), so
-    // the push must be purely horizontal, outward.
-    const [fx1, fy1] = zoneRepulsion(980, 60, 20, zone);
-    expect(fx1).toBeGreaterThan(0);
-    expect(fy1).toBe(0);
-    // A cat just past the zone's right boundary gets expelled outward (right).
-    const [fx] = zoneRepulsion(zone.right + ZONE_MARGIN_PX + 20 - 1, 60, 20, zone);
-    expect(fx).toBeGreaterThan(0);
-  });
-
-  it("accounts for the cat radius plus the zone margin on every side", () => {
-    // Just inside the top edge by less than margin+radius → pushed up-out.
-    const y = zone.top - ZONE_MARGIN_PX - 30 + 1;
-    const [fxTop, fyTop] = zoneRepulsion(950, y, 30, { ...zone, bottom: 600 });
-    expect(fyTop).toBeLessThan(0);
-    expect(fxTop).toBeLessThanOrEqual(0); // shortest exit may combine axes
   });
 });
 
@@ -451,7 +333,7 @@ describe("real portfolio.csv dense clusters (Step 3 acceptance)", () => {
   });
 });
 
-describe("mover ring data reality check", () => {
+describe("day-move data reality check", () => {
   it("labels mover movement relative to the supplied previous close", () => {
     const point = asHoldingPoints(parsePortfolioCsv("company,buy_qty,avg_price,current_price,prev_close_price\nMover Inc,1,100,104,100").records)[0];
     const markup = renderToStaticMarkup(createElement(CatGlyph, {
@@ -474,7 +356,7 @@ describe("mover ring data reality check", () => {
       onLeave: () => undefined,
       onClick: () => undefined,
     }));
-    expect(markup).toContain("4.0 percent from the supplied previous close");
+    expect(markup).toContain("up 4.0 percent since previous close");
     expect(markup).not.toContain("percent today");
   });
 
@@ -568,7 +450,10 @@ describe("costume layers", () => {
     expect(point.taxSensitive).toBe(true);
     const withCostumes = renderToStaticMarkup(createElement(CatGlyph, glyphProps(point, ["wounded", "basket"])));
     const without = renderToStaticMarkup(createElement(CatGlyph, glyphProps(point, [])));
-    for (const markup of [withCostumes, without]) expect(markup).toContain('aria-label="Loss-review flag (held 330+ days)"');
+    for (const markup of [withCostumes, without]) {
+      expect(markup).toContain("loss-review flag");
+      expect(markup).not.toContain('aria-label="Loss-review flag');
+    }
   });
 
   it("suppresses the legacy ETF badge only while the basket costume stands in for it", () => {

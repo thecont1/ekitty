@@ -33,6 +33,6 @@ describe("portfolio overlay theme", () => {
     expect(theme.closeButton).toContain("hover:bg-stone-100");
     expect(theme.taxNotice).toContain("bg-amber-50");
     expect(theme.profit).toContain("text-emerald-700");
-    expect(theme.loss).toContain("text-[#ff3b3b]");
+    expect(theme.loss).toContain("text-[#c52222]");
   });
 });
