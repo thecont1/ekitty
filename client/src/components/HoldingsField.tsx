@@ -183,6 +183,9 @@ const HoldingsField = forwardRef<HoldingsFieldHandle, HoldingsFieldProps>(
       () => getHoldingsFieldOptions(sceneSize.width),
       [sceneSize.width]
     );
+    const dataKey = points
+      .map(point => `${point.id}:${point.investedValue}:${point.pnl}`)
+      .join("|");
     const items = useMemo(() => {
       if (labelState?.key !== labelKey) return [];
       return points.map(point => {
@@ -198,9 +201,10 @@ const HoldingsField = forwardRef<HoldingsFieldHandle, HoldingsFieldProps>(
     }, [points, visualsById, labelState, labelKey, maxLabelWidth]);
     const {
       result: layout,
+      resultKey,
       pending,
       error,
-    } = usePackedField(items, options, labelState?.key === labelKey);
+    } = usePackedField(items, options, labelState?.key === labelKey, dataKey);
     const fitScale = useMemo(
       () =>
         layout ? fitFieldScale(layout, sceneSize.width, sceneSize.height) : 1,
@@ -223,9 +227,6 @@ const HoldingsField = forwardRef<HoldingsFieldHandle, HoldingsFieldProps>(
         ? (sceneSize.height - layout.height * scale) / 2
         : Math.max(0, (sceneSize.height - layout.height) / 2)
       : 0;
-    const dataKey = points
-      .map(point => `${point.id}:${point.investedValue}:${point.pnl}`)
-      .join("|");
     const pointsById = useMemo(
       () => new Map(points.map(point => [point.id, point])),
       [points]
@@ -314,6 +315,7 @@ const HoldingsField = forwardRef<HoldingsFieldHandle, HoldingsFieldProps>(
       if (
         !scroller ||
         !layout?.cats.length ||
+        resultKey !== dataKey ||
         isWorldFit ||
         openedDataRef.current === dataKey
       )
@@ -338,7 +340,7 @@ const HoldingsField = forwardRef<HoldingsFieldHandle, HoldingsFieldProps>(
         behavior: "auto",
       });
       openedDataRef.current = dataKey;
-    }, [layout, dataKey, isWorldFit]);
+    }, [layout, resultKey, dataKey, isWorldFit]);
 
     const handlePointerDown = (event: ReactPointerEvent<HTMLElement>) => {
       if (event.pointerType !== "mouse" || event.button !== 0) return;
@@ -463,17 +465,16 @@ const HoldingsField = forwardRef<HoldingsFieldHandle, HoldingsFieldProps>(
           data-field-motion={frozen ? "resting" : "active"}
           data-layout-pending={pending}
           className={`kitty-scroll-viewport relative z-10 h-[100dvh] w-screen overflow-auto bg-white dark:bg-[#101617] ${dragging ? "cursor-grabbing" : "cursor-grab"}`}
-          onPointerDown={handlePointerDown}
+          onPointerDownCapture={handlePointerDown}
           onPointerMove={handlePointerMove}
           onPointerUp={endPointerDrag}
           onPointerCancel={endPointerDrag}
           onClickCapture={handleClickCapture}
           onScroll={event => {
-            if (selectedId)
-              setScrollPosition({
-                left: event.currentTarget.scrollLeft,
-                top: event.currentTarget.scrollTop,
-              });
+            setScrollPosition({
+              left: event.currentTarget.scrollLeft,
+              top: event.currentTarget.scrollTop,
+            });
           }}
         >
           {!layout && (

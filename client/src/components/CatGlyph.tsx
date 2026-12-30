@@ -163,6 +163,9 @@ export function CatGlyph({
       }
       onMouseEnter={onHover}
       onMouseLeave={onLeave}
+      onFocus={onHover}
+      onBlur={onLeave}
+      onPointerDown={event => event.stopPropagation()}
       onClick={onClick}
     >
       <span

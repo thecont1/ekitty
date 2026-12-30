@@ -58,18 +58,12 @@ export function formatKittyDayMove(point: PortfolioPoint) {
   return `${point.dayChangePercent >= 0 ? "↑" : "↓"} ${Math.abs(point.dayChangePercent).toFixed(1)}% day`;
 }
 
-export function measureKittyLabels(
+function buildLabelMeasurements(
   points: PortfolioPoint[],
   marketProfile: MarketProfile,
   maxWidth: number,
-  documentRef: Document
-): Record<string, KittyLabelMeasurement> {
-  const canvas = documentRef.createElement("canvas");
-  const context = canvas.getContext("2d");
-  if (!context) return {};
-  context.font = `${KITTY_LABEL_FONT_SIZE}px "DM Mono", ui-monospace, monospace`;
-  const measure = (text: string) => context.measureText(text).width;
-
+  measure: (text: string) => number
+) {
   return Object.fromEntries(
     points.map(point => {
       const lines = wrapKittyName(point.company, maxWidth, measure);
@@ -89,6 +83,23 @@ export function measureKittyLabels(
       return [point.id, { lines, width, height, returnText, dayMoveText }];
     })
   );
+}
+
+export function measureKittyLabels(
+  points: PortfolioPoint[],
+  marketProfile: MarketProfile,
+  maxWidth: number,
+  documentRef: Document
+): Record<string, KittyLabelMeasurement> {
+  const canvas = documentRef.createElement("canvas");
+  const context = canvas.getContext("2d");
+  if (context) {
+    context.font = `${KITTY_LABEL_FONT_SIZE}px "DM Mono", ui-monospace, monospace`;
+  }
+  const measure = context
+    ? (text: string) => context.measureText(text).width
+    : (text: string) => text.length * KITTY_LABEL_FONT_SIZE * 0.62;
+  return buildLabelMeasurements(points, marketProfile, maxWidth, measure);
 }
 
 export async function measureKittyLabelsWhenReady(

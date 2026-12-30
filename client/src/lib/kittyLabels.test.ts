@@ -4,6 +4,7 @@ import { asHoldingPoints, parsePortfolioCsv } from "./portfolio";
 import {
   formatKittyDayMove,
   formatKittyReturn,
+  measureKittyLabels,
   wrapKittyName,
 } from "./kittyLabels";
 
@@ -47,5 +48,25 @@ describe("kitty labels", () => {
     expect(formatKittyDayMove(up)).toBe("↑ 5.0% day");
     expect(formatKittyDayMove(quiet)).toBeUndefined();
     expect(formatKittyDayMove(unknown)).toBeUndefined();
+  });
+
+  it("reserves fallback label height when canvas measurement is unavailable", () => {
+    const point = holding(
+      "company,buy_qty,avg_price,current_price,prev_close_price\nA Very Long ETF Company Name,1,100,105,100"
+    );
+    const documentRef = {
+      createElement: () => ({ getContext: () => null }),
+    } as unknown as Document;
+    const label = measureKittyLabels(
+      [point],
+      DEFAULT_MARKET_PROFILE,
+      60,
+      documentRef
+    )[point.id];
+
+    expect(label.lines.join(" ")).toBe(point.company);
+    expect(label.lines).toHaveLength(2);
+    expect(label.dayMoveText).toBe("↑ 5.0% day");
+    expect(label.height).toBe(68);
   });
 });

@@ -11,9 +11,11 @@ type PackResponse = { requestId: number; result?: PackResult; error?: string };
 export function usePackedField(
   items: PackItem[],
   options: FieldOptions,
-  enabled: boolean
+  enabled: boolean,
+  sourceKey: string
 ) {
   const [result, setResult] = useState<PackResult | null>(null);
+  const [resultKey, setResultKey] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const requestId = useRef(0);
@@ -25,6 +27,7 @@ export function usePackedField(
 
     if (items.length <= 120) {
       setResult(packField(items, options));
+      setResultKey(sourceKey);
       setPending(false);
       return;
     }
@@ -36,10 +39,14 @@ export function usePackedField(
     );
     worker.onmessage = (event: MessageEvent<PackResponse>) => {
       if (event.data.requestId !== currentRequest) return;
-      if (event.data.result) setResult(event.data.result);
+      if (event.data.result) {
+        setResult(event.data.result);
+        setResultKey(sourceKey);
+      }
       if (event.data.error) {
         setError(event.data.error);
         setResult(packField(items, options));
+        setResultKey(sourceKey);
       }
       setPending(false);
       worker.terminate();
@@ -48,13 +55,14 @@ export function usePackedField(
       if (currentRequest !== requestId.current) return;
       setError("Could not arrange the field in the background.");
       setResult(packField(items, options));
+      setResultKey(sourceKey);
       setPending(false);
       worker.terminate();
     };
     worker.postMessage({ requestId: currentRequest, items, options });
 
     return () => worker.terminate();
-  }, [enabled, items, options]);
+  }, [enabled, items, options, sourceKey]);
 
-  return { result, pending, error };
+  return { result, resultKey, pending, error };
 }
