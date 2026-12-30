@@ -59,6 +59,7 @@ import {
 } from "@shared/marketProfiles";
 
 const OPENING_ENTRANCE_KEY = "ekitty-opening-entrance-v1";
+const noop = () => undefined;
 
 export type PortfolioFieldHandle = {
   start: () => void;
@@ -442,6 +443,12 @@ const PortfolioField = forwardRef<PortfolioFieldHandle, PortfolioFieldProps>(
       width: window.innerWidth,
       height: window.innerHeight,
     });
+    const [visibleCatIds, setVisibleCatIds] = useState<Set<string>>(
+      () => new Set()
+    );
+    const [pageVisible, setPageVisible] = useState(
+      () => document.visibilityState !== "hidden"
+    );
     const [labelState, setLabelState] = useState<{
       key: string;
       metrics: Record<string, KittyLabelMeasurement>;
@@ -454,6 +461,7 @@ const PortfolioField = forwardRef<PortfolioFieldHandle, PortfolioFieldProps>(
       null
     );
     const scrollerRef = useRef<HTMLElement | null>(null);
+    const scrollFrameRef = useRef<number | null>(null);
     const worldRef = useRef<HTMLDivElement | null>(null);
     const zeroLineRef = useRef<HTMLDivElement | null>(null);
     const pinnedRowRef = useRef<HTMLDivElement | null>(null);
@@ -481,6 +489,22 @@ const PortfolioField = forwardRef<PortfolioFieldHandle, PortfolioFieldProps>(
       window.addEventListener("resize", update);
       return () => window.removeEventListener("resize", update);
     }, []);
+
+    useEffect(() => {
+      const update = () =>
+        setPageVisible(document.visibilityState !== "hidden");
+      update();
+      document.addEventListener("visibilitychange", update);
+      return () => document.removeEventListener("visibilitychange", update);
+    }, []);
+
+    useEffect(
+      () => () => {
+        if (scrollFrameRef.current !== null)
+          cancelAnimationFrame(scrollFrameRef.current);
+      },
+      []
+    );
 
     useEffect(() => {
       const header = document.getElementById("ekitty-header");
@@ -592,6 +616,44 @@ const PortfolioField = forwardRef<PortfolioFieldHandle, PortfolioFieldProps>(
     );
     const timelineLayout =
       mode === "transactions" ? (layout as TimelineResult | null) : null;
+    useLayoutEffect(() => {
+      const root = scrollerRef.current;
+      if (!root) return;
+      const elements = Array.from(
+        root.querySelectorAll<HTMLElement>("[data-point-id]")
+      );
+      if (!elements.length) {
+        setVisibleCatIds(new Set());
+        return;
+      }
+      if (!("IntersectionObserver" in window)) {
+        setVisibleCatIds(
+          new Set(
+            elements
+              .map(element => element.dataset.pointId)
+              .filter((id): id is string => Boolean(id))
+          )
+        );
+        return;
+      }
+      const observer = new IntersectionObserver(
+        entries => {
+          setVisibleCatIds(current => {
+            const next = new Set(current);
+            entries.forEach(entry => {
+              const id = (entry.target as HTMLElement).dataset.pointId;
+              if (!id) return;
+              if (entry.isIntersecting) next.add(id);
+              else next.delete(id);
+            });
+            return next;
+          });
+        },
+        { root, threshold: 0 }
+      );
+      elements.forEach(element => observer.observe(element));
+      return () => observer.disconnect();
+    }, [layout, mode]);
     const fitScale = useMemo(
       () =>
         layout ? fitFieldScale(layout, sceneSize.width, sceneSize.height) : 1,
@@ -661,6 +723,41 @@ const PortfolioField = forwardRef<PortfolioFieldHandle, PortfolioFieldProps>(
         });
       },
       [catsById, isWorldFit, onWorldFitChange, reducedMotion]
+    );
+
+    const handleCatClick = useCallback(
+      (id: string) => {
+        const point = pointsById.get(id);
+        if (!point) return;
+        if (isWorldFit) {
+          scrollToCat(id);
+          return;
+        }
+        setScrollPosition({
+          left: scrollerRef.current?.scrollLeft ?? 0,
+          top: scrollerRef.current?.scrollTop ?? 0,
+        });
+        if (mode === "transactions") {
+          setCompanyPurchaseId(id);
+          if (selectedId === id) {
+            if (focusedCompany === point.company)
+              onToggleCompany(point.company);
+          } else if (focusedCompany !== point.company) {
+            onToggleCompany(point.company);
+          }
+        }
+        onSelect(id);
+      },
+      [
+        focusedCompany,
+        isWorldFit,
+        mode,
+        onSelect,
+        onToggleCompany,
+        pointsById,
+        scrollToCat,
+        selectedId,
+      ]
     );
 
     const revealFocusedCat = useCallback(
@@ -1027,6 +1124,70 @@ const PortfolioField = forwardRef<PortfolioFieldHandle, PortfolioFieldProps>(
       searchTerm,
       taxFilter,
     ]);
+    const catRenderData = useMemo(() => {
+      if (!layout) return [];
+      return layout.cats.flatMap(cat => {
+        const point = pointsById.get(cat.id);
+        if (!point) return [];
+        const visuals = visualsById.get(cat.id)?.visuals ?? {
+          sizeNorm: 0.5,
+          colorNorm: 0,
+          impactNorm: 0,
+        };
+        const metrics = labelState?.metrics[cat.id];
+        const searchMatch =
+          !searchTerm || point.company.toLocaleLowerCase().includes(searchTerm);
+        const searchHidden = Boolean(searchTerm && !searchMatch);
+        const entry: VisiblePoint = {
+          point,
+          size: cat.size,
+          stroke: 2.4,
+          pigment: getKittyPigment(visuals.colorNorm, darkMode),
+          emphasis: getKittyEmphasis(visuals.impactNorm, point.pnl),
+          bobDuration: clamp(
+            3.6 - Math.min(1.75, Math.abs(point.pnlPercent) / 35),
+            1.7,
+            3.6
+          ),
+        };
+        return [
+          {
+            cat,
+            point,
+            entry,
+            searchMatch,
+            searchHidden,
+            muted: mutedIds.has(cat.id),
+            costumes: showCostumes ? (costumesById.get(cat.id) ?? []) : [],
+            layout: {
+              box: cat.box,
+              catX: cat.x,
+              catY: cat.y,
+              labelLines: metrics?.lines ?? [point.company],
+              labelWidth: metrics?.width ?? maxLabelWidth,
+              returnText:
+                metrics?.returnText ?? formatKittyReturn(point, marketProfile),
+              dayMoveText: metrics?.dayMoveText ?? formatKittyDayMove(point),
+              showLabel: !isWorldFit || scale >= 0.85,
+            },
+          },
+        ];
+      });
+    }, [
+      costumesById,
+      darkMode,
+      isWorldFit,
+      labelState,
+      layout,
+      marketProfile,
+      maxLabelWidth,
+      mutedIds,
+      pointsById,
+      scale,
+      searchTerm,
+      showCostumes,
+      visualsById,
+    ]);
     const { playOpening } = useFieldChoreography({
       rootRef: scrollerRef,
       worldRef,
@@ -1233,9 +1394,15 @@ const PortfolioField = forwardRef<PortfolioFieldHandle, PortfolioFieldProps>(
           onClickCapture={handleClickCapture}
           onScroll={event => {
             hasScrolledRef.current = true;
-            setScrollPosition({
-              left: event.currentTarget.scrollLeft,
-              top: event.currentTarget.scrollTop,
+            if (scrollFrameRef.current !== null) return;
+            scrollFrameRef.current = requestAnimationFrame(() => {
+              scrollFrameRef.current = null;
+              const scroller = scrollerRef.current;
+              if (!scroller) return;
+              setScrollPosition({
+                left: scroller.scrollLeft,
+                top: scroller.scrollTop,
+              });
             });
           }}
         >
@@ -1333,33 +1500,17 @@ const PortfolioField = forwardRef<PortfolioFieldHandle, PortfolioFieldProps>(
                     ))}
                 </div>
               )}
-              {layout.cats.map(cat => {
-                const point = pointsById.get(cat.id);
-                if (!point) return null;
-                const visuals = visualsById.get(cat.id)?.visuals ?? {
-                  sizeNorm: 0.5,
-                  colorNorm: 0,
-                  impactNorm: 0,
-                };
-                const metrics = labelState?.metrics[cat.id];
-                const searchMatch =
-                  !searchTerm ||
-                  point.company.toLocaleLowerCase().includes(searchTerm);
-                const searchHidden = Boolean(searchTerm && !searchMatch);
-                const muted = mutedIds.has(cat.id);
-                const entry: VisiblePoint = {
+              {catRenderData.map(
+                ({
+                  cat,
                   point,
-                  size: cat.size,
-                  stroke: 2.4,
-                  pigment: getKittyPigment(visuals.colorNorm, darkMode),
-                  emphasis: getKittyEmphasis(visuals.impactNorm, point.pnl),
-                  bobDuration: clamp(
-                    3.6 - Math.min(1.75, Math.abs(point.pnlPercent) / 35),
-                    1.7,
-                    3.6
-                  ),
-                };
-                return (
+                  entry,
+                  searchMatch,
+                  searchHidden,
+                  muted,
+                  costumes,
+                  layout: catLayout,
+                }) => (
                   <div
                     key={cat.id}
                     data-cat-id={cat.id}
@@ -1384,9 +1535,7 @@ const PortfolioField = forwardRef<PortfolioFieldHandle, PortfolioFieldProps>(
                       showBadges={showBadges}
                       showHalos={showHalos}
                       darkMode={darkMode}
-                      costumes={
-                        showCostumes ? (costumesById.get(cat.id) ?? []) : []
-                      }
+                      costumes={costumes}
                       marketProfile={marketProfile}
                       focusRingWidth={2 / scale}
                       focusRingOffset={2 / scale}
@@ -1395,6 +1544,8 @@ const PortfolioField = forwardRef<PortfolioFieldHandle, PortfolioFieldProps>(
                       focusScrollMarginBottom={
                         window.innerWidth <= 661 ? 92 : 96
                       }
+                      inView={visibleCatIds.has(cat.id)}
+                      pageVisible={pageVisible}
                       transaction={mode === "transactions"}
                       detailsId={
                         detailsOpen && selectedId === cat.id
@@ -1406,51 +1557,20 @@ const PortfolioField = forwardRef<PortfolioFieldHandle, PortfolioFieldProps>(
                       tabIndexOverride={
                         searchTerm ? (cat.id === activeMatchId ? 0 : -1) : 0
                       }
-                      layout={{
-                        box: cat.box,
-                        catX: cat.x,
-                        catY: cat.y,
-                        labelLines: metrics?.lines ?? [point.company],
-                        labelWidth: metrics?.width ?? maxLabelWidth,
-                        returnText:
-                          metrics?.returnText ??
-                          formatKittyReturn(point, marketProfile),
-                        dayMoveText:
-                          metrics?.dayMoveText ?? formatKittyDayMove(point),
-                        showLabel: !isWorldFit || scale >= 0.85,
-                      }}
-                      onHover={() => undefined}
-                      onLeave={() => undefined}
-                      onFocused={() => revealFocusedCat(cat.id)}
+                      layout={catLayout}
+                      onHover={noop}
+                      onLeave={noop}
+                      onFocused={revealFocusedCat}
                       guidedFilterActive={guidedQuestion !== null}
                       guidedMatch={
                         guidedQuestion === null ||
                         matchesGuidedQuestion(point, guidedQuestion)
                       }
-                      onClick={() => {
-                        if (isWorldFit) {
-                          scrollToCat(cat.id);
-                          return;
-                        }
-                        setScrollPosition({
-                          left: scrollerRef.current?.scrollLeft ?? 0,
-                          top: scrollerRef.current?.scrollTop ?? 0,
-                        });
-                        if (mode === "transactions") {
-                          setCompanyPurchaseId(cat.id);
-                          if (selectedId === cat.id) {
-                            if (focusedCompany === point.company)
-                              onToggleCompany(point.company);
-                          } else if (focusedCompany !== point.company) {
-                            onToggleCompany(point.company);
-                          }
-                        }
-                        onSelect(cat.id);
-                      }}
+                      onClick={handleCatClick}
                     />
                   </div>
-                );
-              })}
+                )
+              )}
             </div>
           )}
           {mode === "transactions" && timelineLayout && (

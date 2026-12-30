@@ -12,6 +12,10 @@ import {
   type MarketProfile,
 } from "@shared/marketProfiles";
 import PortfolioKittySvg from "./PortfolioKittySvg";
+import {
+  KITTY_EXPRESSION_LEGEND,
+  type KittyExpression,
+} from "@/lib/kittyExpressions";
 
 /**
  * "How to read the field" legend.
@@ -131,6 +135,44 @@ export default function PortfolioLegend({
           </span>
         </li>
       </ul>
+      <div className={`mt-4 font-mono text-[13px] leading-5 ${muted}`}>
+        <h3 className="font-semibold text-current">Expressions</h3>
+        <ul className="mt-2 space-y-3">
+          {(["content", "neutral", "worried"] as KittyExpression[]).map(
+            expression => (
+              <li key={expression} className="portfolio-costume-row">
+                <span
+                  aria-hidden="true"
+                  className="grid h-[48px] w-[48px] shrink-0 place-items-center"
+                >
+                  <PortfolioKittySvg
+                    stroke={darkMode ? "#d8e1df" : "#353b38"}
+                    fill="transparent"
+                    fillOpacity={0}
+                    strokeWidth={2.4}
+                    expression={expression}
+                    darkMode={darkMode}
+                    className="h-[48px] w-[48px] overflow-visible"
+                  />
+                </span>
+                <span className="min-w-0 break-words">
+                  <span className="block text-[14px] font-semibold leading-5 text-current">
+                    {KITTY_EXPRESSION_LEGEND[expression].label}
+                  </span>
+                  <span className="mt-1 block text-[13px] leading-5">
+                    {KITTY_EXPRESSION_LEGEND[expression].description}
+                  </span>
+                </span>
+              </li>
+            )
+          )}
+        </ul>
+        <p className="mt-3 text-[12px] leading-5">
+          Hover, focus, or tap a kitty for one blink and paw dip. Only visible
+          kitties bob, by no more than 2px; Freeze and reduced motion keep them
+          still.
+        </p>
+      </div>
       <div className={`mt-4 font-mono text-[13px] leading-5 ${muted}`}>
         <div className="flex min-h-11 items-center justify-between gap-3">
           <button

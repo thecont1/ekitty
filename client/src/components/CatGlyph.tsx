@@ -1,3 +1,4 @@
+import { memo, useCallback, useEffect, useRef, useState } from "react";
 import PortfolioKittySvg from "@/components/PortfolioKittySvg";
 import { COSTUME_LEGEND, type CostumeId } from "@/lib/portfolioCostumes";
 import {
@@ -12,6 +13,10 @@ import {
   type MarketProfile,
 } from "@shared/marketProfiles";
 import type { PackRect } from "@/lib/packField";
+import {
+  deriveKittyExpression,
+  KITTY_EXPRESSION_LEGEND,
+} from "@/lib/kittyExpressions";
 import {
   DAY_MOVE_COLOR_DARK,
   DAY_MOVE_COLOR_LIGHT,
@@ -54,8 +59,8 @@ export type CatGlyphProps = VisiblePoint & {
   marketProfile?: MarketProfile;
   onHover: () => void;
   onLeave: () => void;
-  onFocused?: () => void;
-  onClick: () => void;
+  onFocused?: (id: string) => void;
+  onClick: (id: string) => void;
   guidedFilterActive?: boolean;
   guidedMatch?: boolean;
   layout?: CatGlyphLayout;
@@ -69,6 +74,8 @@ export type CatGlyphProps = VisiblePoint & {
   stateRingScale?: number;
   focusScrollMarginTop?: number;
   focusScrollMarginBottom?: number;
+  inView?: boolean;
+  pageVisible?: boolean;
 };
 
 function variationOf(value: string) {
@@ -81,7 +88,7 @@ function variationOf(value: string) {
   );
 }
 
-export function CatGlyph({
+export const CatGlyph = memo(function CatGlyph({
   point,
   size,
   stroke,
@@ -116,20 +123,23 @@ export function CatGlyph({
   stateRingScale = 1,
   focusScrollMarginTop,
   focusScrollMarginBottom,
+  inView = true,
+  pageVisible = true,
 }: CatGlyphProps) {
   const variation = variationOf(point.id);
   const lean = (variation % 11) - 5;
   const skew = ((variation >>> 11) % 9) - 4;
-  const bobStyle = frozen
-    ? undefined
-    : {
-        animationName: "kitty-bob",
-        animationDuration: `${bobDuration}s`,
-        animationTimingFunction: "cubic-bezier(.42,0,.3,1)",
-        animationIterationCount: "infinite",
-        animationDirection: "alternate",
-        animationDelay: `-${(variation % 3000) / 1000}s`,
-      };
+  const bobStyle =
+    frozen || !inView || !pageVisible
+      ? undefined
+      : {
+          animationName: "kitty-bob",
+          animationDuration: `${bobDuration}s`,
+          animationTimingFunction: "cubic-bezier(.42,0,.3,1)",
+          animationIterationCount: "infinite",
+          animationDirection: "alternate",
+          animationDelay: `-${(variation % 3000) / 1000}s`,
+        };
   const hasDayMove =
     point.dayChangePercent !== undefined &&
     Math.abs(point.dayChangePercent) >= 2;
@@ -171,13 +181,43 @@ export function CatGlyph({
   const artLeft = layout ? layout.catX - layout.box.left - size / 2 : 0;
   const artTop = layout ? layout.catY - layout.box.top - size / 2 : 0;
   const labelTop = artTop + size + (point.isETF ? 8 : 2);
+  const expression = deriveKittyExpression(point);
+  const [reacting, setReacting] = useState(false);
+  const reactionTimerRef = useRef<number | null>(null);
+  const triggerReaction = useCallback(() => {
+    if (frozen || reactionTimerRef.current !== null) return;
+    setReacting(true);
+    reactionTimerRef.current = window.setTimeout(() => {
+      reactionTimerRef.current = null;
+      setReacting(false);
+    }, 240);
+  }, [frozen]);
+
+  useEffect(() => {
+    if (frozen && reactionTimerRef.current !== null) {
+      window.clearTimeout(reactionTimerRef.current);
+      reactionTimerRef.current = null;
+      setReacting(false);
+    }
+  }, [frozen]);
+
+  useEffect(
+    () => () => {
+      if (reactionTimerRef.current !== null)
+        window.clearTimeout(reactionTimerRef.current);
+    },
+    []
+  );
 
   return (
     <button
       type="button"
       tabIndex={tabIndexOverride ?? (searchHidden ? -1 : 0)}
       data-point-id={point.id}
-      aria-label={`${visibleName}; ${pnlDescription}${transactionDescription}; active ${visualLens.replaceAll("-", " ")} lens${dayMoveLabel}${point.isETF ? ", ETF" : ""}${point.taxSensitive ? ", loss-review flag" : ""}${guidedFilterActive ? (guidedMatch ? ", matches active question" : ", does not match active question") : ""}${costumes.length ? `; costumes: ${costumes.map(id => COSTUME_LEGEND[id].label).join(", ")}` : ""}`}
+      data-expression={expression}
+      data-in-view={inView ? "true" : undefined}
+      data-bob-active={!frozen && inView && pageVisible ? "true" : undefined}
+      aria-label={`${visibleName}; ${pnlDescription}${transactionDescription}; active ${visualLens.replaceAll("-", " ")} lens${dayMoveLabel}${point.isETF ? ", ETF" : ""}${point.taxSensitive ? ", loss-review flag" : ""}${guidedFilterActive ? (guidedMatch ? ", matches active question" : ", does not match active question") : ""}${costumes.length ? `; costumes: ${costumes.map(id => COSTUME_LEGEND[id].label).join(", ")}` : ""}; ${KITTY_EXPRESSION_LEGEND[expression].label.toLowerCase()} expression`}
       aria-controls={focused ? detailsId : undefined}
       aria-expanded={
         detailsCapability ? focused && Boolean(detailsId) : undefined
@@ -201,15 +241,22 @@ export function CatGlyph({
               outlineOffset: focusRingOffset,
             }
       }
-      onMouseEnter={onHover}
+      onMouseEnter={() => {
+        onHover();
+        triggerReaction();
+      }}
       onMouseLeave={onLeave}
       onFocus={() => {
         onHover();
-        onFocused?.();
+        onFocused?.(point.id);
+        triggerReaction();
       }}
       onBlur={onLeave}
       onPointerDown={event => event.stopPropagation()}
-      onClick={onClick}
+      onClick={() => {
+        triggerReaction();
+        onClick(point.id);
+      }}
     >
       <span
         className="relative block h-full w-full"
@@ -232,6 +279,7 @@ export function CatGlyph({
         >
           <span
             data-kitty-art={point.id}
+            data-reacting={reacting ? "true" : undefined}
             data-muted={muted || undefined}
             className={`relative block h-full w-full ${muted ? "grayscale-[.32]" : ""}`}
           >
@@ -255,6 +303,7 @@ export function CatGlyph({
               strokeWidth={stroke}
               costumes={costumes}
               darkMode={darkMode}
+              expression={expression}
               className="block h-full w-full overflow-visible"
             />
           </span>
@@ -270,7 +319,7 @@ export function CatGlyph({
             <span
               aria-hidden="true"
               data-ring="focus"
-              className="absolute inset-[5%] rounded-full border-[var(--focus-ring)]"
+              className="absolute inset-[5%] rounded-full border-[var(--focus-ring)] dark:shadow-[0_0_0_2px_#f5f5f4]"
               style={{
                 borderStyle: "solid",
                 borderWidth: 1.5 * stateRingScale,
@@ -307,6 +356,7 @@ export function CatGlyph({
       {layout?.showLabel && (
         <span
           aria-hidden="true"
+          data-kitty-label
           className={`pointer-events-none absolute left-1/2 -translate-x-1/2 px-1 text-center font-mono text-[12px] leading-[14px] ${darkMode ? "bg-[#101617]" : "bg-white"}`}
           style={{ top: labelTop, width: layout.labelWidth + 8 }}
         >
@@ -337,4 +387,4 @@ export function CatGlyph({
       )}
     </button>
   );
-}
+});

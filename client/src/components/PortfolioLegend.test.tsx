@@ -35,6 +35,20 @@ describe("PortfolioLegend copy", () => {
     expect(markup).toContain("Smallest kitties are drawn at a minimum size.");
   });
 
+  it("documents all three return-based expressions and the restrained reaction", () => {
+    const markup = renderLegend();
+    expect(markup).toContain("Expressions");
+    expect(markup).toContain('data-expression="content"');
+    expect(markup).toContain('data-expression="neutral"');
+    expect(markup).toContain('data-expression="worried"');
+    expect(markup).toContain("Gain above 1%.");
+    expect(markup).toContain(
+      "Return within 1% of break-even, or no valid return."
+    );
+    expect(markup).toContain("Loss below −1%.");
+    expect(markup).toContain("one blink and paw dip");
+  });
+
   it("separates the costume-library disclosure from its costume switch", () => {
     const markup = renderLegend();
     expect(markup).toContain('aria-controls="portfolio-costume-library"');
