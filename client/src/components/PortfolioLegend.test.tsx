@@ -5,14 +5,20 @@ import PortfolioLegend from "./PortfolioLegend";
 import type { PortfolioView } from "@/lib/portfolioCostumes";
 
 describe("PortfolioLegend copy", () => {
-  const renderLegend = (viewMode: PortfolioView = "holdings", showCostumes = true) => renderToStaticMarkup(createElement(PortfolioLegend, {
-    darkMode: false,
-    onClose: () => undefined,
-    visualLens: "portfolio-impact",
-    viewMode,
-    showCostumes,
-    onShowCostumesChange: () => undefined,
-  }));
+  const renderLegend = (
+    viewMode: PortfolioView = "holdings",
+    showCostumes = true
+  ) =>
+    renderToStaticMarkup(
+      createElement(PortfolioLegend, {
+        darkMode: false,
+        onClose: () => undefined,
+        visualLens: "portfolio-impact",
+        viewMode,
+        showCostumes,
+        onShowCostumesChange: () => undefined,
+      })
+    );
 
   it("states that the dashed loss ring depends on the emphasis-halo toggle", () => {
     const markup = renderLegend();
@@ -23,7 +29,9 @@ describe("PortfolioLegend copy", () => {
 
   it("explains the violet day line and minimum cat size", () => {
     const markup = renderLegend();
-    expect(markup).toContain("violet day line · price moved at least 2% since the previous close");
+    expect(markup).toContain(
+      "violet day line · price moved at least 2% since the previous close"
+    );
     expect(markup).toContain("Smallest kitties are drawn at a minimum size.");
   });
 
@@ -36,7 +44,9 @@ describe("PortfolioLegend copy", () => {
     expect(markup).toContain('aria-checked="true"');
     expect(markup).toContain('aria-label="Show costumes"');
     expect(markup).toContain("M16 12m-2 0a2 2 0 1 0 4 0a2 2 0 1 0 -4 0");
-    expect(markup).toContain("One main costume, in this priority order; the ETF basket may join it. Gold collars remain tax flags.");
+    expect(markup).toContain(
+      "One main costume, in this priority order; the ETF basket may join it. Gold collars remain tax flags."
+    );
   });
 
   it("renders the supplied left-knob artwork while costumes are off", () => {
@@ -51,24 +61,34 @@ describe("PortfolioLegend copy", () => {
     expect(markup).toContain("Wounded");
     expect(markup).toContain("Monopoly");
     expect(markup).toContain("Patchwork");
-    expect(markup).toContain("Top hat + green coat · at least 20% of portfolio current value.");
+    expect(markup).toContain(
+      "Top hat + green coat · at least 20% of portfolio current value."
+    );
     expect(markup).not.toContain("Firefighter");
   });
 
   it("carries the Mr. Bungles disclosure and advice disclaimer", () => {
     const markup = renderLegend();
-    expect(markup).toContain("Click Mr. Bungles to send a small portfolio digest to your connected AI provider. No conversation is opened.");
-    expect(markup).toContain("AI commentary is not personal financial advice; verify decisions with a qualified adviser.");
+    expect(markup).toContain(
+      "Focus, hover, or tap Mr. Bungles to read his privacy notice. The first click only confirms it; the next click sends a small portfolio digest to your connected AI provider. No conversation is opened."
+    );
+    expect(markup).toContain(
+      "AI commentary is not personal financial advice; verify decisions with a qualified adviser."
+    );
     expect(markup).toContain('href="/privacy"');
   });
 
   it("Transactions view lists only purchase-scoped costumes — no Monopoly or Patchwork", () => {
     const markup = renderLegend("transactions");
     expect(markup).toContain("Firefighter");
-    expect(markup).toContain("Fire jacket · this purchase used at least 10% of invested capital.");
+    expect(markup).toContain(
+      "Fire jacket · this purchase used at least 10% of invested capital."
+    );
     expect(markup).not.toContain("Monopoly");
     expect(markup).not.toContain("Patchwork");
-    expect(markup).toContain("Each kitty is one purchase. Higher means more gained, lower means more lost, within that month. Gains appear above the zero line and losses below it.");
+    expect(markup).toContain(
+      "Each kitty is one purchase. Higher means more gained, lower means more lost, within that month. Gains appear above the zero line and losses below it."
+    );
     expect(markup).toContain("purchases without a date sit in No date");
   });
 

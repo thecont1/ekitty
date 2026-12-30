@@ -2,27 +2,66 @@ import { describe, expect, it } from "vitest";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import MrBungles from "./MrBungles";
-import { buildMrBunglesDigest, type MrBunglesScope } from "@/lib/mrBunglesDigest";
-import { asHoldingPoints, asTransactionPoints, type PortfolioLot } from "@/lib/portfolio";
+import {
+  buildMrBunglesDigest,
+  type MrBunglesScope,
+} from "@/lib/mrBunglesDigest";
+import {
+  asHoldingPoints,
+  asTransactionPoints,
+  type PortfolioLot,
+} from "@/lib/portfolio";
 import type { PortfolioView } from "@/lib/portfolioCostumes";
 
 const lots: PortfolioLot[] = [
-  { id: "a1", company: "Alpha", buy_qty: 2, avg_price: 100, current_price: 120, prev_close_price: 100, buy_date: "2020-01-01" },
-  { id: "a2", company: "Alpha", buy_qty: 1, avg_price: 100, current_price: 60, buy_date: "2020-01-01" },
-  { id: "b1", company: "Beta", buy_qty: 1, avg_price: 50, current_price: 50, prev_close_price: 50 },
+  {
+    id: "a1",
+    company: "Alpha",
+    buy_qty: 2,
+    avg_price: 100,
+    current_price: 120,
+    prev_close_price: 100,
+    buy_date: "2020-01-01",
+  },
+  {
+    id: "a2",
+    company: "Alpha",
+    buy_qty: 1,
+    avg_price: 100,
+    current_price: 60,
+    buy_date: "2020-01-01",
+  },
+  {
+    id: "b1",
+    company: "Beta",
+    buy_qty: 1,
+    avg_price: 50,
+    current_price: 50,
+    prev_close_price: 50,
+  },
 ];
-const scope: MrBunglesScope = { includesEtfs: true, taxFilter: "all", query: "" };
+const scope: MrBunglesScope = {
+  includesEtfs: true,
+  taxFilter: "all",
+  query: "",
+};
 
 const render = (viewMode: PortfolioView = "holdings", empty = false) => {
-  const points = empty ? [] : viewMode === "holdings" ? asHoldingPoints(lots) : asTransactionPoints(lots);
-  return renderToStaticMarkup(createElement(MrBungles, {
-    digest: buildMrBunglesDigest(points, viewMode, "portfolio-impact", scope),
-    viewMode,
-    darkMode: false,
-    frozen: false,
-    onShowMe: () => undefined,
-    onSpeak: () => undefined,
-  }));
+  const points = empty
+    ? []
+    : viewMode === "holdings"
+      ? asHoldingPoints(lots)
+      : asTransactionPoints(lots);
+  return renderToStaticMarkup(
+    createElement(MrBungles, {
+      digest: buildMrBunglesDigest(points, viewMode, "portfolio-impact", scope),
+      viewMode,
+      darkMode: false,
+      frozen: false,
+      onShowMe: () => undefined,
+      onSpeak: () => undefined,
+    })
+  );
 };
 
 describe("Mr. Bungles trigger", () => {
@@ -30,7 +69,9 @@ describe("Mr. Bungles trigger", () => {
     const holdings = render("holdings");
     expect(holdings).toContain("<button");
     expect(holdings).toContain('type="button"');
-    expect(holdings).toContain("Mr. Bungles, the Glass Kitty. Point to one holding. Sends a small portfolio digest to the configured AI provider.");
+    expect(holdings).toContain(
+      "Mr. Bungles, the Glass Kitty. Point to one holding. Sends a small portfolio digest to the configured AI provider."
+    );
     expect(render("transactions")).toContain("Point to one purchase.");
     expect(holdings).not.toContain(" disabled");
     expect(holdings).toContain('aria-controls="mr-bungles-utterance"');
@@ -60,7 +101,7 @@ describe("Mr. Bungles trigger", () => {
     expect(markup).toContain("h-16 w-14");
     expect(markup).toContain("md:h-[104px] md:w-[88px]");
     expect(markup).toContain("text-[12px]");
-    expect(markup).toContain("md:text-[10px]");
+    expect(markup).not.toContain("text-[10px]");
     expect(markup).toContain('data-ornament="glass-halo"');
     expect(markup).toContain('data-ornament="pink-horns"');
     expect(markup).toContain("#ff1493");
@@ -86,8 +127,13 @@ describe("Mr. Bungles trigger", () => {
   it("mounts exactly one polite live region outside the hidden utterance panel", () => {
     const markup = render();
     expect(markup.match(/role="status"/g)).toHaveLength(1);
-    expect(markup).toContain('class="sr-only" role="status" aria-live="polite" aria-atomic="true"');
-    const aside = markup.slice(markup.indexOf("<aside"), markup.indexOf("</aside>") + "</aside>".length);
+    expect(markup).toContain(
+      'class="sr-only" role="status" aria-live="polite" aria-atomic="true"'
+    );
+    const aside = markup.slice(
+      markup.indexOf("<aside"),
+      markup.indexOf("</aside>") + "</aside>".length
+    );
     expect(aside).not.toContain('role="status"');
     expect(markup).not.toContain("<input");
     expect(markup).not.toContain("<textarea");
@@ -95,10 +141,17 @@ describe("Mr. Bungles trigger", () => {
     expect(markup).not.toContain("contenteditable");
   });
 
-  it("shows the digest disclosure beside the trigger until first use", () => {
+  it("keeps the privacy notice hidden until interaction and requires confirmation", () => {
     const markup = render();
-    expect(markup).toContain("One click sends a small portfolio digest to the configured AI provider.");
+    expect(markup).toContain('data-mr-bungles-notice="true"');
+    expect(markup).toContain('id="mr-bungles-privacy-notice"');
+    expect(markup).toContain('aria-describedby="mr-bungles-privacy-summary"');
+    expect(markup).toContain('id="mr-bungles-privacy-summary"');
+    expect(markup).toContain(
+      "only after you confirm. Click him again to send."
+    );
     expect(markup).toContain('href="/privacy"');
+    expect(markup).toContain('hidden=""');
   });
 
   it("speaks no disclaimer or retired signature in the utterance region", () => {
