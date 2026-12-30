@@ -636,6 +636,9 @@ export default function Home() {
         <div className="sr-only" role="status" aria-atomic="true">
           {searchStatus}
         </div>
+        <div className="sr-only" role="status" aria-atomic="true">
+          {uploadNotice?.message ?? ""}
+        </div>
         {records.length === 0 && (
           <div
             className="fixed inset-0 z-[55] flex flex-col items-center justify-center"
@@ -651,7 +654,7 @@ export default function Home() {
             }}
           >
             <label
-              className="flex cursor-pointer flex-col items-center gap-6"
+              className="flex cursor-pointer flex-col items-center gap-6 rounded-2xl focus-within:outline-solid focus-within:outline-2 focus-within:outline-offset-8 focus-within:outline-[var(--focus-ring)]"
               onDragOver={event => {
                 event.preventDefault();
                 setDragOver(true);
@@ -754,7 +757,6 @@ export default function Home() {
           </search>
         )}
         <PortfolioField
-          key={viewMode}
           ref={fieldRef}
           mode={viewMode}
           points={fieldPoints}

@@ -42,8 +42,9 @@ export default function PortfolioLegend({ darkMode, onClose, visualLens, panelRe
         {viewMode === "transactions" && (
           <li>
             Each kitty is one purchase. Higher means more gained, lower means
-            more lost, within that month. Months run left to right; purchases
-            without a date sit in No date.
+            more lost, within that month. Gains appear above the zero line and
+            losses below it. Months run left to right; purchases without a date
+            sit in No date.
           </li>
         )}
         <li>Dashed ring on loss cats — shown when emphasis halos are on.</li>

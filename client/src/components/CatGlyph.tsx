@@ -61,9 +61,9 @@ export type CatGlyphProps = VisiblePoint & {
   tabIndexOverride?: number;
   muted?: boolean;
   transaction?: boolean;
-  pressed?: boolean;
   focusRingWidth?: number;
   focusRingOffset?: number;
+  stateRingScale?: number;
 };
 
 function variationOf(value: string) {
@@ -103,9 +103,9 @@ export function CatGlyph({
   tabIndexOverride,
   muted = false,
   transaction = false,
-  pressed,
   focusRingWidth = 2,
   focusRingOffset = 2,
+  stateRingScale = 1,
 }: CatGlyphProps) {
   const variation = variationOf(point.id);
   const lean = (variation % 11) - 5;
@@ -168,7 +168,6 @@ export function CatGlyph({
       tabIndex={tabIndexOverride ?? (searchHidden ? -1 : 0)}
       data-point-id={point.id}
       aria-label={`${visibleName}; ${pnlDescription}${transactionDescription}; active ${visualLens.replaceAll("-", " ")} lens${dayMoveLabel}${point.isETF ? ", ETF" : ""}${point.taxSensitive ? ", loss-review flag" : ""}${costumes.length ? `; costumes: ${costumes.map(id => COSTUME_LEGEND[id].label).join(", ")}` : ""}`}
-      aria-pressed={pressed}
       aria-controls={focused ? detailsId : undefined}
       aria-expanded={
         detailsCapability ? focused && Boolean(detailsId) : undefined
@@ -217,7 +216,9 @@ export function CatGlyph({
           }}
         >
           <span
-            className={`relative block h-full w-full ${muted ? "opacity-20 grayscale-[.32] transition-opacity duration-300" : ""}`}
+            data-kitty-art={point.id}
+            data-muted={muted || undefined}
+            className={`relative block h-full w-full ${muted ? "grayscale-[.32]" : ""}`}
           >
             {showHalos && emphasis.haloOpacity > 0 && (
               <span
@@ -241,29 +242,35 @@ export function CatGlyph({
               darkMode={darkMode}
               className="block h-full w-full overflow-visible"
             />
-            {point.isETF && !costumes.includes("basket") && (
-              <span
-                aria-hidden="true"
-                className="pointer-events-none absolute left-[60%] top-[76%] rounded-sm border border-[#9AA5AA] bg-white/95 px-[5%] py-[1.5%] font-mono text-[7px] font-semibold tracking-[.08em] text-stone-700 shadow-[0_1px_3px_rgba(41,37,36,.12)]"
-              >
-                ETF
-              </span>
-            )}
           </span>
+          {point.isETF && !costumes.includes("basket") && (
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute left-[60%] top-[76%] rounded-sm border border-[#9AA5AA] bg-white/95 px-[5%] py-[1.5%] font-mono text-[7px] font-semibold tracking-[.08em] text-stone-700 shadow-[0_1px_3px_rgba(41,37,36,.12)]"
+            >
+              ETF
+            </span>
+          )}
           {focused && (
             <span
               aria-hidden="true"
               data-ring="focus"
-              className="absolute inset-[5%] rounded-full border-[1.5px] border-[var(--focus-ring)]"
-              style={{ borderStyle: "solid" }}
+              className="absolute inset-[5%] rounded-full border-[var(--focus-ring)]"
+              style={{
+                borderStyle: "solid",
+                borderWidth: 1.5 * stateRingScale,
+              }}
             />
           )}
           {searchMatch && searchTerm && (
             <span
               aria-hidden="true"
               data-ring="search"
-              className="absolute inset-[2%] rounded-full border-2 border-[var(--focus-ring)]"
-              style={{ borderStyle: "dotted" }}
+              className="absolute inset-[2%] rounded-full border-[var(--focus-ring)]"
+              style={{
+                borderStyle: "dotted",
+                borderWidth: 2 * stateRingScale,
+              }}
             />
           )}
           {point.taxSensitive && (

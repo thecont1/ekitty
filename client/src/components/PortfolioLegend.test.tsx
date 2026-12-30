@@ -68,7 +68,7 @@ describe("PortfolioLegend copy", () => {
     expect(markup).toContain("Fire jacket · this purchase used at least 10% of invested capital.");
     expect(markup).not.toContain("Monopoly");
     expect(markup).not.toContain("Patchwork");
-    expect(markup).toContain("Each kitty is one purchase. Higher means more gained, lower means more lost, within that month.");
+    expect(markup).toContain("Each kitty is one purchase. Higher means more gained, lower means more lost, within that month. Gains appear above the zero line and losses below it.");
     expect(markup).toContain("purchases without a date sit in No date");
   });
 
