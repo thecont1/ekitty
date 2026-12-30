@@ -34,6 +34,19 @@ documented in `TECH-SPEC.md` (run them with `pnpm`).
   full width at the bottom on phones. Start clears search/tax filters and
   returns to the largest holding or latest purchase month; See all fits the
   field and restores the prior scroll position.
+- The header leads with a data-derived Holdings/Transactions headline, invested
+  amount and total unrealized P&L, the view switch, and demo/import provenance.
+  Demo freshness comes only from committed `portfolio-meta.json`; imports show
+  their saved import date and never claim a price date. Demo requests use
+  `cache: "no-cache"`.
+- Guided questions are data-backed and optional: deep losses are at least 25%
+  below cost, movers require complete verified previous-close data and an
+  absolute move of at least 2%, and tax review follows the active market rule.
+  They fit the field and fade non-matches without moving or removing cats;
+  selecting the same question restores the prior See all state and scroll.
+- The entrance runs once per tab session, largest first, with opacity and a
+  12px rise within 900ms. Reduced motion and Freeze apply final states; the
+  factual headline is immediate.
 - Transactions uses literal month columns with gains above a shared zero line
   and losses below it. Undated purchases live only in a final `No date` column.
   Clicking a purchase focuses its company without moving any cat; previous/next
@@ -41,3 +54,7 @@ documented in `TECH-SPEC.md` (run them with `pnpm`).
 - The pink Mickey pointer replaces the native cursor only while its overlay
   is mounted and active (`data-mouse-cursor`); reduced motion, touch, drawer
   focus, and window blur always restore the native cursor.
+- Details stay clear of the selected cat on desktop and use a native modal
+  bottom sheet below 768px. Mr. Bungles shows his privacy notice on first hover/focus/tap; the first
+  activation only confirms it, and a later activation sends the digest. Persistent
+  UI text is at least 12px; privacy and credits live in Help and Settings.

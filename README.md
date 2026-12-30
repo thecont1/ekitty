@@ -10,22 +10,23 @@ No dashboards, no tickers, no logins. Just cats that mean something.
 
 ## What you'll see
 
-- **A field of kitties** — each company you own is one cat with a fixed, overlap-free spot. The largest holding opens in the centre; scroll in any direction to meet the rest. Cats may bob gently in place.
+- **A factual opening** — the headline counts the current view and its gainers, with invested amount and total unrealized gain or loss underneath. The header says whether this is the demo or your imported portfolio.
+- **A field of kitties** — each company you own is one cat with a fixed, overlap-free spot. The largest holding opens in the centre; scroll in any direction to meet the rest. A one-time, sub-900ms entrance plays on the first visit in a tab session; reduced motion skips it.
 - **Colour tells you profit or loss** — soft green for gains, red for losses, with the intensity matching how big the gain or loss is.
 - **Size tells you money** — the bigger the cat, the more you have invested in it (or switch what "size" means using the visual lenses).
 - **Every cat is labelled** with its company and return. A violet line shows a verified move of at least 2% since the previous session's close.
 - **Gold collars** mark lots old enough to care about for tax-loss harvesting.
 - **Twelve costumes** add one true story per kitty: a bandage for a deep loss, brass shades-and-chain for a runaway gain, a top hat for a concentrated holding. One main costume wins; an ETF basket may join it. Switch costumes off in the drawer; gold tax collars stay independent.
-- **Click a cat** for exact figures. Its details open beside it on desktop or in a bottom sheet on phones; selecting it never moves the field.
+- **Click a cat** for exact figures. Its details open beside it without covering the cat on desktop or in a bottom sheet on phones; selecting it never moves the field.
 
 ## Two ways to look at your portfolio
 
-1. **Holdings view** — the default overlap-free field of all your holdings.
+1. **Holdings view** — the default overlap-free field of all your holdings. Switch views from the header.
 2. **Transactions view** — every purchase becomes its own kitty in its true month. Gains stack above a shared line, losses below it, and busy months grow wider. Scroll in any direction through the full history; purchases without a date sit in a final `No date` column. Click a purchase to focus its company, then use Previous/Next to reach its other purchases.
 
 ## Mr. Bungles
 
-Mr. Bungles, the Glass Kitty, points rather than chats. Click his quiet perch for one blunt, digest-grounded directive; **Show me** focuses that exact holding or purchase. He follows the active view and filters, speaks only supplied facts, and never accepts replies. Only a click sends a small portfolio digest to your configured AI provider; there is no raw CSV upload. His label dismisses with Escape, a click outside, or its close button, and cached replies last one minute.
+Mr. Bungles, the Glass Kitty, points rather than chats. Focus, hover, or tap his perch to see the privacy notice; the first click only confirms that notice, and the next click requests one blunt, digest-grounded directive. **Show me** focuses that exact holding or purchase. He follows the active view and filters, speaks only supplied facts, and never accepts replies. Only the confirmed click sends a small portfolio digest to your configured AI provider; there is no raw CSV upload. His notice and label dismiss with Escape, a click outside, or their close buttons, and cached replies last one minute.
 
 ## Bring your own data
 
@@ -44,6 +45,10 @@ Two ways to load it:
 
 Your CSV stays in your browser. There is no account, server database, or sync. The app remembers imports locally; only an explicit Mr. Bungles click sends the limited digest described above.
 
+## Price freshness
+
+The demo CSV is fetched with `cache: "no-cache"` and paired with `client/public/data/portfolio-meta.json`. The header shows the committed `pricesAsOf` date, not the browser's current date. Imported files show the saved import date and explicitly say that the price date was not supplied. If metadata is missing or invalid, the header says “Price date not supplied”.
+
 ## Things you can tweak
 
 The five labelled controls sit in a compact bar at the top right on desktop and across the bottom on phones:
@@ -58,6 +63,8 @@ The five labelled controls sit in a compact bar at the top right on desktop and 
 
 **Start** clears search and tax filters and returns to the opening position: the largest holding or the latest purchase month. **See all** fits the whole field on screen and toggles back. **Dark / Light** changes theme. **Help** opens the legend.
 There's also a Find field, mouse drag-to-pan, and full keyboard access. Every cat is reachable with Tab and announces its numbers to screen readers. Openings and focus changes have a restrained ink-like choreography; if your system asks for reduced motion, the cats politely hold still.
+
+The header also offers three data-backed questions when they have matches: **Deep losses** (25% or more below cost), **Moved 2%+** (verified previous-close move), and **Tax review** (the active market's aged-loss flag). Selecting one fits the whole field and fades non-matches; selecting it again restores the prior scroll position.
 
 ## Running it yourself
 
