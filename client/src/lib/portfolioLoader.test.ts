@@ -58,4 +58,40 @@ describe("demo portfolio loading", () => {
     expect(loaded.records).toHaveLength(1);
     expect(loaded.pricesAsOf).toBeNull();
   });
+
+  it("rejects an unavailable CSV even when metadata is valid", async () => {
+    const fetchImpl = (async (input: RequestInfo | URL) =>
+      String(input).endsWith("portfolio-meta.json")
+        ? response(JSON.stringify({ pricesAsOf: "2026-12-30" }), {
+            headers: { "content-type": "application/json" },
+          })
+        : response("unavailable", { status: 503 })) as typeof fetch;
+
+    await expect(
+      loadDemoPortfolio(
+        "/data/portfolio.csv",
+        "/data/portfolio-meta.json",
+        fetchImpl
+      )
+    ).rejects.toThrow("Portfolio download failed (503).");
+  });
+
+  it("rejects an invalid purchase date even when metadata is valid", async () => {
+    const invalidCsv =
+      "company,buy_qty,avg_price,current_price,txn_date\nAlpha,1,100,110,not-a-date";
+    const fetchImpl = (async (input: RequestInfo | URL) =>
+      String(input).endsWith("portfolio-meta.json")
+        ? response(JSON.stringify({ pricesAsOf: "2026-12-30" }), {
+            headers: { "content-type": "application/json" },
+          })
+        : response(invalidCsv)) as typeof fetch;
+
+    await expect(
+      loadDemoPortfolio(
+        "/data/portfolio.csv",
+        "/data/portfolio-meta.json",
+        fetchImpl
+      )
+    ).rejects.toThrow("Row 2 has an invalid buy date.");
+  });
 });

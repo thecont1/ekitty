@@ -45,6 +45,7 @@ import {
   useMemo,
   useRef,
   useState,
+  type CSSProperties,
   type KeyboardEvent as ReactKeyboardEvent,
 } from "react";
 import { toast } from "sonner";
@@ -54,12 +55,54 @@ type TaxFilter = "all" | "highlight" | "isolate";
 
 const PORTFOLIO_CSV_URL = "/data/portfolio.csv";
 const PORTFOLIO_META_URL = "/data/portfolio-meta.json";
+const PORTFOLIO_IMPORT_KEY = "ekitty-portfolio-import-v1";
 const PORTFOLIO_STORAGE_KEY = "ekitty-portfolio-csv";
 const PORTFOLIO_IMPORT_DATE_KEY = "ekitty-portfolio-imported-at-v1";
 const BADGES_STORAGE_KEY = "ekitty-show-pnl-badges-v1";
 const COSTUMES_STORAGE_KEY = "ekitty-show-costumes-v1";
 const MARKET_STORAGE_KEY = "ekitty-market-v1";
 const SHOCKING_PINK = "#ff1493";
+
+type StoredPortfolioImport = {
+  csv: string;
+  importedAt: string | null;
+};
+
+function isStoredPortfolioImport(
+  value: unknown
+): value is StoredPortfolioImport {
+  if (!value || typeof value !== "object") return false;
+  const candidate = value as Record<string, unknown>;
+  return (
+    typeof candidate.csv === "string" &&
+    (typeof candidate.importedAt === "string" || candidate.importedAt === null)
+  );
+}
+
+function readStoredPortfolioImport(
+  storage: Storage
+): StoredPortfolioImport | null {
+  try {
+    const stored = storage.getItem(PORTFOLIO_IMPORT_KEY);
+    if (stored) {
+      try {
+        const parsed: unknown = JSON.parse(stored);
+        if (isStoredPortfolioImport(parsed)) return parsed;
+      } catch {
+        // Fall through to the legacy pair when the atomic entry is malformed.
+      }
+    }
+    const csv = storage.getItem(PORTFOLIO_STORAGE_KEY);
+    return csv
+      ? {
+          csv,
+          importedAt: storage.getItem(PORTFOLIO_IMPORT_DATE_KEY),
+        }
+      : null;
+  } catch {
+    return null;
+  }
+}
 
 export default function Home() {
   const [records, setRecords] = useState<PortfolioLot[]>([]);
@@ -109,6 +152,7 @@ export default function Home() {
   const [focusedCompany, setFocusedCompany] = useState<string | null>(null);
   const [companyQuery, setCompanyQuery] = useState("");
   const [findOpen, setFindOpen] = useState(false);
+  const [headerBottom, setHeaderBottom] = useState(104);
   const [activeMatchIndex, setActiveMatchIndex] = useState(0);
   const [searchStatus, setSearchStatus] = useState("");
   const [uploadNotice, setUploadNotice] = useState<{
@@ -165,6 +209,21 @@ export default function Home() {
   // Reduced motion pauses the field without touching the user's own Freeze choice,
   // so their intent is preserved when the OS preference is toggled back off.
   const effectiveFrozen = frozen || reducedMotion;
+
+  useEffect(() => {
+    const header = document.getElementById("ekitty-header");
+    if (!header) return;
+    const measure = () =>
+      setHeaderBottom(Math.ceil(header.getBoundingClientRect().bottom));
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(header);
+    window.addEventListener("resize", measure);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", measure);
+    };
+  }, []);
 
   const closeHoldingDetails = useCallback(() => {
     const id = selectedId;
@@ -425,20 +484,23 @@ export default function Home() {
       `Match ${nextIndex + 1} of ${searchMatches.length}: ${match.company}.`
     );
   };
-  const resetViewport = useCallback(() => {
-    setFocusedCompany(null);
-    setCompanyQuery("");
-    setTaxFilter("all");
-    setSelectedId(null);
-    setFrozen(false);
-    setFindOpen(false);
-    setGuidedQuestion(null);
-    setGuidedStatus(
-      `Showing all ${points.length} ${viewMode === "holdings" ? "kitties" : "purchases"}.`
-    );
-    setIsWorldFit(false);
-    requestAnimationFrame(() => fieldRef.current?.start());
-  }, [points.length, viewMode]);
+  const resetViewport = useCallback(
+    (count = points.length) => {
+      setFocusedCompany(null);
+      setCompanyQuery("");
+      setTaxFilter("all");
+      setSelectedId(null);
+      setFrozen(false);
+      setFindOpen(false);
+      setGuidedQuestion(null);
+      setGuidedStatus(
+        `Showing all ${count} ${viewMode === "holdings" ? "kitties" : "purchases"}.`
+      );
+      setIsWorldFit(false);
+      requestAnimationFrame(() => fieldRef.current?.start());
+    },
+    [points.length, viewMode]
+  );
 
   const toggleWorldFit = useCallback(() => {
     fieldRef.current?.toggleSeeAll();
@@ -451,7 +513,7 @@ export default function Home() {
         setGuidedStatus(
           `Showing all ${points.length} ${viewMode === "holdings" ? "kitties" : "purchases"}.`
         );
-        setIsWorldFit(questionPreviousFitRef.current);
+        fieldRef.current?.restoreSeeAll(questionPreviousFitRef.current);
         return;
       }
       if (guidedQuestion === null) questionPreviousFitRef.current = isWorldFit;
@@ -483,13 +545,13 @@ export default function Home() {
 
   const loadPortfolioCsv = useCallback(async () => {
     try {
-      const stored = window.localStorage.getItem(PORTFOLIO_STORAGE_KEY);
+      const stored = readStoredPortfolioImport(window.localStorage);
       if (stored) {
-        const parsed = parsePortfolioCsv(stored);
+        const parsed = parsePortfolioCsv(stored.csv);
         if (parsed.records.length) {
           setRecords(parsed.records);
           setDataSource("imported");
-          setImportedAt(window.localStorage.getItem(PORTFOLIO_IMPORT_DATE_KEY));
+          setImportedAt(stored.importedAt);
           setPricesAsOf(null);
           return;
         }
@@ -585,10 +647,20 @@ export default function Home() {
         const savedAt = new Date().toISOString();
         let savedLocally = true;
         try {
-          window.localStorage.setItem(PORTFOLIO_STORAGE_KEY, text);
-          window.localStorage.setItem(PORTFOLIO_IMPORT_DATE_KEY, savedAt);
+          window.localStorage.setItem(
+            PORTFOLIO_IMPORT_KEY,
+            JSON.stringify({ csv: text, importedAt: savedAt })
+          );
         } catch {
           savedLocally = false;
+        }
+        if (savedLocally) {
+          try {
+            window.localStorage.removeItem(PORTFOLIO_STORAGE_KEY);
+            window.localStorage.removeItem(PORTFOLIO_IMPORT_DATE_KEY);
+          } catch {
+            // The atomic entry is already persisted; legacy cleanup is optional.
+          }
         }
         setRecords(parsed.records);
         setDataSource("imported");
@@ -762,7 +834,7 @@ export default function Home() {
             if (drawerOpen) closeDrawer();
             else openDrawer();
           }}
-          onStart={resetViewport}
+          onStart={() => resetViewport()}
           onToggleSeeAll={toggleWorldFit}
           onToggleTheme={() => setDarkMode(current => !current)}
           onToggleHelp={() => {
@@ -886,8 +958,13 @@ export default function Home() {
         )}
         {records.length > 0 && (
           <search
-            className={`fixed bottom-11 left-1/2 z-40 flex -translate-x-1/2 items-center gap-2 rounded-full border px-4 shadow-[0_6px_18px_-12px_rgba(41,37,36,.28)] max-md:bottom-auto max-md:top-[11.5rem] ${!findOpen ? "max-md:hidden" : ""} ${darkMode ? "border-[#607d85] bg-[#142022] text-stone-100" : "border-[#76706a] bg-white text-stone-900"}`}
-            style={{ width: "min(420px, calc(100vw - 24px))" }}
+            className={`fixed bottom-11 left-1/2 z-40 flex -translate-x-1/2 items-center gap-2 rounded-full border px-4 shadow-[0_6px_18px_-12px_rgba(41,37,36,.28)] max-md:bottom-auto max-md:top-[var(--search-top)] ${!findOpen ? "max-md:hidden" : ""} ${darkMode ? "border-[#607d85] bg-[#142022] text-stone-100" : "border-[#76706a] bg-white text-stone-900"}`}
+            style={
+              {
+                width: "min(420px, calc(100vw - 24px))",
+                "--search-top": `${headerBottom + 12}px`,
+              } as CSSProperties
+            }
           >
             <label htmlFor="holding-search" className="sr-only">
               Find a company
@@ -1023,6 +1100,7 @@ export default function Home() {
             loadDemoPortfolio(PORTFOLIO_CSV_URL, PORTFOLIO_META_URL)
               .then(({ records: nextRecords, pricesAsOf: nextPricesAsOf }) => {
                 try {
+                  window.localStorage.removeItem(PORTFOLIO_IMPORT_KEY);
                   window.localStorage.removeItem(PORTFOLIO_STORAGE_KEY);
                   window.localStorage.removeItem(PORTFOLIO_IMPORT_DATE_KEY);
                 } catch {
@@ -1036,9 +1114,17 @@ export default function Home() {
                   kind: "success",
                   message: `${nextRecords.length} lots reloaded from portfolio.csv.`,
                 });
+                const nextEligibleRecords = showEtfs
+                  ? nextRecords
+                  : nextRecords.filter(record => !record.isETF);
+                const restoredPointCount = (
+                  viewMode === "holdings"
+                    ? asHoldingPoints(nextEligibleRecords, marketProfile)
+                    : asTransactionPoints(nextEligibleRecords, marketProfile)
+                ).length;
                 setSelectedId(null);
                 setFocusedCompany(null);
-                resetViewport();
+                resetViewport(restoredPointCount);
               })
               .catch((error: unknown) => {
                 setUploadNotice({

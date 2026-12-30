@@ -305,6 +305,7 @@ function PortfolioDetailsContent({
 }
 
 function PhoneDetailsDialog({
+  id,
   open,
   onClose,
   labelledBy,
@@ -317,6 +318,7 @@ function PhoneDetailsDialog({
   onFocusCapture,
   onBlurCapture,
 }: {
+  id: string;
   open: boolean;
   onClose: () => void;
   labelledBy: string;
@@ -357,6 +359,7 @@ function PhoneDetailsDialog({
 
   return (
     <dialog
+      id={id}
       ref={dialogRef}
       data-details-placement="sheet"
       aria-labelledby={labelledBy}
@@ -1689,7 +1692,7 @@ const PortfolioField = forwardRef<PortfolioFieldHandle, PortfolioFieldProps>(
                     duration: reducedMotion ? 0 : 0.22,
                     ease: [0.23, 1, 0.32, 1],
                   }}
-                  className={`fixed z-40 overflow-hidden rounded-2xl border backdrop-blur ${overlayTheme.panel}`}
+                  className={`fixed z-40 overflow-x-hidden overflow-y-auto rounded-2xl border backdrop-blur ${overlayTheme.panel}`}
                   style={{
                     left: detailsLeft,
                     top: detailsTop,
@@ -1711,6 +1714,7 @@ const PortfolioField = forwardRef<PortfolioFieldHandle, PortfolioFieldProps>(
           )}
           {phone && selectedPoint && selectedCat && (
             <PhoneDetailsDialog
+              id={detailsId}
               open={detailsOpen}
               onClose={onCloseDetails}
               labelledBy={`${detailsId}-title`}

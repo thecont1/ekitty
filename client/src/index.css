@@ -258,6 +258,14 @@ input:focus-visible {
   cursor: none !important;
 }
 
+@media (max-width: 767px) {
+  .portfolio-header {
+    max-height: calc(
+      100dvh - 9rem - env(safe-area-inset-top) - env(safe-area-inset-bottom)
+    );
+  }
+}
+
 .field-controls {
   position: fixed;
   top: max(12px, env(safe-area-inset-top));

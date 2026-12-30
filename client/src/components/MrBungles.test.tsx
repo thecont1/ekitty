@@ -151,7 +151,10 @@ describe("Mr. Bungles trigger", () => {
       "only after you confirm. Click him again to send."
     );
     expect(markup).toContain('href="/privacy"');
-    expect(markup).toContain('hidden=""');
+    const noticeTag = markup.match(
+      /<aside[^>]*id="mr-bungles-privacy-notice"[^>]*>/
+    )?.[0];
+    expect(noticeTag).toContain('hidden=""');
   });
 
   it("speaks no disclaimer or retired signature in the utterance region", () => {

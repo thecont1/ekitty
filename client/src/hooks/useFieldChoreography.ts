@@ -139,6 +139,7 @@ export function useFieldChoreography({
     gsap.to(art, {
       opacity: (index, target) => (mutedFor(target) ? 0.2 : 1),
       scale: (index, target) => (mutedFor(target) ? 0.985 : 1),
+      y: 0,
       transformOrigin: "center center",
       duration: 0.25,
       stagger: {
@@ -184,7 +185,9 @@ export function useFieldChoreography({
           Number(left.dataset.motionOrder) - Number(right.dataset.motionOrder)
       )
       .filter(wrapper => {
-        const rect = wrapper.getBoundingClientRect();
+        const target =
+          wrapper.querySelector<HTMLElement>("[data-point-id]") ?? wrapper;
+        const rect = target.getBoundingClientRect();
         return (
           rect.right > rootRect.left &&
           rect.left < rootRect.right &&

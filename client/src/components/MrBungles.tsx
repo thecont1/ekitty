@@ -458,7 +458,7 @@ export default function MrBungles({
             provider only after you confirm. Click him again to send.{" "}
             <a
               href="/privacy"
-              className="underline decoration-current underline-offset-2 outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
+              className="underline decoration-current underline-offset-2 outline-none focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
             >
               Privacy policy
             </a>
