@@ -38,6 +38,7 @@ import {
   getPortfolioOpening,
   type GuidedQuestionId,
 } from "@/lib/portfolioOpening";
+import type { PortfolioPictureScope } from "@/lib/exportPortfolioPicture";
 import {
   useCallback,
   useEffect,
@@ -114,6 +115,12 @@ export default function Home() {
     kind: "error" | "success";
     message: string;
   } | null>(null);
+  const [pictureBusy, setPictureBusy] = useState(false);
+  const [pictureIncludeLabels, setPictureIncludeLabels] = useState(false);
+  const [pictureNotice, setPictureNotice] = useState<{
+    kind: "error" | "success";
+    message: string;
+  } | null>(null);
   const [dragOver, setDragOver] = useState(false);
   const [isWorldFit, setIsWorldFit] = useState(false);
   const [mousePosition, setMousePosition] = useState({
@@ -140,6 +147,7 @@ export default function Home() {
   const findButtonRef = useRef<HTMLButtonElement | null>(null);
   const findInputRef = useRef<HTMLInputElement | null>(null);
   const fieldRef = useRef<PortfolioFieldHandle | null>(null);
+  const pictureBusyRef = useRef(false);
   const searchStatusTimer = useRef<number | null>(null);
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(
     () =>
@@ -613,6 +621,51 @@ export default function Home() {
       });
   }, []);
 
+  const savePicture = useCallback(
+    async (scope: PortfolioPictureScope) => {
+      if (pictureBusyRef.current) return;
+      const invoker =
+        document.activeElement instanceof HTMLElement
+          ? document.activeElement
+          : null;
+      pictureBusyRef.current = true;
+      setPictureBusy(true);
+      setPictureNotice(null);
+      try {
+        const blob = await fieldRef.current?.exportPicture({
+          scope,
+          includeLabels: pictureIncludeLabels,
+        });
+        if (!blob) throw new Error("The field is not ready to export yet.");
+        const url = URL.createObjectURL(blob);
+        const anchor = document.createElement("a");
+        anchor.href = url;
+        anchor.download = `ekitty-${viewMode}-${scope}.png`;
+        document.body.appendChild(anchor);
+        anchor.click();
+        anchor.remove();
+        window.setTimeout(() => URL.revokeObjectURL(url), 1_000);
+        setPictureNotice({
+          kind: "success",
+          message: `${scope === "view" ? "Current view" : "Whole field"} picture download started.`,
+        });
+      } catch (error: unknown) {
+        setPictureNotice({
+          kind: "error",
+          message:
+            error instanceof Error
+              ? error.message
+              : "The picture could not be saved.",
+        });
+      } finally {
+        pictureBusyRef.current = false;
+        setPictureBusy(false);
+        if (invoker?.isConnected) invoker.focus({ preventScroll: true });
+      }
+    },
+    [pictureIncludeLabels, viewMode]
+  );
+
   const mouseToyActive = mousePosition.visible && !reducedMotion && !drawerOpen;
 
   useEffect(() => {
@@ -739,6 +792,9 @@ export default function Home() {
         </div>
         <div className="sr-only" role="status" aria-atomic="true">
           {guidedStatus}
+        </div>
+        <div className="sr-only" role="status" aria-atomic="true">
+          {pictureNotice?.message ?? ""}
         </div>
         {records.length === 0 && (
           <div
@@ -956,6 +1012,11 @@ export default function Home() {
           setShowCostumes={setShowCostumes}
           onImportFile={importFile}
           uploadNotice={uploadNotice}
+          onSavePicture={savePicture}
+          pictureBusy={pictureBusy}
+          pictureNotice={pictureNotice}
+          pictureIncludeLabels={pictureIncludeLabels}
+          setPictureIncludeLabels={setPictureIncludeLabels}
           hasDates={transactionPoints.some(point => Boolean(point.oldestDate))}
           onRestore={() => {
             setUploadNotice(null);

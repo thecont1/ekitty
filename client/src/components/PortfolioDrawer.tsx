@@ -5,7 +5,7 @@
 
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { Switch } from "@/components/ui/switch";
-import { FileUp, Pause, Play } from "lucide-react";
+import { FileUp, ImageDown, Pause, Play } from "lucide-react";
 import flagIcon from "@/assets/checkered-flag.svg";
 import { VISUAL_LENS_COPY, type VisualLens } from "@/lib/portfolioVisuals";
 import {
@@ -15,7 +15,7 @@ import {
   type MarketProfile,
   type MarketProfileId,
 } from "@shared/marketProfiles";
-import { useRef, useState, type CSSProperties } from "react";
+import { useState, type CSSProperties } from "react";
 
 type ViewMode = "holdings" | "transactions";
 type TaxFilter = "all" | "highlight" | "isolate";
@@ -47,6 +47,11 @@ type PortfolioDrawerProps = {
   setShowCostumes: (value: boolean) => void;
   onImportFile: (file?: File) => void;
   uploadNotice: { kind: "error" | "success"; message: string } | null;
+  onSavePicture: (scope: "view" | "field") => Promise<void>;
+  pictureBusy: boolean;
+  pictureNotice: { kind: "error" | "success"; message: string } | null;
+  pictureIncludeLabels: boolean;
+  setPictureIncludeLabels: (value: boolean) => void;
   hasDates: boolean;
   onRestore: () => void;
   visibleKittyCount: number;
@@ -80,12 +85,16 @@ export default function PortfolioDrawer({
   setShowCostumes,
   onImportFile,
   uploadNotice,
+  onSavePicture,
+  pictureBusy,
+  pictureNotice,
+  pictureIncludeLabels,
+  setPictureIncludeLabels,
   hasDates,
   onRestore,
   visibleKittyCount,
   loadedLotCount,
 }: PortfolioDrawerProps) {
-  const titleRef = useRef<HTMLHeadingElement | null>(null);
   const [viewStatus, setViewStatus] = useState("");
   const directLabelClass = darkMode ? "text-stone-300!" : "";
   const directTextClass = darkMode ? "text-stone-300" : "text-stone-700";
@@ -110,7 +119,19 @@ export default function PortfolioDrawer({
         }
         onOpenAutoFocus={event => {
           event.preventDefault();
-          titleRef.current?.focus();
+          const content = event.currentTarget as HTMLElement | null;
+          const firstControl = content?.querySelector<HTMLElement>(
+            'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
+          );
+          if (firstControl) {
+            firstControl.focus();
+            firstControl.setAttribute("data-drawer-entry-focus", "true");
+            firstControl.addEventListener(
+              "blur",
+              () => firstControl.removeAttribute("data-drawer-entry-focus"),
+              { once: true }
+            );
+          }
         }}
         onPointerDownOutside={event => {
           if (
@@ -126,11 +147,15 @@ export default function PortfolioDrawer({
             : "z-[70] w-[min(468px,94vw)] gap-0 overflow-hidden border-l border-stone-200 bg-[#faf9f5] p-0 pt-[5rem] pb-[calc(4rem+env(safe-area-inset-bottom))] shadow-none sm:max-w-none [&>button]:right-3 [&>button]:top-3 [&>button]:grid [&>button]:h-11 [&>button]:w-11 [&>button]:place-items-center [&>button]:rounded-full [&>button]:opacity-100"
         }
       >
-        <SheetTitle ref={titleRef} tabIndex={-1} className="sr-only">
-          Portfolio controls
-        </SheetTitle>
+        <SheetTitle className="sr-only">Portfolio controls</SheetTitle>
         <div className="sr-only" role="status" aria-atomic="true">
-          {uploadNotice?.message ?? viewStatus}
+          {pictureBusy ? "Preparing picture…" : (pictureNotice?.message ?? "")}
+        </div>
+        <div className="sr-only" role="status" aria-atomic="true">
+          {uploadNotice?.message ?? ""}
+        </div>
+        <div className="sr-only" role="status" aria-atomic="true">
+          {viewStatus}
         </div>
         <div className="space-y-7 overflow-y-auto px-6 pb-10 pt-6">
           <section aria-labelledby="drawer-view-title">
@@ -518,6 +543,83 @@ export default function PortfolioDrawer({
               <img src={flagIcon} alt="" className="h-4 w-4" /> Reload
               portfolio.csv
             </button>
+          </section>
+          <section
+            aria-labelledby="drawer-picture-title"
+            aria-busy={pictureBusy}
+          >
+            <h3
+              id="drawer-picture-title"
+              className={`control-label ${directLabelClass}`}
+            >
+              Save picture
+            </h3>
+            <p
+              id="picture-privacy-note"
+              className={`mt-2 font-mono text-[12px] leading-4 ${directMutedClass}`}
+            >
+              Names, amounts, and percentages are hidden by default. Amounts are
+              never included.
+            </p>
+            <div
+              className="mt-3 flex items-center justify-between gap-4 rounded-xl border border-stone-200 bg-white px-4 py-3"
+              style={
+                darkMode
+                  ? ({ "--focus-ring": "#1f1a15" } as CSSProperties)
+                  : undefined
+              }
+            >
+              <label
+                htmlFor="picture-labels"
+                className="block font-mono text-[12px] text-stone-700"
+              >
+                Include company names and returns
+              </label>
+              <Switch
+                id="picture-labels"
+                checked={pictureIncludeLabels}
+                onCheckedChange={setPictureIncludeLabels}
+                aria-describedby="picture-privacy-note"
+              />
+            </div>
+            <div className="mt-3 grid grid-cols-2 gap-2">
+              {(
+                [
+                  ["view", "Save current view"],
+                  ["field", "Save whole field"],
+                ] as const
+              ).map(([scope, label]) => (
+                <button
+                  key={scope}
+                  type="button"
+                  data-picture-scope={scope}
+                  aria-disabled={pictureBusy || visibleKittyCount === 0}
+                  onClick={() => {
+                    if (!pictureBusy && visibleKittyCount > 0)
+                      void onSavePicture(scope);
+                  }}
+                  className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-stone-900 px-3 py-2 font-mono text-[12px] font-semibold text-white transition active:scale-[.98] disabled:cursor-wait disabled:opacity-60"
+                >
+                  <ImageDown aria-hidden="true" size={16} />
+                  {label}
+                </button>
+              ))}
+            </div>
+            {pictureNotice && (
+              <p
+                className={
+                  pictureNotice.kind === "error"
+                    ? darkMode
+                      ? "mt-2 font-mono text-[12px] leading-4 text-[#ff6b6b]"
+                      : "mt-2 font-mono text-[12px] leading-4 text-[#c52222]"
+                    : darkMode
+                      ? "mt-2 font-mono text-[12px] leading-4 text-[#4ade80]"
+                      : "mt-2 font-mono text-[12px] leading-4 text-emerald-700"
+                }
+              >
+                {pictureNotice.message}
+              </p>
+            )}
           </section>
           <section
             className={`border-t pt-4 font-mono text-[12px] leading-5 ${darkMode ? "border-[#49636a] text-stone-300" : "border-stone-300 text-stone-700"}`}

@@ -111,6 +111,11 @@ input:focus-visible {
   outline-offset: 3px;
 }
 
+[data-drawer-entry-focus="true"] {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 3px;
+}
+
 [data-kitty-viewport]:focus-visible {
   outline: 2px solid var(--focus-ring);
   outline-offset: -4px;

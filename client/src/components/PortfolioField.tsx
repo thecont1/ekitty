@@ -49,6 +49,10 @@ import {
 } from "@/lib/portfolioVisuals";
 import { timelineMonthFromDate } from "@/lib/timelineMonth";
 import {
+  renderPortfolioPicture,
+  type PortfolioPictureInput,
+} from "@/lib/exportPortfolioPicture";
+import {
   matchesGuidedQuestion,
   type GuidedQuestionId,
 } from "@/lib/portfolioOpening";
@@ -65,7 +69,9 @@ export type PortfolioFieldHandle = {
   start: () => void;
   focusCat: (id: string) => void;
   toggleSeeAll: () => void;
+  restoreSeeAll: (fit: boolean) => void;
   clearCompanyFocus: () => void;
+  exportPicture: (options: PortfolioPictureInput) => Promise<Blob>;
 };
 
 type PortfolioFieldProps = {
@@ -867,15 +873,57 @@ const PortfolioField = forwardRef<PortfolioFieldHandle, PortfolioFieldProps>(
       () => onWorldFitChange(!isWorldFit),
       [isWorldFit, onWorldFitChange]
     );
+    const restoreSeeAll = useCallback(
+      (fit: boolean) => {
+        onWorldFitChange(fit);
+        if (fit || isWorldFit) return;
+        const scroller = scrollerRef.current;
+        if (!scroller) return;
+        const saved = savedScrollRef.current[activeDataKey] ?? {
+          left: 0,
+          top: 0,
+        };
+        scroller.scrollTo({
+          left: saved.left,
+          top: saved.top,
+          behavior: reducedMotion ? "auto" : "smooth",
+        });
+      },
+      [activeDataKey, isWorldFit, onWorldFitChange, reducedMotion]
+    );
+    const exportPicture = useCallback(
+      async (options: PortfolioPictureInput) => {
+        const root = scrollerRef.current;
+        if (!root || !layout)
+          throw new Error("The field is not ready to export yet.");
+        return renderPortfolioPicture(root, layout, pointsById, {
+          ...options,
+          darkMode,
+          marketProfile,
+          showHalos,
+          visualsById,
+        });
+      },
+      [darkMode, layout, marketProfile, pointsById, showHalos, visualsById]
+    );
     useImperativeHandle(
       ref,
       () => ({
         start,
         focusCat: scrollToCat,
         toggleSeeAll,
+        restoreSeeAll,
         clearCompanyFocus: onClearCompany,
+        exportPicture,
       }),
-      [start, scrollToCat, toggleSeeAll, onClearCompany]
+      [
+        start,
+        scrollToCat,
+        toggleSeeAll,
+        restoreSeeAll,
+        onClearCompany,
+        exportPicture,
+      ]
     );
 
     useLayoutEffect(() => {
