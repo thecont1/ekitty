@@ -15,14 +15,16 @@ client/
   index.html              # Vite entry; fonts, analytics snippet
   public/data/            # canonical portfolio.csv (served at /data/)
   src/
-    pages/Home.tsx        # the entire field: physics loop, camera, interactions
-    components/           # PortfolioKittySvg, Drawer, Header, Legend, ErrorBoundary
+    pages/Home.tsx        # portfolio state, Transactions physics/camera, interactions
+    components/           # HoldingsField, CatGlyph, FieldControls, Drawer, Header, Legend
     lib/
       portfolio.ts        # CSV parsing + all financial calculations (pure)
       portfolioVisuals.ts # visual encoding: size/pigment/emphasis per lens (pure)
+      packField.ts        # deterministic Holdings/Timeline packing (pure)
+      kittyLabels.ts      # canvas-measured cat labels (browser-only)
       uiState.ts          # UI state helpers (pure)
       *.test.ts           # vitest unit tests for the pure modules
-    hooks/                # usePersistFn, useComposition, useMobile
+    hooks/                # usePackedField, usePersistFn, useComposition, useMobile
     contexts/ThemeContext # light/dark mode
 shared/const.ts           # constants shared between client and server
 shared/mrBungles.ts       # Mr. Bungles digest schema + grounded directive builders (client and server)
@@ -44,7 +46,7 @@ vite.config.ts            # build config + three custom dev plugins
 | Build tool        | Vite                                                                                | 7.3.8   |
 | Styling           | Tailwind CSS v4 (`@tailwindcss/vite`, CSS-first config)                             | 4.1     |
 | Component library | shadcn/ui-style Radix primitives in `components/ui/`                                | —       |
-| Animation         | GSAP (camera tweens) + hand-rolled `requestAnimationFrame` physics                  | 3.15    |
+| Animation         | CSS transitions + GSAP camera tweens + Transactions `requestAnimationFrame` physics | 3.15    |
 | Charts            | None in the shipped path (recharts present only for a `ui/chart.tsx` shim)          | —       |
 | Server (prod)     | Express static file server, bundled with esbuild                                    | 4.21    |
 | Router            | wouter (patched — see §6)                                                           | 3.7     |
@@ -72,7 +74,7 @@ Pipeline:
    - `trade-quality` — size from P&L magnitude, colour from entry quality
    - `capital-at-risk` — alternative risk-weighted encoding
    - Normalisation uses linear or √ scaling with clamped percentiles so one whale holding doesn't flatten the entire palette.
-4. **Layout** — two placement modes: a force-directed field (anchor pull + peer repulsion + edge pressure) for the default view; literal month-strip placement ordered by `txn_date` for Transactions view.
+4. **Layout** — deterministic overlap-free packing for Holdings (`packField.ts`); the existing force-directed month-strip simulation remains for Transactions until phase 2.
 5. **Animate** — see §4.
 
 ### Data honesty rules
@@ -86,16 +88,17 @@ These are enforced in code, not convention:
 
 ## 4. Rendering and animation
 
-Two independent motion systems:
+**Holdings layout** — `packField()` sorts by the active lens weight, scales cat area proportionally with a legible minimum, and places each reserved cat-plus-label box on a deterministic outward search. The app and tests share `getHoldingsFieldOptions()`. Labels are measured with canvas after `document.fonts.ready`; portfolios above 120 items run in a Web Worker and the previous layout stays visible until the replacement arrives.
 
-**Field physics** — a `requestAnimationFrame` loop inside `Home.tsx` integrates per-node velocities: spring pull toward a personal anchor point, inverse-distance repulsion between neighbouring kitties, and soft pressure from canvas edges. Bobbing amplitude/frequency derives from each record's volatility and P&L movement. Node positions live in refs, not React state — React never re-renders per frame; the loop writes transforms directly.
+**Holdings scrolling** — one fixed native `overflow:auto` region provides touch, trackpad, scrollbar, and keyboard scrolling. Mouse drag-to-pan is additive and suppresses clicks after a 6px threshold. Start, See all, search, and Mr. Bungles targeting all scroll this same container. Position changes use a 450ms transform transition; reduced motion removes the movement.
 
-**Camera** — pan/zoom is a separate transform layer ("world" divs for grid, kitties, and the dateline) moved with GSAP tweens (`force3D`, shared easing). Drag-to-zoom on the month viewport, viewport reset, and focus-on-company all route through one `cameraTween` ref so animations never stack.
+**Transactions motion** — the existing `requestAnimationFrame` loop in `Home.tsx` integrates per-node velocities with month anchors, peer repulsion, and edge pressure. Its GSAP camera remains a separate transform layer for grid, kitties, and dateline. Node positions live in refs, not React state.
 
 **Accessibility constraints baked into motion:**
 
-- `prefers-reduced-motion` freezes the field entirely (`effectiveFrozen`) while keeping every interaction functional.
-- Every cat is a real `<button>` with a fully descriptive `aria-label` (company, profit/loss, amount, percent, active lens, ETF/tax status), visible focus ring in Catkin Gold, and Tab order that hides search-filtered-out cats.
+- `prefers-reduced-motion` freezes bobbing and Transactions physics (`effectiveFrozen`) while keeping every interaction functional.
+- Every cat is a real `<button>` with a fully descriptive `aria-label` (company, profit/loss, amount, percent, active lens, day move, ETF/tax status), a visible high-contrast focus ring, and Tab order that hides search-filtered-out cats.
+- The Holdings scroll region is focusable, named, and padded so focused cats clear the fixed header and control bar. Search exposes one debounced polite status and Enter cycles matches without moving focus.
 - Controls meet 48px minimum touch targets; hover affordances have focus equivalents.
 
 ### Costume semantics
@@ -121,9 +124,9 @@ Each kitty may wear one main costume (plus an ETF basket). `deriveCostumeStates(
 
 The design language ("Inkfield Menagerie", documented in `ideas.md`) drives several technical choices:
 
-- **White canvas sovereignty.** All controls are hidden until summoned; the only persistent chrome is the litter-box drawer toggle. This is why there's no header/nav component tree beyond a thin header and floating controls.
+- **White canvas sovereignty.** The field remains primary; five compact labelled controls persist in a solid adaptive bar, and accounting stays behind Settings. Overlays are temporary and subordinate to the cats.
 - **Typography:** DM Mono for everything numeric/control, Fraunces reserved for the drawer title and focus label (editorial contrast), loaded via Google Fonts with `display=swap`.
-- **Catkin Gold `#D8AE37` is semantically reserved** for tax-loss collars, focus rings, and key emphasis — never decoration. Enforced by convention in `portfolioVisuals.ts` and index.css tokens.
+- **Catkin Gold `#D8AE37` is semantically reserved** for tax-loss collars and key emphasis, and is the dark-theme focus colour — never decoration. The light-theme focus token uses high-contrast charcoal so the ring remains visible on white.
 - **Colour direction:** gains use alpine-to-emerald greens, losses clay-to-rose reds (`#17885b`/`#ff3b3b`, dark-mode variants `#4ade80`/`#ff6b6b`). Dark mode is a full token set in `index.css` toggled through `ThemeContext`, not a filter.
 - **Glyphs are information marks**, not mascot art: `PortfolioKittySvg.tsx` parameterises stroke, fill pigment, collar, lean, whisker energy per record, so variation encodes data.
 
@@ -154,7 +157,7 @@ Mr. Bungles is an optional, click-only AI commentary feature: the Glass Kitty pe
 
 ## 7. Testing
 
-Unit tests target the **pure layers** — `lib/portfolio.test.ts`, `portfolioAcceptance.test.ts`, `portfolioVisuals.test.ts`, `uiState.test.ts` — covering CSV edge cases, aggregation correctness, percentile/normalisation behaviour, and UI-state helpers. Because the Vite root is `client/`, all tests — including the server HTTP endpoint tests (`lib/mrBunglesEndpoint.test.ts`) — live under `client/src`. Run with `pnpm test` or `pnpm exec vitest` (Vitest 4).
+Unit tests target the **pure layers** — `lib/portfolio.test.ts`, `portfolioAcceptance.test.ts`, `portfolioVisuals.test.ts`, `packField.test.ts`, `uiState.test.ts` — covering CSV edge cases, aggregation correctness, percentile/normalisation behaviour, deterministic packing, area proportionality, real-data no-overlap checks, and UI-state helpers. Because the Vite root is `client/`, all tests — including the server HTTP endpoint tests (`lib/mrBunglesEndpoint.test.ts`) — live under `client/src`. Run with `pnpm test` or `pnpm exec vitest` (Vitest 4).
 
 SSR component tests cover glyph paths, costume layers, accessible labels, and legend scope. Browser checks validate perceptual rendering and interaction at desktop/mobile sizes, in both themes, with keyboard and reduced motion. Additional data acceptance scripts include:
 
@@ -163,7 +166,7 @@ SSR component tests cover glyph paths, costume layers, accessible labels, and le
 
 (Both scripts contain hardcoded paths from their original authoring environment; update the path before reuse.)
 
-This split is deliberate: financial math must be exact and regression-tested; the physics field is perceptual and is verified visually at desktop/mobile breakpoints (see `gsap_camera_validation.md` for the camera migration validation notes).
+This split is deliberate: financial math and Holdings packing are exact and regression-tested; Transactions physics remains perceptual and is verified visually at desktop/mobile breakpoints (see `gsap_camera_validation.md` for the camera migration validation notes).
 
 ## 8. Known constraints and sharp edges
 
@@ -171,12 +174,12 @@ This split is deliberate: financial math must be exact and regression-tested; th
 - **Single-page scope.** wouter routes exist for `/`, `/privacy`, and a 404 fallback; there is no deep-linkable state (drawer open, selected cat, zoom). State is intentionally ephemeral except the imported CSV.
 - **localStorage as the only persistence.** Clearing site data loses an uploaded portfolio. The canonical `portfolio.csv` in-repo is the durable record.
 - **Prices are manual.** `current_price` comes from whatever produced the CSV. Nothing fetches live quotes — a privacy choice, not an oversight.
-- **Mover rings are enabled from verified prior-close data.** The canonical `client/public/data/portfolio.csv` was refreshed from Yahoo Finance NSE chart data on 30 December 2026 and every lot has a positive `prev_close_price`. Missing coverage still suppresses the ring for the affected holding; never synthesize it.
+- **Daily-move text uses verified prior-close data.** The canonical `client/public/data/portfolio.csv` was refreshed from Yahoo Finance NSE chart data on 30 December 2026 and every lot has a positive `prev_close_price`. A violet line appears only for moves of at least 2%; missing coverage suppresses it for the affected holding. Never synthesize it.
 - **Timeline caps at a 24-month window** with right-anchored drag-zoom; older months remain reachable via navigation but never render simultaneously.
 - **Dev scripts assume Linux paths** (`scripts/*.mts`); they're migration artifacts from the original build environment, not part of the runtime.
 - **Map iterators need `Array.from`.** The TS target predates downlevel iteration; spread/`for…of` over `Map` iterators fails typecheck — collect with `Array.from(...)` instead.
 - **Do not exclude tests from `tsconfig.json`.** An excluded test opens in an IDE inferred project without `paths`, so imports such as `@shared/*` degrade to `any` and callbacks report `noImplicitAny`; keeping tests included makes editor diagnostics match `pnpm check`.
-- **Tailwind v4 `focus-visible:outline` never sets `outline-style`.** Use `focus-visible:outline-solid` for focus rings on non-`button`/`select`/`input` elements (the global rule in `index.css` covers only those three).
+- **Tailwind v4 `focus-visible:outline` never sets `outline-style`.** Use `focus-visible:outline-solid` for focus rings on non-`button`/`select`/`input` elements. The global rule in `index.css` covers buttons, selects, inputs, and the Holdings scroll region.
 - **Standalone SVG mounts need explicit size.** `PortfolioKittySvg` carries no width/height attributes; browser-default 300×150 overflows small wrappers — set `width:100%;height:100%` (or fixed dims) on the host.
 - **Guard stale async `finally` blocks by controller.** When a new request can start before an old one settles, compare `pendingAbort.current !== controller` inside `finally` so an old request can't clear the new one's busy state or timeout.
 

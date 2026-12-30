@@ -52,3 +52,10 @@ The canonical CSV now includes `current_price` and `prev_close_price` for all
 185 lots across 80 instruments, sourced from Yahoo Finance NSE chart data.
 `MOVER_RING_ENABLED` is `true`; the dashed violet ring is active for instruments
 with a verified move of at least 2% from the previous session close.
+
+## Update — Holdings phase 1
+
+The dashed ring has been removed. `CatGlyph` now renders the same verified
+signal as one violet line under the cat's return (`↑ 3.4% day` or `↓ 5.1% day`),
+and the legend explains that it means at least 2% since the previous close.
+The accessible button name spells out “up/down … percent since previous close.”

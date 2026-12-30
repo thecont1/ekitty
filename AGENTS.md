@@ -25,11 +25,14 @@ documented in `TECH-SPEC.md` (run them with `pnpm`).
 
 ## Layout invariants
 
-- A permanent 112px right icon lane (`FIELD_ICON_LANE_PX` in
-  `client/src/lib/kittyField.ts`) exists in both views and all motion states.
-  Holdings are hard-clamped inside `fieldViewportWidth`; transactions are
-  clipped by the `data-kitty-viewport` wrapper and stay reachable by pan/fit
-  — month-lane placement never changes, only the strip width shrinks.
+- Holdings positions are deterministic and overlap-free (`packField.ts`). The
+  field may grow beyond the viewport; one native scroll container handles both
+  axes. Labels are part of each cat's reserved box, and selection, hover,
+  search, theme, drawer state, and Freeze never change positions.
+- The five icon actions use one adaptive labelled bar: top right on desktop,
+  full width at the bottom on phones. Start clears search/tax filters and
+  returns to the largest holding; See all fits the field and restores the prior
+  scroll position. Transactions keeps its existing simulation until phase 2.
 - The pink Mickey pointer replaces the native cursor only while its overlay
   is mounted and active (`data-mouse-cursor`); reduced motion, touch, drawer
   focus, and window blur always restore the native cursor.

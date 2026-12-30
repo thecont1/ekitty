@@ -2,7 +2,7 @@
 
 **Your stock portfolio, drawn as a field of living ink cats.**
 
-ekitty takes a simple spreadsheet of your share purchases and turns it into a calm, playful picture: every holding becomes a hand-drawn cat drifting around a white canvas. Bigger position → bigger cat. Profit → green cat. Loss → red cat. Old enough to be tax-loss harvesting material → a little gold medal.
+ekitty takes a simple spreadsheet of your share purchases and turns it into a calm, playful picture: every holding becomes a hand-drawn cat on a white field. Bigger position → bigger cat. Profit → green cat. Loss → red cat. Old enough to be tax-loss harvesting material → a little gold medal.
 
 No dashboards, no tickers, no logins. Just cats that mean something.
 
@@ -10,17 +10,17 @@ No dashboards, no tickers, no logins. Just cats that mean something.
 
 ## What you'll see
 
-- **A field of kitties** — each company you own is one cat, floating gently on the canvas. Cats nudge away from each other so nothing overlaps, and they bob in time with how much that stock moves.
+- **A field of kitties** — each company you own is one cat with a fixed, overlap-free spot. The largest holding opens in the centre; scroll in any direction to meet the rest. Cats may bob gently in place.
 - **Colour tells you profit or loss** — soft green for gains, red for losses, with the intensity matching how big the gain or loss is.
 - **Size tells you money** — the bigger the cat, the more you have invested in it (or switch what "size" means using the visual lenses).
+- **Every cat is labelled** with its company and return. A violet line shows a verified move of at least 2% since the previous session's close.
 - **Gold collars** mark lots old enough to care about for tax-loss harvesting.
-- **Dashed violet rings** mark a verified move of at least 2% from the previous session's close.
 - **Twelve costumes** add one true story per kitty: a bandage for a deep loss, brass shades-and-chain for a runaway gain, a top hat for a concentrated holding. One main costume wins; an ETF basket may join it. Switch costumes off in the drawer; gold tax collars stay independent.
-- **Hover a cat** for exact figures. **Click one** to bring it into focus. Nothing else clutters the screen until you ask for it.
+- **Click a cat** for exact figures. Its details open beside it on desktop or in a bottom sheet on phones; selecting it never moves the field.
 
 ## Two ways to look at your portfolio
 
-1. **Field view** — the default constellation of all your holdings.
+1. **Holdings view** — the default overlap-free field of all your holdings.
 2. **Transactions view** — every purchase becomes its own kitty, lined up under the month you bought it. Drag sideways to travel through time, and watch your past decisions scatter across a 24-month window.
 
 ## Mr. Bungles
@@ -29,7 +29,7 @@ Mr. Bungles, the Glass Kitty, points rather than chats. Click his quiet perch fo
 
 ## Bring your own data
 
-ekitty reads a plain CSV file — the kind you can export from your broker or make in any spreadsheet app. Four required columns — `company`, `buy_qty`, `avg_price`, and `current_price` — plus optional `txn_date` and `prev_close_price` (used for daily-move rings):
+ekitty reads a plain CSV file — the kind you can export from your broker or make in any spreadsheet app. Four required columns — `company`, `buy_qty`, `avg_price`, and `current_price` — plus optional `txn_date` and `prev_close_price` (used for the violet daily-move line):
 
 ```
 company,buy_qty,avg_price,current_price,prev_close_price,txn_date
@@ -46,16 +46,18 @@ Your CSV stays in your browser. There is no account, server database, or sync. T
 
 ## Things you can tweak
 
-Open the drawer (the litter-box icon, top right):
+The five labelled controls sit in a compact bar at the top right on desktop and across the bottom on phones:
 
-- Switch between Field and Transactions views
-- Turn ETFs on/off
-- Turn costumes on/off (on by default)
-- Toggle the Freeze button (stops all movement)
-- Change what drives each cat's size and colour (the "lenses")
-- Import a different CSV anytime
+- **Settings** opens the drawer, where you can:
+  - Switch between Holdings and Transactions views
+  - Turn ETFs on/off
+  - Turn costumes on/off (on by default)
+  - Toggle Freeze (stops bobbing and Transactions motion)
+  - Change what drives each cat's size and colour (the "lenses")
+  - Import a different CSV anytime
 
-There's also a light/dark mode switch, a search box to find a specific company, a reset button, and full keyboard access — every cat is reachable with Tab and announces its numbers to screen readers. If your system asks for reduced motion, the cats politely hold still.
+**Start** clears search and tax filters and returns to the opening position. **See all** fits the whole Holdings field on screen and toggles back. **Dark / Light** changes theme. **Help** opens the legend.
+There's also a Find field, mouse drag-to-pan, and full keyboard access. Every cat is reachable with Tab and announces its numbers to screen readers. If your system asks for reduced motion, the cats politely hold still.
 
 ## Running it yourself
 

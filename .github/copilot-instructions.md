@@ -14,7 +14,7 @@ Non-technical, privacy-conscious individual investors reviewing their own locall
 
 There are no external reference sites or apps. The project’s own `ideas.md`, `TECH-SPEC.md`, and `AGENTS.md` are the authoritative references. Explicitly avoid dashboards, tickers, logins, trading-terminal aesthetics, chart-heavy fintech patterns, generic AI visual clichés, and decoration that does not encode meaning.
 
-Semantic color is fixed: gains use alpine/emerald green, losses use clay/rose red, Catkin Gold `#D8AE37` is reserved for tax collars, focus rings, and key emphasis, violet is reserved for verified daily-mover rings, and brass tones are reserved for costume art. Social sharing follows the related **Inkfield Spotlight** direction: centered editorial typography, oversized ink cats, warm-white space, and minimal text.
+Semantic color is fixed: gains use alpine/emerald green, losses use clay/rose red, Catkin Gold `#D8AE37` is reserved for tax collars, focus rings, and key emphasis, violet is reserved for verified daily-move text, and brass tones are reserved for costume art. Social sharing follows the related **Inkfield Spotlight** direction: centered editorial typography, oversized ink cats, warm-white space, and minimal text.
 
 ### Design Principles
 

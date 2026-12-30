@@ -21,4 +21,4 @@ Before shipping, compare the frozen Transactions field with and without the laye
 
 ## Day-change model decision
 
-`prev_close_price` is optional per CSV lot. Company/day-mover values are available only when every contributing lot has a valid positive previous close. Partial coverage is shown as unavailable, never imputed as zero movement. Existing CSVs remain valid and simply do not activate mover rings.
+`prev_close_price` is optional per CSV lot. Company/day-mover values are available only when every contributing lot has a valid positive previous close. Partial coverage is shown as unavailable, never imputed as zero movement. Existing CSVs remain valid and simply do not activate violet day-move lines.
