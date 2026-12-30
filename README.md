@@ -14,6 +14,7 @@ No dashboards, no tickers, no logins. Just cats that mean something.
 - **Colour tells you profit or loss** — soft green for gains, red for losses, with the intensity matching how big the gain or loss is.
 - **Size tells you money** — the bigger the cat, the more you have invested in it (or switch what "size" means using the visual lenses).
 - **Gold collars** mark lots old enough to care about for tax-loss harvesting.
+- **Dashed violet rings** mark a verified move of at least 2% from the previous session's close.
 - **Twelve costumes** add one true story per kitty: a bandage for a deep loss, brass shades-and-chain for a runaway gain, a top hat for a concentrated holding. One main costume wins; an ETF basket may join it. Switch costumes off in the drawer; gold tax collars stay independent.
 - **Hover a cat** for exact figures. **Click one** to bring it into focus. Nothing else clutters the screen until you ask for it.
 
@@ -28,12 +29,12 @@ Mr. Bungles, the Glass Kitty, points rather than chats. Click his quiet perch fo
 
 ## Bring your own data
 
-ekitty reads a plain CSV file — the kind you can export from your broker or make in any spreadsheet app. Five columns:
+ekitty reads a plain CSV file — the kind you can export from your broker or make in any spreadsheet app. Five required columns, plus an optional `prev_close_price` for daily-move rings:
 
 ```
-company,buy_qty,avg_price,current_price,txn_date
-Zen Technologies,7,1482.10,1932.60,2025-09-10
-Yes Bank,150,24.03,22.74,2026-06-16
+company,buy_qty,avg_price,current_price,prev_close_price,txn_date
+Zen Technologies,7,1482.10,1775.30,1826.90,2025-09-10
+Yes Bank,150,24.03,20.82,21.21,2026-06-16
 ```
 
 Two ways to load it:
