@@ -540,8 +540,14 @@ export default function PortfolioDrawer({
               onClick={onRestore}
               className={`mt-3 inline-flex items-center gap-2 font-mono text-[12px] ${directTextClass} transition ${darkMode ? "hover:text-stone-100" : "hover:text-stone-900"}`}
             >
-              <img src={flagIcon} alt="" className="h-4 w-4" /> Reload
-              portfolio.csv
+              <img
+                src={flagIcon}
+                alt=""
+                width="16"
+                height="16"
+                className="h-4 w-4"
+              />{" "}
+              Reload portfolio.csv
             </button>
           </section>
           <section
