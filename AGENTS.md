@@ -58,3 +58,10 @@ documented in `TECH-SPEC.md` (run them with `pnpm`).
   bottom sheet below 768px. Mr. Bungles shows his privacy notice on first hover/focus/tap; the first
   activation only confirms it, and a later activation sends the digest. Persistent
   UI text is at least 12px; privacy and credits live in Help and Settings.
+- Expressions are return-based: content above +1%, neutral within ±1%, worried
+  below −1%; zero-cost or invalid returns stay neutral. Hover/focus/tap triggers
+  one 220ms blink and paw dip. Only visible cats bob, by at most 2px, and hidden
+  tabs, Freeze, and reduced motion keep them still.
+- Save picture uses local Canvas 2D rendering for the current view or whole
+  field. Names, amounts, and percentages are hidden by default; amounts are
+  never drawn, and company names/returns require explicit opt-in.

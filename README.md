@@ -15,6 +15,7 @@ No dashboards, no tickers, no logins. Just cats that mean something.
 - **Colour tells you profit or loss** — soft green for gains, red for losses, with the intensity matching how big the gain or loss is.
 - **Size tells you money** — the bigger the cat, the more you have invested in it (or switch what "size" means using the visual lenses).
 - **Every cat is labelled** with its company and return. A violet line shows a verified move of at least 2% since the previous session's close.
+- **Faces follow returns** — content above +1%, neutral within 1% of break-even, and worried below −1%. Hover, focus, or tap for one blink and paw dip; only visible cats bob, by no more than 2px.
 - **Gold collars** mark lots old enough to care about for tax-loss harvesting.
 - **Twelve costumes** add one true story per kitty: a bandage for a deep loss, brass shades-and-chain for a runaway gain, a top hat for a concentrated holding. One main costume wins; an ETF basket may join it. Switch costumes off in the drawer; gold tax collars stay independent.
 - **Click a cat** for exact figures. Its details open beside it without covering the cat on desktop or in a bottom sheet on phones; selecting it never moves the field.
@@ -43,6 +44,8 @@ Two ways to load it:
 - **Drop it on the page** — drag your `portfolio.csv` anywhere onto the screen (or click the upload spot).
 - Or just replace `client/public/data/portfolio.csv` before building, and it loads automatically.
 
+When replacing `portfolio.csv`, also update or remove `client/public/data/portfolio-meta.json`. Its `pricesAsOf` date must describe the replacement CSV; otherwise the header will show a stale price date.
+
 Your CSV stays in your browser. There is no account, server database, or sync. The app remembers imports locally; only an explicit Mr. Bungles click sends the limited digest described above.
 
 ## Price freshness
@@ -60,11 +63,14 @@ The five labelled controls sit in a compact bar at the top right on desktop and 
   - Toggle Freeze (stops bobbing)
   - Change what drives each cat's size and colour (the "lenses")
   - Import a different CSV anytime
+  - Save the current view or whole field as a PNG
 
 **Start** clears search and tax filters and returns to the opening position: the largest holding or the latest purchase month. **See all** fits the whole field on screen and toggles back. **Dark / Light** changes theme. **Help** opens the legend.
 There's also a Find field, mouse drag-to-pan, and full keyboard access. Every cat is reachable with Tab and announces its numbers to screen readers. Openings and focus changes have a restrained ink-like choreography; if your system asks for reduced motion, the cats politely hold still.
 
 The header also offers three data-backed questions when they have matches: **Deep losses** (25% or more below cost), **Moved 2%+** (verified previous-close move), and **Tax review** (the active market's aged-loss flag). Selecting one fits the whole field and fades non-matches; selecting it again restores the prior scroll position.
+
+**Save picture** lives in Settings. Company names, amounts, and percentages are hidden by default; amounts are never included. You can opt in to company names and returns before exporting the current view or whole field.
 
 ## Running it yourself
 
