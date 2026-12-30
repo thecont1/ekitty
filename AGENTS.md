@@ -55,9 +55,15 @@ documented in `TECH-SPEC.md` (run them with `pnpm`).
   is mounted and active (`data-mouse-cursor`); reduced motion, touch, drawer
   focus, and window blur always restore the native cursor.
 - Details stay clear of the selected cat on desktop and use a native modal
-  bottom sheet below 768px. Mr. Bungles shows his privacy notice on first hover/focus/tap; the first
+  bottom sheet below 768px. The sheet may cover the header and sizes itself
+  from the viewport minus the persistent controls; same-company purchase
+  navigation lives inside the modal on phones. Mr. Bungles shows his privacy notice on first hover/focus/tap; the first
   activation only confirms it, and a later activation sends the digest. Persistent
   UI text is at least 12px; privacy and credits live in Help and Settings.
+- Phone headers keep the headline, totals, view switch, provenance, Review,
+  and Find compact so the field stays usable. Help is a bottom sheet on phones.
+  A skip link bypasses the cat list; cat names combine visible label text with
+  an `sr-only` description, and all switch hit areas are at least 44px.
 - Expressions are return-based: content above +1%, neutral within ±1%, worried
   below −1%; zero-cost or invalid returns stay neutral. Hover/focus/tap triggers
   one 220ms blink and paw dip. Only visible cats bob, by at most 2px, and hidden

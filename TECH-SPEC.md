@@ -109,7 +109,7 @@ These are enforced in code, not convention:
 
 **Guided questions** — selecting a question saves the current See all state, fits the field, and fades non-matches to 20% without removing or moving them. Selecting the same question again restores the prior See all state and scroll position. Questions with no matches, no verified day-change coverage, or no market tax rule are omitted.
 
-**Details placement** — desktop placement tests right, left, above, and below candidates against the selected cat and header, then uses the first clear fit. Widths below 768px use a native modal `<dialog>` in the top layer, with focus trapping, inert background, Escape dismissal, a height cap below the measured header, and a scrollable body above the persistent controls. Metric values stay on one line.
+**Details placement** — desktop placement tests right, left, above, and below candidates against the selected cat and header, then uses the first clear fit. Widths below 768px use a native modal `<dialog>` in the top layer, with focus trapping, inert background, Escape dismissal, and a scrollable body above the persistent controls. The sheet may cover the header and sizes itself from the viewport minus the controls. Same-company purchase navigation renders inside the modal on phones. Metric values stay on one line.
 
 **Expressions and reaction** — `PortfolioKittySvg` changes only the eyes and mouth for content, neutral, and worried states. `CatGlyph` triggers one 220ms blink/paw-dip reaction on hover, focus, or tap, guarded by Freeze and reduced motion. The accessible cat name includes the expression label.
 
@@ -120,10 +120,11 @@ These are enforced in code, not convention:
 **Accessibility constraints baked into motion:**
 
 - `prefers-reduced-motion` freezes bobbing (`effectiveFrozen`) while keeping every interaction functional.
-- Every cat is a real `<button>` with a fully descriptive `aria-label` (company, profit/loss, amount, percent, active lens, day move, ETF/tax status). Transaction names also include purchase date, quantity, average buy, invested value, and current value.
+- Every cat is a real `<button>` whose accessible name combines its visible company/return label with an `sr-only` description (profit/loss, amount, percent, active lens, day move, ETF/tax status). Transaction descriptions also include purchase date, quantity, average buy, invested value, and current value.
 - Cat accessible names include the derived expression; the legend provides text equivalents for all three faces.
 - The shared scroll region is focusable, named, and padded so focused cats clear the fixed header and control bar. Search exposes one debounced polite status and Enter cycles matches without moving focus.
-- Controls meet 48px minimum touch targets; hover affordances have focus equivalents.
+- Controls meet a 44px minimum hit area; primary field controls are 56px high. Hover affordances have focus equivalents.
+- A skip link bypasses the cat list. Phone headers disclose secondary review content, Help uses a bottom sheet, and view changes announce the resulting headline.
 - Mr. Bungles reveals a privacy notice on first mouse hover, keyboard focus, or tap. The first activation only confirms the notice; a later activation sends the digest. The notice auto-dismisses and never remains over the field after sending.
 - Persistent field, drawer, legend, and detail text is at least 12px. Privacy and credit links live in Help and Settings rather than a low-contrast fixed footer.
 
