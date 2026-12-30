@@ -5,10 +5,10 @@ import { parsePortfolioCsv } from "./portfolio";
 import { derivePortfolioModel } from "./portfolioVisuals";
 
 const expected = {
-  "OLA Electric Mobility": { pnl: -10_903.15, pct: -25.7 },
-  IRFC: { pnl: -9_122.79, pct: -44.4 },
-  Infosys: { pnl: -5_585.66, pct: -25.0 },
-  "Jupiter Wagons": { pnl: -3_555.6, pct: -15.2 },
+  "OLA Electric Mobility": { pnl: -19_217.95, pct: -45.3 },
+  IRFC: { pnl: -10_547.21, pct: -51.4 },
+  Infosys: { pnl: -6_089.66, pct: -27.2 },
+  "Jupiter Wagons": { pnl: -8_748.4, pct: -37.3 },
 } as const;
 
 describe("live portfolio visual-lens acceptance data", () => {
@@ -42,5 +42,15 @@ describe("live portfolio visual-lens acceptance data", () => {
     for (const company of ["OLA Electric Mobility", "IRFC", "Infosys", "Jupiter Wagons"]) {
       expect(quality.find((holding) => holding.company === company)?.eligibleForTaxLoss).toBe(true);
     }
+  });
+
+  it("has complete previous-close coverage for every live lot", () => {
+    const csv = readFileSync(resolve(process.cwd(), "client/public/data/portfolio.csv"), "utf8");
+    const parsed = parsePortfolioCsv(csv);
+
+    expect(parsed.error).toBeUndefined();
+    expect(parsed.records).toHaveLength(185);
+    expect(parsed.records.every((record) => Number.isFinite(record.prev_close_price) && record.prev_close_price! > 0)).toBe(true);
+    expect(parsed.records.every((record) => Number.isFinite(record.dayChangePercent))).toBe(true);
   });
 });

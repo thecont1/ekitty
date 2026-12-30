@@ -452,13 +452,14 @@ describe("real portfolio.csv dense clusters (Step 3 acceptance)", () => {
 });
 
 describe("mover ring data reality check", () => {
-  it("the shipped portfolio.csv carries no prev_close_price column, so movers cannot exist", () => {
+  it("the shipped portfolio.csv carries complete previous-close coverage and real mover candidates", () => {
     const csvPath = join(dirname(fileURLToPath(import.meta.url)), "../../public/data/portfolio.csv");
-    const header = readFileSync(csvPath, "utf8").split(/\r?\n/)[0].toLowerCase();
-    expect(header).not.toContain("prev_close");
-    const parsed = parsePortfolioCsv(readFileSync(csvPath, "utf8"));
+    const csv = readFileSync(csvPath, "utf8");
+    expect(csv.split(/\r?\n/)[0].toLowerCase()).toContain("prev_close_price");
+    const parsed = parsePortfolioCsv(csv);
     expect(parsed.records.length).toBeGreaterThan(0);
-    expect(parsed.records.every((record) => record.dayChangePercent === undefined)).toBe(true);
+    expect(parsed.records.every((record) => Number.isFinite(record.prev_close_price) && record.prev_close_price! > 0)).toBe(true);
+    expect(parsed.records.some((record) => Math.abs(record.dayChangePercent!) >= 2)).toBe(true);
   });
 
   it("a CSV with prev_close_price does produce mover candidates (pipeline works)", () => {
