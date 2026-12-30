@@ -1,7 +1,7 @@
 # ekitty improvement plan — status
 
 Source: `ekitty-improvement-plan.md`, version 2, written against `9f36caf` on 2026-12-30.
-Reconciled: 2026-12-30 after Phase 4 and final design polish.
+Reconciled: 2026-12-31 after Phase 4 and final design polish.
 
 ## Phase 1 — Holdings
 
@@ -64,4 +64,5 @@ Evidence: expression unit/component tests, Phase 4 Chromium suite, greyscale cap
 - [x] Fix the P1 narrow/short-viewport focus and detail-sheet issues.
 - [x] Fix mobile transaction navigation inside the modal.
 - [x] Fix label-in-name, skip-link, switch-target, See all target, placeholder contrast, and view-announcement issues.
+- [x] Recheck purchase-target non-overlap, focus collision placement, phone navigation persistence, Help scroll padding, desktop focus restoration, all view-status paths, and the post-list skip target.
 - [x] Record the review and remaining human-only checks in `docs/final-design-review.md`.

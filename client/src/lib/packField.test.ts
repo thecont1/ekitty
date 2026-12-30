@@ -107,7 +107,7 @@ describe("packField Holdings", () => {
       maxSize: 300,
       gap: 14,
       aspect: 1.6,
-      margin: { left: 48, right: 48, top: 168, bottom: 120 },
+      margin: { left: 384, right: 48, top: 168, bottom: 120 },
     });
     expect(getHoldingsFieldOptions(390)).toEqual({
       minSize: 56,
@@ -232,7 +232,7 @@ describe("packTimeline Transactions", () => {
       emptyWidth: 56,
       perColumn: 5,
       lineGap: 26,
-      margin: { left: 48, right: 48, top: 168, bottom: 120 },
+      margin: { left: 384, right: 48, top: 168, bottom: 120 },
     });
     expect(getTimelineFieldOptions(390)).toEqual({
       minSize: 56,

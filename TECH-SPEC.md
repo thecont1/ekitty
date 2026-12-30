@@ -109,6 +109,8 @@ These are enforced in code, not convention:
 
 **Guided questions** — selecting a question saves the current See all state, fits the field, and fades non-matches to 20% without removing or moving them. Selecting the same question again restores the prior See all state and scroll position. Questions with no matches, no verified day-change coverage, or no market tax rule are omitted.
 
+**Readable See all** — the fit scale never drops below the point where the smallest packed target would be under 45px. If that minimum readable scale makes the field larger than the viewport, See all remains scrollable instead of overlapping expanded hit areas.
+
 **Details placement** — desktop placement tests right, left, above, and below candidates against the selected cat and header, then uses the first clear fit. Widths below 768px use a native modal `<dialog>` in the top layer, with focus trapping, inert background, Escape dismissal, and a scrollable body above the persistent controls. The sheet may cover the header and sizes itself from the viewport minus the controls. Same-company purchase navigation renders inside the modal on phones. Metric values stay on one line.
 
 **Expressions and reaction** — `PortfolioKittySvg` changes only the eyes and mouth for content, neutral, and worried states. `CatGlyph` triggers one 220ms blink/paw-dip reaction on hover, focus, or tap, guarded by Freeze and reduced motion. The accessible cat name includes the expression label.

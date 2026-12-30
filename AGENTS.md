@@ -33,7 +33,8 @@ documented in `TECH-SPEC.md` (run them with `pnpm`).
 - The five icon actions use one adaptive labelled bar: top right on desktop,
   full width at the bottom on phones. Start clears search/tax filters and
   returns to the largest holding or latest purchase month; See all fits the
-  field and restores the prior scroll position.
+  field at a readable scale and restores the prior scroll position. It scrolls
+  when 44px targets require more room.
 - The header leads with a data-derived Holdings/Transactions headline, invested
   amount and total unrealized P&L, the view switch, and demo/import provenance.
   Demo freshness comes only from committed `portfolio-meta.json`; imports show

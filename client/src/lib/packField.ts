@@ -278,15 +278,16 @@ export function packTimeline(
 
 export function getHoldingsFieldOptions(viewportWidth: number): FieldOptions {
   const phone = viewportWidth < 640;
+  const compactHeader = viewportWidth < 768;
   return {
     minSize: phone ? 56 : 64,
     maxSize: phone ? 190 : 300,
     gap: phone ? 10 : 14,
     aspect: phone ? 0.75 : 1.6,
     margin: {
-      left: phone ? 24 : 48,
+      left: compactHeader ? 24 : 384,
       right: phone ? 24 : 48,
-      top: phone ? 340 : 168,
+      top: compactHeader ? 340 : 168,
       bottom: phone ? 150 : 120,
     },
   };
@@ -296,6 +297,7 @@ export function getTimelineFieldOptions(
   viewportWidth: number
 ): Omit<TimelineOptions, "firstMonth" | "lastMonth"> {
   const phone = viewportWidth < 640;
+  const compactHeader = viewportWidth < 768;
   return {
     minSize: phone ? 56 : 64,
     maxSize: phone ? 140 : 190,
@@ -304,9 +306,9 @@ export function getTimelineFieldOptions(
     perColumn: phone ? 6 : 5,
     lineGap: phone ? 24 : 26,
     margin: {
-      left: phone ? 24 : 48,
+      left: compactHeader ? 24 : 384,
       right: phone ? 24 : 48,
-      top: phone ? 340 : 168,
+      top: compactHeader ? 340 : 168,
       bottom: phone ? 150 : 120,
     },
   };

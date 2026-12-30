@@ -74,7 +74,6 @@ export type CatGlyphProps = VisiblePoint & {
   stateRingScale?: number;
   focusScrollMarginTop?: number;
   focusScrollMarginBottom?: number;
-  minTargetSize?: number;
   inView?: boolean;
   pageVisible?: boolean;
 };
@@ -124,7 +123,6 @@ export const CatGlyph = memo(function CatGlyph({
   stateRingScale = 1,
   focusScrollMarginTop,
   focusScrollMarginBottom,
-  minTargetSize = 44,
   inView = true,
   pageVisible = true,
 }: CatGlyphProps) {
@@ -226,8 +224,8 @@ export const CatGlyph = memo(function CatGlyph({
       style={
         layout
           ? {
-              width: Math.max(minTargetSize, boxWidth),
-              height: Math.max(minTargetSize, boxHeight),
+              width: boxWidth,
+              height: boxHeight,
               outlineWidth: focusRingWidth,
               outlineOffset: focusRingOffset,
               scrollMarginTop: focusScrollMarginTop,

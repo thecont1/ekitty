@@ -467,6 +467,7 @@ const PortfolioField = forwardRef<PortfolioFieldHandle, PortfolioFieldProps>(
     const [companyPurchaseId, setCompanyPurchaseId] = useState<string | null>(
       null
     );
+    const [keepPhoneDetailsOpen, setKeepPhoneDetailsOpen] = useState(false);
     const scrollerRef = useRef<HTMLElement | null>(null);
     const scrollFrameRef = useRef<number | null>(null);
     const worldRef = useRef<HTMLDivElement | null>(null);
@@ -661,26 +662,33 @@ const PortfolioField = forwardRef<PortfolioFieldHandle, PortfolioFieldProps>(
       elements.forEach(element => observer.observe(element));
       return () => observer.disconnect();
     }, [layout, mode]);
-    const fitScale = useMemo(
-      () =>
-        layout ? fitFieldScale(layout, sceneSize.width, sceneSize.height) : 1,
-      [layout, sceneSize]
-    );
+    const fitScale = useMemo(() => {
+      if (!layout) return 1;
+      const smallestBox = Math.min(
+        ...layout.cats.map(cat =>
+          Math.min(cat.box.right - cat.box.left, cat.box.bottom - cat.box.top)
+        )
+      );
+      return Math.max(
+        fitFieldScale(layout, sceneSize.width, sceneSize.height),
+        45 / Math.max(1, smallestBox)
+      );
+    }, [layout, sceneSize]);
     const scale = isWorldFit ? fitScale : 1;
     const worldWidth = isWorldFit
-      ? sceneSize.width
+      ? (layout?.width ?? sceneSize.width)
       : Math.max(sceneSize.width, layout?.width ?? 0);
     const worldHeight = isWorldFit
-      ? sceneSize.height
+      ? (layout?.height ?? sceneSize.height)
       : Math.max(sceneSize.height, layout?.height ?? 0);
     const offsetX = layout
       ? isWorldFit
-        ? (sceneSize.width - layout.width * scale) / 2
+        ? Math.max(0, (sceneSize.width - layout.width * scale) / 2)
         : Math.max(0, (sceneSize.width - layout.width) / 2)
       : 0;
     const offsetY = layout
       ? isWorldFit
-        ? (sceneSize.height - layout.height * scale) / 2
+        ? Math.max(0, (sceneSize.height - layout.height * scale) / 2)
         : Math.max(0, (sceneSize.height - layout.height) / 2)
       : 0;
     const pointsById = useMemo(
@@ -776,10 +784,26 @@ const PortfolioField = forwardRef<PortfolioFieldHandle, PortfolioFieldProps>(
         if (!button || !scroller) return;
         const adjust = () => {
           if (document.activeElement !== button) return;
-          const rect =
-            button
-              .querySelector<HTMLElement>("[data-kitty-art]")
-              ?.getBoundingClientRect() ?? button.getBoundingClientRect();
+          const buttonRect = button.getBoundingClientRect();
+          const artRect = button
+            .querySelector<HTMLElement>("[data-kitty-art]")
+            ?.getBoundingClientRect();
+          const rect = {
+            left: Math.min(buttonRect.left, artRect?.left ?? buttonRect.left),
+            top: Math.min(buttonRect.top, artRect?.top ?? buttonRect.top),
+            right: Math.max(
+              buttonRect.right,
+              artRect?.right ?? buttonRect.right
+            ),
+            bottom: Math.max(
+              buttonRect.bottom,
+              artRect?.bottom ?? buttonRect.bottom
+            ),
+            width: 0,
+            height: 0,
+          };
+          rect.width = rect.right - rect.left;
+          rect.height = rect.bottom - rect.top;
           const bottomControls = window.innerWidth <= 661;
           const topBoundary = bottomControls
             ? headerBottom +
@@ -787,69 +811,99 @@ const PortfolioField = forwardRef<PortfolioFieldHandle, PortfolioFieldProps>(
             : 12;
           const bottomBoundary =
             window.innerHeight - (bottomControls ? 92 : 12);
-          let deltaY = 0;
-          if (rect.height > bottomBoundary - topBoundary) {
-            deltaY = rect.top - topBoundary;
-          } else if (rect.top < topBoundary) {
-            deltaY = rect.top - topBoundary;
-          } else if (rect.bottom > bottomBoundary)
-            deltaY = rect.bottom - bottomBoundary;
-          let deltaX = 0;
           const header = document.getElementById("ekitty-header");
           const headerRect = header?.getBoundingClientRect();
-          if (
-            headerRect &&
-            rect.left < headerRect.right + 12 &&
-            rect.right > headerRect.left &&
-            rect.top < headerRect.bottom + 12 &&
-            rect.bottom > headerRect.top
-          ) {
-            deltaX = rect.left - (headerRect.right + 12);
-          }
           const search = document.querySelector<HTMLElement>("search");
           const searchRect =
             search && search.getClientRects().length > 0
               ? search.getBoundingClientRect()
               : null;
-          if (
-            searchRect &&
-            rect.left < searchRect.right &&
-            rect.right > searchRect.left &&
-            rect.top < searchRect.bottom &&
-            rect.bottom > searchRect.top
-          ) {
-            deltaY = rect.bottom - (searchRect.top - 12);
-          }
           const bungles = document.querySelector<HTMLElement>(".mr-bungles");
           const bunglesRect = bungles?.getBoundingClientRect();
-          if (
-            bunglesRect &&
-            rect.left < bunglesRect.right &&
-            rect.right > bunglesRect.left &&
-            rect.top < bunglesRect.bottom &&
-            rect.bottom > bunglesRect.top
-          ) {
-            const candidateX = rect.right - (bunglesRect.left - 12);
-            const maxLeft = Math.max(
-              0,
-              scroller.scrollWidth - scroller.clientWidth
+          const obstacles = [headerRect, searchRect, bunglesRect].filter(
+            (candidate): candidate is DOMRect => Boolean(candidate)
+          );
+          const maxLeft = Math.max(
+            0,
+            scroller.scrollWidth - scroller.clientWidth
+          );
+          const maxTop = Math.max(
+            0,
+            scroller.scrollHeight - scroller.clientHeight
+          );
+          const xCandidates = [
+            0,
+            12 - rect.left,
+            window.innerWidth - 12 - rect.right,
+          ];
+          const yCandidates = [
+            0,
+            topBoundary - rect.top,
+            bottomBoundary - rect.bottom,
+          ];
+          if (headerRect) {
+            xCandidates.push(headerRect.left - 12 - rect.right);
+            xCandidates.push(headerRect.right + 12 - rect.left);
+            yCandidates.push(
+              headerRect.top - 12 - rect.bottom,
+              headerRect.bottom + 12 - rect.top
             );
-            if (
-              scroller.scrollLeft + candidateX >= 0 &&
-              scroller.scrollLeft + candidateX <= maxLeft
-            ) {
-              deltaX = candidateX;
-            } else {
-              deltaY = rect.bottom - (bunglesRect.top - 12);
-            }
           }
-          if (!deltaX) {
-            if (rect.left < 12) deltaX = rect.left - 12;
-            else if (rect.right > window.innerWidth - 12)
-              deltaX = rect.right - (window.innerWidth - 12);
+          if (bunglesRect) {
+            xCandidates.push(bunglesRect.left - 12 - rect.right);
+            xCandidates.push(bunglesRect.right + 12 - rect.left);
+            yCandidates.push(
+              bunglesRect.top - 12 - rect.bottom,
+              bunglesRect.bottom + 12 - rect.top
+            );
           }
-          if (deltaX || deltaY) {
-            scroller.scrollBy({ left: deltaX, top: deltaY, behavior: "auto" });
+          if (searchRect) {
+            xCandidates.push(searchRect.left - 12 - rect.right);
+            xCandidates.push(searchRect.right + 12 - rect.left);
+            yCandidates.push(
+              searchRect.top - 12 - rect.bottom,
+              searchRect.bottom + 12 - rect.top
+            );
+          }
+          let best = { dx: 0, dy: 0, score: Number.POSITIVE_INFINITY };
+          xCandidates.forEach(candidateX => {
+            yCandidates.forEach(candidateY => {
+              const dx =
+                clamp(scroller.scrollLeft - candidateX, 0, maxLeft) -
+                scroller.scrollLeft;
+              const dy =
+                clamp(scroller.scrollTop - candidateY, 0, maxTop) -
+                scroller.scrollTop;
+              const left = rect.left - dx;
+              const right = rect.right - dx;
+              const top = rect.top - dy;
+              const bottom = rect.bottom - dy;
+              let score = Math.abs(dx) + Math.abs(dy) * 0.01;
+              score +=
+                (Math.max(0, 12 - left) +
+                  Math.max(0, right - (window.innerWidth - 12)) +
+                  Math.max(0, topBoundary - top) +
+                  Math.max(0, bottom - bottomBoundary)) *
+                100;
+              obstacles.forEach(obstacle => {
+                const overlapWidth = Math.max(
+                  0,
+                  Math.min(right, obstacle.right) -
+                    Math.max(left, obstacle.left)
+                );
+                const overlapHeight = Math.max(
+                  0,
+                  Math.min(bottom, obstacle.bottom) -
+                    Math.max(top, obstacle.top)
+                );
+                score += overlapWidth * overlapHeight * 10;
+              });
+              if (score < best.score) best = { dx, dy, score };
+            });
+          });
+          const { dx, dy } = best;
+          if (dx || dy) {
+            scroller.scrollBy({ left: dx, top: dy, behavior: "auto" });
           }
         };
         const repeatedAdjustTimers = [100, 300, 600].map(delay =>
@@ -1102,10 +1156,16 @@ const PortfolioField = forwardRef<PortfolioFieldHandle, PortfolioFieldProps>(
         selectedScreenY + (selectedCat.size * scale) / 2 >= 0 &&
         selectedScreenY - (selectedCat.size * scale) / 2 <= sceneSize.height
     );
-    const detailsOpen = Boolean(
-      selectedPoint && selectedCat && selectedVisible && !isWorldFit
-    );
     const phone = sceneSize.width < 768;
+    const detailsOpen = Boolean(
+      selectedPoint &&
+        selectedCat &&
+        !isWorldFit &&
+        (selectedVisible || (phone && keepPhoneDetailsOpen))
+    );
+    useEffect(() => {
+      if (!selectedId) setKeepPhoneDetailsOpen(false);
+    }, [selectedId]);
     const detailsWidth = Math.min(336, sceneSize.width - 28);
     const catHalf = ((selectedCat?.size ?? 0) / 2) * scale;
     const catRect = {
@@ -1457,6 +1517,7 @@ const PortfolioField = forwardRef<PortfolioFieldHandle, PortfolioFieldProps>(
         companyMatches.length;
       const next = companyMatches[nextIndex];
       setCompanyPurchaseId(next.id);
+      if (phone) setKeepPhoneDetailsOpen(true);
       onSelect(next.id);
       scrollToCat(next.id);
       if (companyFocusTimerRef.current !== null)
@@ -1483,6 +1544,11 @@ const PortfolioField = forwardRef<PortfolioFieldHandle, PortfolioFieldProps>(
         reducedMotion || isWorldFit ? 0 : 500
       );
     };
+
+    const closeDetails = useCallback(() => {
+      setKeepPhoneDetailsOpen(false);
+      onCloseDetails();
+    }, [onCloseDetails]);
 
     const renderCompanyNavigation = (embedded: boolean) => {
       if (
@@ -1754,7 +1820,6 @@ const PortfolioField = forwardRef<PortfolioFieldHandle, PortfolioFieldProps>(
                       focusScrollMarginBottom={
                         window.innerWidth <= 661 ? 92 : 96
                       }
-                      minTargetSize={45 / scale}
                       inView={visibleCatIds.has(cat.id)}
                       pageVisible={pageVisible}
                       transaction={mode === "transactions"}
@@ -1782,6 +1847,9 @@ const PortfolioField = forwardRef<PortfolioFieldHandle, PortfolioFieldProps>(
                   </div>
                 )
               )}
+              <div id="after-kitty-field" tabIndex={-1} className="sr-only">
+                End of kitty field
+              </div>
             </div>
           )}
           {mode === "transactions" && timelineLayout && (
@@ -1876,7 +1944,7 @@ const PortfolioField = forwardRef<PortfolioFieldHandle, PortfolioFieldProps>(
             <PhoneDetailsDialog
               id={detailsId}
               open={detailsOpen}
-              onClose={onCloseDetails}
+              onClose={closeDetails}
               labelledBy={`${detailsId}-title`}
               headingRef={detailsHeadingRef}
               bottomOffset={76}
@@ -1900,7 +1968,7 @@ const PortfolioField = forwardRef<PortfolioFieldHandle, PortfolioFieldProps>(
                 darkMode={darkMode}
                 detailsId={detailsId}
                 headingRef={detailsHeadingRef}
-                onClose={onCloseDetails}
+                onClose={closeDetails}
                 stickyHeader
               />
               {renderCompanyNavigation(true)}

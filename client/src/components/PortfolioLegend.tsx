@@ -1,4 +1,4 @@
-import { useEffect, useState, type RefObject } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 import { ChevronDown, X } from "lucide-react";
 import { VISUAL_LENS_COPY, type VisualLens } from "@/lib/portfolioVisuals";
 import {
@@ -49,7 +49,9 @@ export default function PortfolioLegend({
     : "border-stone-300 bg-[#fcfcfb] text-stone-800";
   const muted = darkMode ? "text-stone-300" : "text-stone-700";
   const [panelTop, setPanelTop] = useState(140);
+  const [titleRowHeight, setTitleRowHeight] = useState(64);
   const [costumeLibraryOpen, setCostumeLibraryOpen] = useState(false);
+  const titleRowRef = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
     const header = document.getElementById("ekitty-header");
     if (!header) return;
@@ -65,14 +67,32 @@ export default function PortfolioLegend({
     };
   }, []);
 
+  useEffect(() => {
+    const row = titleRowRef.current;
+    if (!row) return;
+    const measure = () =>
+      setTitleRowHeight(Math.ceil(row.getBoundingClientRect().height) + 8);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(row);
+    return () => observer.disconnect();
+  }, []);
+
   return (
     <aside
       ref={panelRef}
       aria-labelledby="portfolio-legend-title"
       className={`portfolio-overlay-column fixed z-50 overflow-y-auto rounded-xl border p-4 shadow-[0_18px_46px_-28px_rgba(41,37,36,.55)] ${panel}`}
-      style={{ top: panelTop, maxHeight: `calc(100dvh - ${panelTop + 100}px)` }}
+      style={{
+        top: panelTop,
+        maxHeight: `calc(100dvh - ${panelTop + 100}px)`,
+        scrollPaddingTop: titleRowHeight,
+      }}
     >
-      <div className="sticky top-0 z-10 -mx-4 -mt-4 flex items-center justify-between gap-3 bg-inherit px-4 pb-2 pt-4">
+      <div
+        ref={titleRowRef}
+        className="sticky top-0 z-10 -mx-4 -mt-4 flex items-center justify-between gap-3 bg-inherit px-4 pb-2 pt-4"
+      >
         <h2
           id="portfolio-legend-title"
           className="font-serif text-xl leading-tight"

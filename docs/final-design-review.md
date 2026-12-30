@@ -1,6 +1,6 @@
 # Final design review
 
-Date: 2026-12-30
+Date: 2026-12-31
 Scope: `main` at `e3b45a7`, followed by the fixes in `polish/final-design-review`.
 
 ## Reviewers
@@ -30,6 +30,7 @@ The core product passed the anti-AI-slop check: the ink-cat field, editorial typ
 - Hid inline month labels while the pinned month row is visible.
 - Updated theme-color and native `color-scheme` with the active theme.
 - Restyled the 404 route to match Inkfield Menagerie.
+- Follow-up review: clamped See all to a minimum readable scale so purchase targets stay at least 44px without overlapping; made focus placement use the full art/label/target union and deterministic collision scoring; kept the phone sheet open during same-company navigation; measured Help's sticky-row scroll padding; restored focus from inside closing desktop details; routed every view change through a remounting status region; and moved the skip-link target after the cat list.
 
 ## Design health score after polish
 

@@ -155,7 +155,7 @@ export default function Home() {
   const [headerBottom, setHeaderBottom] = useState(104);
   const [activeMatchIndex, setActiveMatchIndex] = useState(0);
   const [searchStatus, setSearchStatus] = useState("");
-  const [viewStatus, setViewStatus] = useState("");
+  const [viewStatus, setViewStatus] = useState({ text: "", sequence: 0 });
   const [uploadNotice, setUploadNotice] = useState<{
     kind: "error" | "success";
     message: string;
@@ -194,6 +194,7 @@ export default function Home() {
   const fieldRef = useRef<PortfolioFieldHandle | null>(null);
   const pictureBusyRef = useRef(false);
   const searchStatusTimer = useRef<number | null>(null);
+  const viewStatusSequence = useRef(0);
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(
     () =>
       typeof window !== "undefined" &&
@@ -234,12 +235,20 @@ export default function Home() {
 
   const closeHoldingDetails = useCallback(() => {
     const id = selectedId;
+    const detailsId =
+      viewMode === "transactions" ? "transaction-details" : "holding-details";
+    const closingPanel = document.getElementById(detailsId);
     setSelectedId(null);
     if (id)
       requestAnimationFrame(() => {
+        const active = document.activeElement;
+        const focusInClosingPanel =
+          active === closingPanel ||
+          (closingPanel instanceof Node && closingPanel.contains(active));
         if (
-          document.activeElement !== document.body &&
-          document.activeElement !== document.documentElement
+          active !== document.body &&
+          active !== document.documentElement &&
+          !focusInClosingPanel
         )
           return;
         const button = document.querySelector<HTMLButtonElement>(
@@ -269,7 +278,7 @@ export default function Home() {
           scroller?.focus({ preventScroll: true });
         }
       });
-  }, [selectedId]);
+  }, [selectedId, viewMode]);
 
   const closeLegend = useCallback(() => {
     setLegendOpen(false);
@@ -380,9 +389,10 @@ export default function Home() {
           : mode === "holdings"
             ? "kitties"
             : "purchases";
-      setViewStatus(
-        `${mode === "holdings" ? "Holdings" : "Transactions"} view. ${nextPoints.length} ${noun}. ${nextOpening.gainCount} in the green.`
-      );
+      setViewStatus({
+        text: `${mode === "holdings" ? "Holdings" : "Transactions"} view. ${nextPoints.length} ${noun}. ${nextOpening.gainCount} in the green.`,
+        sequence: ++viewStatusSequence.current,
+      });
     },
     [eligibleRecords, marketProfile, transactionPoints]
   );
@@ -785,10 +795,10 @@ export default function Home() {
   return (
     <>
       <a
-        href="#kitty-field"
+        href="#after-kitty-field"
         className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[100] focus:rounded-lg focus:bg-stone-900 focus:px-4 focus:py-3 focus:text-sm focus:text-white focus:outline focus:outline-2 focus:outline-offset-2 focus:outline-[var(--focus-ring)] dark:focus:bg-stone-100 dark:focus:text-stone-900"
       >
-        Skip to kitty field
+        Skip past kitty field
       </a>
       <PortfolioHeader
         stats={portfolioStats}
@@ -900,8 +910,13 @@ export default function Home() {
         <div className="sr-only" role="status" aria-atomic="true">
           {searchStatus}
         </div>
-        <div className="sr-only" role="status" aria-atomic="true">
-          {viewStatus}
+        <div
+          key={viewStatus.sequence}
+          className="sr-only"
+          role="status"
+          aria-atomic="true"
+        >
+          {viewStatus.text}
         </div>
         <div className="sr-only" role="status" aria-atomic="true">
           {uploadNotice?.message ?? ""}
@@ -1099,10 +1114,7 @@ export default function Home() {
           open={drawerOpen}
           onOpenChange={closeDrawer}
           viewMode={viewMode}
-          setViewMode={mode => {
-            setViewMode(mode);
-            setSelectedId(null);
-          }}
+          setViewMode={changeViewMode}
           visualLens={visualLens}
           setVisualLens={setVisualLens}
           taxFilter={taxFilter}
