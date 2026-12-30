@@ -48,12 +48,12 @@ const GAIN_GREEN = "#17885b";
 const GAIN_GREEN_DARK = "#4ade80";
 
 /**
- * Mover ring colour — deliberately outside every other palette family
+ * Day-move violet — deliberately outside every other palette family
  * (loss reds, gain greens, tax gold #D8AE37, focus gold, shocking-pink
  * cursor) so an active mover reads as itself without hover or click.
  */
-export const MOVER_RING_COLOR_LIGHT = "#7c3aed";
-export const MOVER_RING_COLOR_DARK = "#a78bfa";
+export const DAY_MOVE_COLOR_LIGHT = "#7c3aed";
+export const DAY_MOVE_COLOR_DARK = "#a78bfa";
 
 export function clamp(value: number, min: number, max: number) {
   return Math.max(min, Math.min(max, value));
@@ -149,7 +149,7 @@ export function getKittyRadius(sizeNorm: number, minSize: number, maxSize: numbe
 
 export function getKittyPigment(colorNorm: number, darkMode: boolean): PigmentStyle {
   const magnitude = Math.abs(clamp(colorNorm, -1, 1));
-  if (magnitude < 0.02) return { fill: "transparent", ink: darkMode ? "#a6b5ba" : "#8da0a9", fillOpacity: 0, direction: "neutral" };
+  if (magnitude < 0.02) return { fill: "transparent", ink: darkMode ? "#a6b5ba" : "#6f7d85", fillOpacity: 0, direction: "neutral" };
   const direction = colorNorm < 0 ? "loss" : "profit";
   const target = direction === "loss" ? (darkMode ? LOSS_RED_DARK : LOSS_RED) : (darkMode ? GAIN_GREEN_DARK : GAIN_GREEN);
   const pale = direction === "loss" ? (darkMode ? "#381f23" : "#fff1f1") : (darkMode ? "#153329" : "#effaf4");

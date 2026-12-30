@@ -26,7 +26,7 @@ export default function PortfolioKittySvg({ stroke, fill, fillOpacity, strokeWid
   } as CSSProperties;
 
   return (
-    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192" style={variables} className={className} aria-hidden="true">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192" style={variables} className={className} aria-hidden="true" focusable="false">
       <defs><style>{`.cat-path { fill: none; stroke: var(--cat-stroke-color, #000); stroke-width: var(--cat-stroke-width, 1.5); stroke-linecap: round; stroke-linejoin: round; } .cat-fill { fill: var(--cat-fill-color, #000); }`}</style></defs>
       {fillOpacity > 0 && <path d="M64 50 C72 36 92 31 110 39 C126 47 132 64 127 82 C122 98 130 116 133 137 C136 158 120 174 102 169 C94 178 78 176 73 166 C61 165 55 154 58 137 C61 119 55 106 53 89 C49 71 53 58 64 50 Z" fill={fill} opacity={fillOpacity} />}
       <path className="cat-path" d="M121.48,93.28a54.4,54.4,0,0,0,12-33.48A36.64,36.64,0,0,0,120,32.96S118.92,20,114.8,18.24s-16.4,8-16.4,8-20,.84-27.72,5.96c0,0-17.76-4.24-20-1.16s1.04,16.56,1.04,16.56a36.4,36.4,0,0,0-5.8,20.68c0,13,19.64,31.32,19.64,31.32a84.84,84.84,0,0,0-12.48,41.72c0,17.08,8.32,21.2,8.32,21.2" />

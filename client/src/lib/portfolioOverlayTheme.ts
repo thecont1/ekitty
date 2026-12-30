@@ -27,14 +27,14 @@ const DARK_OVERLAY_THEME: PortfolioOverlayTheme = {
 const LIGHT_OVERLAY_THEME: PortfolioOverlayTheme = {
   panel: "border-stone-200 bg-white/98 text-stone-900 shadow-[0_22px_62px_-24px_rgba(41,37,36,.5)]",
   title: "text-stone-900",
-  muted: "text-stone-400",
+  muted: "text-stone-500",
   value: "text-stone-800",
   lotText: "text-stone-700",
   divider: "border-stone-100",
   closeButton: "text-stone-500 hover:bg-stone-100 hover:text-stone-900",
   taxNotice: "border-amber-100 bg-amber-50 text-amber-800",
   profit: "text-emerald-700",
-  loss: "text-[#ff3b3b]",
+  loss: "text-[#c52222]",
 };
 
 export function getPortfolioOverlayTheme(darkMode: boolean): PortfolioOverlayTheme {

@@ -175,13 +175,13 @@ export default function MrBungles({ digest, viewMode, darkMode, frozen, onShowMe
         title="Mr. Bungles, the Glass Kitty — sends a small portfolio digest to the configured AI provider."
         onPointerDown={(event) => event.stopPropagation()}
         onClick={handleClick}
-        className="grid h-32 w-24 place-items-center content-center gap-0.5 rounded-lg outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D8AE37]"
+        className="grid h-20 w-16 place-items-center content-center gap-0.5 rounded-lg outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] md:h-32 md:w-24"
       >
-        <span aria-hidden="true" className="relative block h-[104px] w-[88px]">
+        <span aria-hidden="true" className="relative block h-16 w-14 md:h-[104px] md:w-[88px]">
           <MrBunglesMirror darkMode={darkMode} />
           <span data-art-mirrored="true" className="relative block h-full w-full" style={{ transform: "scaleX(-1)" }}><MrBunglesGlass darkMode={darkMode} /></span>
         </span>
-        <span aria-hidden="true" className={`font-mono text-[10px] leading-tight tracking-[.04em] ${darkMode ? "text-stone-400" : "text-stone-500"}`}>Mr. Bungles</span>
+        <span aria-hidden="true" className={`font-mono text-[12px] leading-tight tracking-[.04em] md:text-[10px] ${darkMode ? "text-stone-400" : "text-stone-500"}`}>Mr. Bungles</span>
       </button>
       {!disclosed && (
         <p className={`absolute bottom-0 right-[calc(100%+12px)] w-[min(176px,calc(100vw-132px))] rounded-md border px-2.5 py-2 font-mono text-[9px] leading-[1.5] backdrop-blur ${theme.panel}`}>
@@ -191,7 +191,7 @@ export default function MrBungles({ digest, viewMode, darkMode, frozen, onShowMe
       <aside id="mr-bungles-utterance" hidden={!displayed} className={`absolute bottom-0 right-[calc(100%+12px)] max-h-[min(60dvh,420px)] w-[min(336px,calc(100vw-132px))] overflow-auto rounded-lg border p-3 backdrop-blur ${theme.panel}`}>
         <div className="flex items-start justify-between gap-2">
           <p className={`min-w-0 break-words font-mono text-[10px] uppercase tracking-[.14em] ${theme.muted}`}>Mr. Bungles · {noun}{target?.purchaseDate ? ` · ${target.purchaseDate}` : ""}</p>
-          <button type="button" aria-label="Dismiss Mr. Bungles" onClick={() => dismiss(true)} className={`grid min-h-11 min-w-11 shrink-0 place-items-center rounded-full transition ${theme.closeButton}`}><X size={14} /></button>
+          <button type="button" aria-label="Dismiss Mr. Bungles" onClick={() => dismiss(true)} className={`grid min-h-11 min-w-11 shrink-0 place-items-center rounded-full transition ${theme.closeButton}`}><X aria-hidden="true" size={14} /></button>
         </div>
         <div>
           {busy && <p className={`font-mono text-[11px] ${theme.muted}`}>Mr. Bungles is looking.</p>}
