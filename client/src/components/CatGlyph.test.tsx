@@ -70,9 +70,15 @@ describe("cat expressions", () => {
     expect(worried).toContain("worried expression");
   });
 
-  it("keeps every face in the existing cat-path line style", () => {
+  it("keeps every face path in the cat-face line style", () => {
     [render(2), render(0), render(-2)].forEach(markup => {
-      expect(markup).toContain('class="cat-path"');
+      const faceGroups = Array.from(
+        markup.matchAll(/<g\b[^>]*\bdata-face="[^"]+"[^>]*>([\s\S]*?)<\/g>/g)
+      );
+      expect(faceGroups).toHaveLength(1);
+      const facePaths = Array.from(faceGroups[0][1].matchAll(/<path\b[^>]*>/g));
+      expect(facePaths).toHaveLength(3);
+      facePaths.forEach(([path]) => expect(path).toContain('class="cat-face"'));
       expect(markup).not.toContain("<image");
       expect(markup).not.toContain("<text");
     });

@@ -27,6 +27,15 @@ export type PortfolioPictureOptions = PortfolioPictureInput & {
   visualsById?: Map<string, DerivedHolding>;
 };
 
+export function formatPortfolioPictureReturn(
+  point: PortfolioPoint,
+  marketProfile: MarketProfile
+) {
+  return point.investedValue === 0
+    ? "—"
+    : formatKittyReturn(point, marketProfile);
+}
+
 type PictureItem = {
   id: string;
   svg: SVGSVGElement;
@@ -341,7 +350,10 @@ export async function renderPortfolioPicture(
     drawItems.forEach(entry => {
       const labelWidth = entry.labelWidth ?? 190;
       const lines = wrapText(context, entry.item.point.company, labelWidth, 2);
-      const returnText = formatKittyReturn(entry.item.point, marketProfile);
+      const returnText = formatPortfolioPictureReturn(
+        entry.item.point,
+        marketProfile
+      );
       const startY = entry.labelY ?? entry.y + entry.size + 8;
       lines.forEach((line, index) => {
         context.fillText(

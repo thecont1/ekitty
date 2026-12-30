@@ -897,7 +897,7 @@ const PortfolioField = forwardRef<PortfolioFieldHandle, PortfolioFieldProps>(
     const exportPicture = useCallback(
       async (options: PortfolioPictureInput) => {
         const root = scrollerRef.current;
-        if (!root || !layout)
+        if (!root || !layout || awaitingLayout)
           throw new Error("The field is not ready to export yet.");
         return renderPortfolioPicture(root, layout, pointsById, {
           ...options,
@@ -907,7 +907,15 @@ const PortfolioField = forwardRef<PortfolioFieldHandle, PortfolioFieldProps>(
           visualsById,
         });
       },
-      [darkMode, layout, marketProfile, pointsById, showHalos, visualsById]
+      [
+        awaitingLayout,
+        darkMode,
+        layout,
+        marketProfile,
+        pointsById,
+        showHalos,
+        visualsById,
+      ]
     );
     useImperativeHandle(
       ref,
