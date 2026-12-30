@@ -54,7 +54,10 @@ export type CatGlyphProps = VisiblePoint & {
   marketProfile?: MarketProfile;
   onHover: () => void;
   onLeave: () => void;
+  onFocused?: () => void;
   onClick: () => void;
+  guidedFilterActive?: boolean;
+  guidedMatch?: boolean;
   layout?: CatGlyphLayout;
   detailsId?: string;
   detailsCapability?: boolean;
@@ -64,6 +67,8 @@ export type CatGlyphProps = VisiblePoint & {
   focusRingWidth?: number;
   focusRingOffset?: number;
   stateRingScale?: number;
+  focusScrollMarginTop?: number;
+  focusScrollMarginBottom?: number;
 };
 
 function variationOf(value: string) {
@@ -96,7 +101,10 @@ export function CatGlyph({
   marketProfile = DEFAULT_MARKET_PROFILE,
   onHover,
   onLeave,
+  onFocused,
   onClick,
+  guidedFilterActive = false,
+  guidedMatch = false,
   layout,
   detailsId,
   detailsCapability,
@@ -106,6 +114,8 @@ export function CatGlyph({
   focusRingWidth = 2,
   focusRingOffset = 2,
   stateRingScale = 1,
+  focusScrollMarginTop,
+  focusScrollMarginBottom,
 }: CatGlyphProps) {
   const variation = variationOf(point.id);
   const lean = (variation % 11) - 5;
@@ -167,7 +177,7 @@ export function CatGlyph({
       type="button"
       tabIndex={tabIndexOverride ?? (searchHidden ? -1 : 0)}
       data-point-id={point.id}
-      aria-label={`${visibleName}; ${pnlDescription}${transactionDescription}; active ${visualLens.replaceAll("-", " ")} lens${dayMoveLabel}${point.isETF ? ", ETF" : ""}${point.taxSensitive ? ", loss-review flag" : ""}${costumes.length ? `; costumes: ${costumes.map(id => COSTUME_LEGEND[id].label).join(", ")}` : ""}`}
+      aria-label={`${visibleName}; ${pnlDescription}${transactionDescription}; active ${visualLens.replaceAll("-", " ")} lens${dayMoveLabel}${point.isETF ? ", ETF" : ""}${point.taxSensitive ? ", loss-review flag" : ""}${guidedFilterActive ? (guidedMatch ? ", matches active question" : ", does not match active question") : ""}${costumes.length ? `; costumes: ${costumes.map(id => COSTUME_LEGEND[id].label).join(", ")}` : ""}`}
       aria-controls={focused ? detailsId : undefined}
       aria-expanded={
         detailsCapability ? focused && Boolean(detailsId) : undefined
@@ -180,6 +190,8 @@ export function CatGlyph({
               height: boxHeight,
               outlineWidth: focusRingWidth,
               outlineOffset: focusRingOffset,
+              scrollMarginTop: focusScrollMarginTop,
+              scrollMarginBottom: focusScrollMarginBottom,
             }
           : {
               width: size,
@@ -191,7 +203,10 @@ export function CatGlyph({
       }
       onMouseEnter={onHover}
       onMouseLeave={onLeave}
-      onFocus={onHover}
+      onFocus={() => {
+        onHover();
+        onFocused?.();
+      }}
       onBlur={onLeave}
       onPointerDown={event => event.stopPropagation()}
       onClick={onClick}
@@ -246,7 +261,7 @@ export function CatGlyph({
           {point.isETF && !costumes.includes("basket") && (
             <span
               aria-hidden="true"
-              className="pointer-events-none absolute left-[60%] top-[76%] rounded-sm border border-[#9AA5AA] bg-white/95 px-[5%] py-[1.5%] font-mono text-[7px] font-semibold tracking-[.08em] text-stone-700 shadow-[0_1px_3px_rgba(41,37,36,.12)]"
+              className="pointer-events-none absolute left-[60%] top-[76%] rounded-sm border border-[#9AA5AA] bg-white/95 px-[5%] py-[1.5%] font-mono text-[12px] font-semibold leading-none tracking-[.08em] text-stone-700 shadow-[0_1px_3px_rgba(41,37,36,.12)]"
             >
               ETF
             </span>
@@ -282,7 +297,7 @@ export function CatGlyph({
           {(showBadges || (layout && !layout.showLabel)) && (
             <span
               aria-hidden="true"
-              className="absolute bottom-[14%] right-[16%] grid h-[12%] min-h-[13px] w-[12%] min-w-[13px] place-items-center rounded-full border border-current bg-white/90 font-mono text-[9px] font-bold leading-none text-stone-800"
+              className="absolute bottom-[14%] right-[16%] grid h-[12%] min-h-[13px] w-[12%] min-w-[13px] place-items-center rounded-full border border-current bg-white/90 font-mono text-[12px] font-bold leading-none text-stone-800"
             >
               {emphasis.symbol}
             </span>

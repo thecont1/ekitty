@@ -1,18 +1,36 @@
 import { clamp } from "@/lib/portfolioVisuals";
 
-export type OverlayState = { drawerOpen: boolean; legendOpen: boolean; selectedId: string | null; focusedCompany?: string | null };
-type OverlayClosers = { closeDrawer: () => void; closeLegend: () => void; closeSelected: () => void; markLegendSeen: () => void; closeCompanyFocus?: () => void };
+export type OverlayState = {
+  drawerOpen: boolean;
+  legendOpen: boolean;
+  selectedId: string | null;
+  focusedCompany?: string | null;
+};
+type OverlayClosers = {
+  closeDrawer: () => void;
+  closeLegend: () => void;
+  closeSelected: () => void;
+  closeCompanyFocus?: () => void;
+};
 type PreventableEvent = { preventDefault: () => void };
 type ReadonlyStorage = { getItem: (key: string) => string | null };
 type WritableStorage = { setItem: (key: string, value: string) => void };
 
 const HALOS_STORAGE_KEY = "ekitty-show-halos-v1";
 
-export function clampCardLeft(focusX: number, sceneWidth: number, onRight: boolean) {
+export function clampCardLeft(
+  focusX: number,
+  sceneWidth: number,
+  onRight: boolean
+) {
   return clamp(onRight ? focusX + 76 : focusX - 412, 14, sceneWidth - 350 - 72);
 }
 
-export function closeTopOverlay(state: OverlayState, closers: OverlayClosers, event: PreventableEvent) {
+export function closeTopOverlay(
+  state: OverlayState,
+  closers: OverlayClosers,
+  event: PreventableEvent
+) {
   if (state.drawerOpen) {
     closers.closeDrawer();
     event.preventDefault();
@@ -20,7 +38,6 @@ export function closeTopOverlay(state: OverlayState, closers: OverlayClosers, ev
   }
   if (state.legendOpen) {
     closers.closeLegend();
-    closers.markLegendSeen();
     event.preventDefault();
     return;
   }

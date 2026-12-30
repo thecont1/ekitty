@@ -1,23 +1,19 @@
-export const LEGEND_SEEN_KEY = "ekitty-legend-seen-v1";
+export const OPENING_GUIDE_SEEN_KEY = "ekitty-opening-guide-seen-v1";
 
 type StorageLike = Pick<Storage, "getItem" | "setItem">;
 
-export function readLegendSeen(storage: StorageLike) {
+export function shouldShowOpeningGuide(storage: StorageLike) {
   try {
-    return storage.getItem(LEGEND_SEEN_KEY) === "true";
+    return storage.getItem(OPENING_GUIDE_SEEN_KEY) !== "true";
   } catch {
-    return false;
+    return true;
   }
 }
 
-export function legendShouldAutoOpen(storage: StorageLike) {
-  return !readLegendSeen(storage);
-}
-
-export function writeLegendSeen(storage: StorageLike) {
+export function writeOpeningGuideSeen(storage: StorageLike) {
   try {
-    storage.setItem(LEGEND_SEEN_KEY, "true");
+    storage.setItem(OPENING_GUIDE_SEEN_KEY, "true");
   } catch {
-    // The legend remains available when storage is blocked.
+    // The guidance remains dismissible when storage is blocked.
   }
 }
