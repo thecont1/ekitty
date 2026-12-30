@@ -155,6 +155,7 @@ export default function Home() {
   const [headerBottom, setHeaderBottom] = useState(104);
   const [activeMatchIndex, setActiveMatchIndex] = useState(0);
   const [searchStatus, setSearchStatus] = useState("");
+  const [viewStatus, setViewStatus] = useState("");
   const [uploadNotice, setUploadNotice] = useState<{
     kind: "error" | "success";
     message: string;
@@ -225,11 +226,22 @@ export default function Home() {
     };
   }, []);
 
+  useEffect(() => {
+    document
+      .querySelector('meta[name="theme-color"]')
+      ?.setAttribute("content", darkMode ? "#101617" : "#ffffff");
+  }, [darkMode]);
+
   const closeHoldingDetails = useCallback(() => {
     const id = selectedId;
     setSelectedId(null);
     if (id)
       requestAnimationFrame(() => {
+        if (
+          document.activeElement !== document.body &&
+          document.activeElement !== document.documentElement
+        )
+          return;
         const button = document.querySelector<HTMLButtonElement>(
           `[data-point-id="${CSS.escape(id)}"]`
         );
@@ -350,6 +362,29 @@ export default function Home() {
   const opening = useMemo(
     () => getPortfolioOpening(points, viewMode, marketProfile),
     [points, viewMode, marketProfile]
+  );
+  const changeViewMode = useCallback(
+    (mode: ViewMode) => {
+      setViewMode(mode);
+      setSelectedId(null);
+      const nextPoints =
+        mode === "holdings"
+          ? asHoldingPoints(eligibleRecords, marketProfile)
+          : transactionPoints;
+      const nextOpening = getPortfolioOpening(nextPoints, mode, marketProfile);
+      const noun =
+        nextPoints.length === 1
+          ? mode === "holdings"
+            ? "kitty"
+            : "purchase"
+          : mode === "holdings"
+            ? "kitties"
+            : "purchases";
+      setViewStatus(
+        `${mode === "holdings" ? "Holdings" : "Transactions"} view. ${nextPoints.length} ${noun}. ${nextOpening.gainCount} in the green.`
+      );
+    },
+    [eligibleRecords, marketProfile, transactionPoints]
   );
   const costumeLayersById = useMemo(
     () =>
@@ -749,6 +784,12 @@ export default function Home() {
 
   return (
     <>
+      <a
+        href="#kitty-field"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[100] focus:rounded-lg focus:bg-stone-900 focus:px-4 focus:py-3 focus:text-sm focus:text-white focus:outline focus:outline-2 focus:outline-offset-2 focus:outline-[var(--focus-ring)] dark:focus:bg-stone-100 dark:focus:text-stone-900"
+      >
+        Skip to kitty field
+      </a>
       <PortfolioHeader
         stats={portfolioStats}
         headline={opening.headline}
@@ -756,7 +797,7 @@ export default function Home() {
         darkMode={darkMode}
         marketProfile={marketProfile}
         viewMode={viewMode}
-        onViewModeChange={setViewMode}
+        onViewModeChange={changeViewMode}
         dataSource={dataSource}
         pricesAsOf={pricesAsOf}
         importedAt={importedAt}
@@ -858,6 +899,9 @@ export default function Home() {
         )}
         <div className="sr-only" role="status" aria-atomic="true">
           {searchStatus}
+        </div>
+        <div className="sr-only" role="status" aria-atomic="true">
+          {viewStatus}
         </div>
         <div className="sr-only" role="status" aria-atomic="true">
           {uploadNotice?.message ?? ""}
@@ -973,11 +1017,12 @@ export default function Home() {
               ref={findInputRef}
               id="holding-search"
               type="search"
+              name="company"
               autoComplete="off"
               value={companyQuery}
               onChange={event => setCompanyQuery(event.target.value)}
               onKeyDown={handleSearchKeyDown}
-              className="h-11 min-w-0 flex-1 bg-transparent font-mono text-[12px] outline-none placeholder:text-stone-600"
+              className="h-11 min-w-0 flex-1 bg-transparent font-mono text-[12px] outline-none placeholder:text-stone-600 dark:placeholder:text-stone-400"
               placeholder="Find a company"
             />
             {searchTerm && (

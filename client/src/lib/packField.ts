@@ -286,7 +286,7 @@ export function getHoldingsFieldOptions(viewportWidth: number): FieldOptions {
     margin: {
       left: phone ? 24 : 48,
       right: phone ? 24 : 48,
-      top: phone ? 150 : 168,
+      top: phone ? 340 : 168,
       bottom: phone ? 150 : 120,
     },
   };
@@ -306,7 +306,7 @@ export function getTimelineFieldOptions(
     margin: {
       left: phone ? 24 : 48,
       right: phone ? 24 : 48,
-      top: phone ? 170 : 168,
+      top: phone ? 340 : 168,
       bottom: phone ? 150 : 120,
     },
   };

@@ -114,7 +114,7 @@ describe("packField Holdings", () => {
       maxSize: 190,
       gap: 10,
       aspect: 0.75,
-      margin: { left: 24, right: 24, top: 150, bottom: 150 },
+      margin: { left: 24, right: 24, top: 340, bottom: 150 },
     });
   });
 
@@ -241,7 +241,7 @@ describe("packTimeline Transactions", () => {
       emptyWidth: 44,
       perColumn: 6,
       lineGap: 24,
-      margin: { left: 24, right: 24, top: 170, bottom: 150 },
+      margin: { left: 24, right: 24, top: 340, bottom: 150 },
     });
   });
 
