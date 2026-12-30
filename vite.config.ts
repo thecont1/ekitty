@@ -101,7 +101,6 @@ export default defineConfig({
         manualChunks: {
           "react-vendor": ["react", "react-dom"],
           motion: ["framer-motion"],
-          camera: ["gsap"],
           validation: ["zod"],
         },
       },
