@@ -1,7 +1,10 @@
+import { EventEmitter } from "node:events";
+import { request as httpsRequest } from "node:https";
 import { describe, expect, it, vi } from "vitest";
 import {
   isSafeTrustedMrBunglesBaseUrl,
   mrBunglesRequestOptions,
+  requestMrBunglesEndpoint,
   resolvePublicMrBunglesEndpoint,
 } from "../../../server/mrBunglesTransport";
 import {
@@ -10,6 +13,36 @@ import {
 } from "../../../shared/mrBungles";
 
 const signal = new AbortController().signal;
+
+vi.mock("node:https", () => ({ request: vi.fn() }));
+
+const httpsRequestMock = vi.mocked(httpsRequest);
+
+function mockHttpsResponse(
+  statusCode: number,
+  headers: Record<string, string | string[] | undefined> = {},
+  chunks: Buffer[] = []
+) {
+  const req = new EventEmitter() as EventEmitter & { end: ReturnType<typeof vi.fn> };
+  req.end = vi.fn();
+  const res = new EventEmitter() as EventEmitter & {
+    statusCode?: number;
+    headers: typeof headers;
+    destroy: ReturnType<typeof vi.fn>;
+  };
+  res.statusCode = statusCode;
+  res.headers = headers;
+  res.destroy = vi.fn();
+  httpsRequestMock.mockImplementation(((_options: unknown, callback: (response: typeof res) => void) => {
+    queueMicrotask(() => {
+      callback(res);
+      chunks.forEach(chunk => res.emit("data", chunk));
+      res.emit("end");
+    });
+    return req;
+  }) as unknown as typeof httpsRequest);
+  return { req, res };
+}
 
 describe("Mr. Bungles public provider transport", () => {
   it("classifies public, private, loopback, link-local, and mapped addresses", () => {
@@ -112,5 +145,44 @@ describe("Mr. Bungles public provider transport", () => {
       servername: "api.example.com",
       headers: { Host: "api.example.com:8443", Authorization: "Bearer test" },
     });
+  });
+
+  it("treats 205 responses as bodyless", async () => {
+    mockHttpsResponse(205, {}, [Buffer.from("ignored")]);
+    const response = await requestMrBunglesEndpoint(
+      {
+        url: new URL("https://api.example.com/v1"),
+        address: "93.184.216.34",
+        family: 4,
+      },
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: "{}",
+        signal,
+      }
+    );
+    expect(response.status).toBe(205);
+    expect(response.body).toBeNull();
+    await expect(response.text()).resolves.toBe("");
+  });
+
+  it("rejects response construction failures", async () => {
+    mockHttpsResponse(200, { "bad\nname": "value" });
+    await expect(
+      requestMrBunglesEndpoint(
+        {
+          url: new URL("https://api.example.com/v1"),
+          address: "93.184.216.34",
+          family: 4,
+        },
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: "{}",
+          signal,
+        }
+      )
+    ).rejects.toThrow();
   });
 });

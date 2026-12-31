@@ -56,10 +56,20 @@ export function createMrBunglesProvider(env: NodeJS.ProcessEnv = process.env, fe
     let send: () => Promise<Response>;
     if (config) {
       let endpoint;
+      const endpointResolution = (transport.resolve ?? resolvePublicMrBunglesEndpoint)(baseUrl);
+      let abortListener: (() => void) | undefined;
+      const deadline = new Promise<never>((_, reject) => {
+        abortListener = () => reject(new MrBunglesProviderError("provider_timeout"));
+        if (signal.aborted) abortListener();
+        else signal.addEventListener("abort", abortListener, { once: true });
+      });
       try {
-        endpoint = await (transport.resolve ?? resolvePublicMrBunglesEndpoint)(baseUrl);
-      } catch {
+        endpoint = await Promise.race([endpointResolution, deadline]);
+      } catch (error) {
+        if (error instanceof MrBunglesProviderError) throw error;
         throw new MrBunglesUnavailableError("Mr. Bungles provider URL is invalid.");
+      } finally {
+        if (abortListener) signal.removeEventListener("abort", abortListener);
       }
       send = () => (transport.request ?? requestMrBunglesEndpoint)(endpoint, requestOptions);
     } else {

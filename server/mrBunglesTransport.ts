@@ -104,16 +104,22 @@ export function requestMrBunglesEndpoint(
           chunks.push(chunk);
         });
         res.on("end", () => {
-          const headers = new Headers();
-          for (const [name, value] of Object.entries(res.headers)) {
-            if (Array.isArray(value))
-              value.forEach(item => headers.append(name, item));
-            else if (value !== undefined) headers.set(name, value);
+          try {
+            const headers = new Headers();
+            for (const [name, value] of Object.entries(res.headers)) {
+              if (Array.isArray(value))
+                value.forEach(item => headers.append(name, item));
+              else if (value !== undefined) headers.set(name, value);
+            }
+            const status = res.statusCode ?? 502;
+            const body =
+              status === 204 || status === 205 || status === 304
+                ? null
+                : Buffer.concat(chunks);
+            resolve(new Response(body, { status, headers }));
+          } catch (error) {
+            reject(error);
           }
-          const status = res.statusCode ?? 502;
-          const body =
-            status === 204 || status === 304 ? null : Buffer.concat(chunks);
-          resolve(new Response(body, { status, headers }));
         });
         res.on("error", reject);
       }
