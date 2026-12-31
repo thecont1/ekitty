@@ -1,4 +1,4 @@
-import { useRef, type RefObject } from "react";
+import { useRef, useState, type RefObject } from "react";
 import { X } from "lucide-react";
 import { formatCurrency, type PortfolioStats } from "@/lib/portfolio";
 import type {
@@ -58,6 +58,7 @@ export default function PortfolioHeader({
   inert = false,
 }: PortfolioHeaderProps) {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const [reviewOpen, setReviewOpen] = useState(false);
   const positive = stats.totalUnrealizedPnl >= 0;
   const sign = positive ? "+" : "−";
   const pnlClass = positive
@@ -128,7 +129,7 @@ export default function PortfolioHeader({
       <h1
         id="portfolio-headline"
         tabIndex={-1}
-        className="mt-3 font-serif text-[clamp(28px,3vw,36px)] font-medium leading-[1.05] tracking-[-0.03em]"
+        className="mt-2 font-serif text-[clamp(28px,3vw,36px)] font-medium leading-[1.05] tracking-[-0.03em] md:mt-3"
       >
         {hasPortfolio ? headline : "Portfolio field"}
       </h1>
@@ -140,7 +141,7 @@ export default function PortfolioHeader({
 
       {hasPortfolio && (
         <>
-          <dl className="mt-2 flex flex-col gap-1 font-mono text-[13px] leading-5 tabular-nums">
+          <dl className="mt-1 flex flex-col gap-1 font-mono text-[13px] leading-5 tabular-nums md:mt-2">
             <div>
               <dt className="sr-only">Invested</dt>
               <dd>
@@ -164,7 +165,7 @@ export default function PortfolioHeader({
           <div
             role="group"
             aria-label="Portfolio view"
-            className="mt-3 grid grid-cols-2 rounded-xl border border-stone-300 bg-white p-1 dark:border-[#49636a] dark:bg-[#142022]"
+            className="mt-2 grid grid-cols-2 rounded-xl border border-stone-300 bg-white p-1 dark:border-[#49636a] dark:bg-[#142022] md:mt-3"
           >
             {(
               [
@@ -188,69 +189,87 @@ export default function PortfolioHeader({
             ))}
           </div>
 
-          <p className={`mt-2 font-mono text-[12px] leading-4 ${mutedClass}`}>
+          <p
+            className={`mt-1 font-mono text-[12px] leading-4 ${mutedClass} md:mt-2`}
+          >
             {freshness}
           </p>
 
-          {questions.length > 0 && (
-            <div
-              role="group"
-              aria-label="Portfolio questions"
-              className="mt-3 flex flex-wrap gap-2"
-            >
-              {questions.map(question => (
-                <button
-                  key={question.id}
-                  type="button"
-                  aria-pressed={activeQuestion === question.id}
-                  onClick={() => onQuestionToggle(question.id)}
-                  className={`min-h-11 rounded-full border px-3 py-2 font-mono text-[12px] leading-4 transition active:scale-[.98] ${
-                    activeQuestion === question.id
-                      ? "border-stone-900 bg-stone-900 text-white dark:border-stone-100 dark:bg-stone-100 dark:text-stone-900"
-                      : darkMode
-                        ? "border-[#607d85] text-stone-100"
-                        : "border-stone-400 text-stone-800"
-                  }`}
-                >
-                  {question.label}{" "}
-                  <span className="tabular-nums">{question.count}</span>
-                </button>
-              ))}
-            </div>
-          )}
-
-          {guideVisible && (
-            <div
-              role="note"
-              aria-label="How to explore the field"
-              className={`mt-3 flex items-start gap-2 border-t pt-3 font-mono text-[12px] leading-5 ${mutedClass} ${darkMode ? "border-[#49636a]" : "border-stone-300"}`}
-            >
-              <p className="min-w-0 flex-1">
-                Bigger means more money. Green is up, red is down. Scroll any
-                way to meet the rest.
-              </p>
-              <button
-                type="button"
-                onClick={onDismissGuide}
-                aria-label="Dismiss opening guidance"
-                className="grid min-h-11 min-w-11 shrink-0 place-items-center rounded-full transition active:scale-95"
-              >
-                <X aria-hidden="true" size={16} />
-              </button>
-            </div>
-          )}
-
-          <button
-            ref={findButtonRef}
-            type="button"
-            onClick={onFind}
-            aria-label="Find"
-            aria-expanded={findOpen}
-            aria-controls="holding-search"
-            className="mt-3 min-h-11 w-full rounded-lg border border-current px-3 font-mono text-[12px] font-semibold transition active:scale-[.98] md:hidden"
+          <div
+            id="portfolio-review"
+            className={`${reviewOpen ? "block" : "hidden"} md:block`}
           >
-            Find
-          </button>
+            {questions.length > 0 && (
+              <div
+                role="group"
+                aria-label="Portfolio questions"
+                className="mt-3 flex flex-wrap gap-2"
+              >
+                {questions.map(question => (
+                  <button
+                    key={question.id}
+                    type="button"
+                    aria-pressed={activeQuestion === question.id}
+                    onClick={() => onQuestionToggle(question.id)}
+                    className={`min-h-11 rounded-full border px-3 py-2 font-mono text-[12px] leading-4 transition active:scale-[.98] ${
+                      activeQuestion === question.id
+                        ? "border-stone-900 bg-stone-900 text-white dark:border-stone-100 dark:bg-stone-100 dark:text-stone-900"
+                        : darkMode
+                          ? "border-[#607d85] text-stone-100"
+                          : "border-stone-400 text-stone-800"
+                    }`}
+                  >
+                    {question.label}{" "}
+                    <span className="tabular-nums">{question.count}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+
+            {guideVisible && (
+              <div
+                role="note"
+                aria-label="How to explore the field"
+                className={`mt-3 flex items-start gap-2 border-t pt-3 font-mono text-[12px] leading-5 ${mutedClass} ${darkMode ? "border-[#49636a]" : "border-stone-300"}`}
+              >
+                <p className="min-w-0 flex-1">
+                  Bigger means more money. Green is up, red is down. Scroll any
+                  way to meet the rest.
+                </p>
+                <button
+                  type="button"
+                  onClick={onDismissGuide}
+                  aria-label="Dismiss opening guidance"
+                  className="grid min-h-11 min-w-11 shrink-0 place-items-center rounded-full transition active:scale-95"
+                >
+                  <X aria-hidden="true" size={16} />
+                </button>
+              </div>
+            )}
+          </div>
+
+          <div className="mt-2 grid grid-cols-2 gap-2 md:hidden">
+            <button
+              type="button"
+              onClick={() => setReviewOpen(current => !current)}
+              aria-expanded={reviewOpen}
+              aria-controls="portfolio-review"
+              className="min-h-11 rounded-lg border border-current px-3 font-mono text-[12px] font-semibold transition active:scale-[.98]"
+            >
+              {reviewOpen ? "Hide review" : "Review"}
+            </button>
+            <button
+              ref={findButtonRef}
+              type="button"
+              onClick={onFind}
+              aria-label="Find"
+              aria-expanded={findOpen}
+              aria-controls="holding-search"
+              className="min-h-11 rounded-lg border border-current px-3 font-mono text-[12px] font-semibold transition active:scale-[.98]"
+            >
+              Find
+            </button>
+          </div>
         </>
       )}
     </header>

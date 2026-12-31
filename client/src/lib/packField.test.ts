@@ -107,14 +107,35 @@ describe("packField Holdings", () => {
       maxSize: 300,
       gap: 14,
       aspect: 1.6,
-      margin: { left: 48, right: 48, top: 168, bottom: 120 },
+      margin: { left: 384, right: 48, top: 168, bottom: 120 },
     });
     expect(getHoldingsFieldOptions(390)).toEqual({
       minSize: 56,
       maxSize: 190,
       gap: 10,
       aspect: 0.75,
-      margin: { left: 24, right: 24, top: 150, bottom: 150 },
+      margin: { left: 24, right: 24, top: 340, bottom: 150 },
+    });
+    expect(getHoldingsFieldOptions(700)).toEqual({
+      minSize: 64,
+      maxSize: 300,
+      gap: 14,
+      aspect: 1.6,
+      margin: { left: 24, right: 48, top: 340, bottom: 120 },
+    });
+    expect(getHoldingsFieldOptions(767)).toEqual({
+      minSize: 64,
+      maxSize: 300,
+      gap: 14,
+      aspect: 1.6,
+      margin: { left: 24, right: 48, top: 340, bottom: 120 },
+    });
+    expect(getHoldingsFieldOptions(768)).toEqual({
+      minSize: 64,
+      maxSize: 300,
+      gap: 14,
+      aspect: 1.6,
+      margin: { left: 384, right: 48, top: 168, bottom: 120 },
     });
   });
 
@@ -232,7 +253,7 @@ describe("packTimeline Transactions", () => {
       emptyWidth: 56,
       perColumn: 5,
       lineGap: 26,
-      margin: { left: 48, right: 48, top: 168, bottom: 120 },
+      margin: { left: 384, right: 48, top: 168, bottom: 120 },
     });
     expect(getTimelineFieldOptions(390)).toEqual({
       minSize: 56,
@@ -241,7 +262,34 @@ describe("packTimeline Transactions", () => {
       emptyWidth: 44,
       perColumn: 6,
       lineGap: 24,
-      margin: { left: 24, right: 24, top: 170, bottom: 150 },
+      margin: { left: 24, right: 24, top: 340, bottom: 150 },
+    });
+    expect(getTimelineFieldOptions(700)).toEqual({
+      minSize: 64,
+      maxSize: 190,
+      gap: 12,
+      emptyWidth: 56,
+      perColumn: 5,
+      lineGap: 26,
+      margin: { left: 24, right: 48, top: 340, bottom: 120 },
+    });
+    expect(getTimelineFieldOptions(767)).toEqual({
+      minSize: 64,
+      maxSize: 190,
+      gap: 12,
+      emptyWidth: 56,
+      perColumn: 5,
+      lineGap: 26,
+      margin: { left: 24, right: 48, top: 340, bottom: 120 },
+    });
+    expect(getTimelineFieldOptions(768)).toEqual({
+      minSize: 64,
+      maxSize: 190,
+      gap: 12,
+      emptyWidth: 56,
+      perColumn: 5,
+      lineGap: 26,
+      margin: { left: 384, right: 48, top: 168, bottom: 120 },
     });
   });
 

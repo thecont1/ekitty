@@ -518,7 +518,7 @@ export default function MrBungles({
         {!busy && reply && target && (
           <button
             type="button"
-            aria-label={`Show the ${noun} kitty Mr. Bungles named`}
+            aria-label={`Show me — the ${noun} kitty Mr. Bungles named`}
             className={`mt-2 min-h-11 rounded-md px-3 font-mono text-[12px] font-semibold tracking-[.08em] transition ${theme.closeButton}`}
             onClick={() => {
               const targetId = reply.targetId;

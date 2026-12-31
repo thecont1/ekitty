@@ -1,4 +1,4 @@
-import { memo, useCallback, useEffect, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useId, useRef, useState } from "react";
 import PortfolioKittySvg from "@/components/PortfolioKittySvg";
 import { COSTUME_LEGEND, type CostumeId } from "@/lib/portfolioCostumes";
 import {
@@ -146,11 +146,6 @@ export const CatGlyph = memo(function CatGlyph({
   const dayMoveLabel = hasDayMove
     ? `, ${point.dayChangePercent! >= 0 ? "up" : "down"} ${Math.abs(point.dayChangePercent!).toFixed(1)} percent since previous close`
     : "";
-  const visibleName = layout?.showLabel
-    ? [...layout.labelLines, layout.returnText, layout.dayMoveText]
-        .filter(Boolean)
-        .join(" ")
-    : point.company;
   const pnlDescription =
     point.investedValue === 0
       ? "zero cost"
@@ -182,6 +177,9 @@ export const CatGlyph = memo(function CatGlyph({
   const artTop = layout ? layout.catY - layout.box.top - size / 2 : 0;
   const labelTop = artTop + size + (point.isETF ? 8 : 2);
   const expression = deriveKittyExpression(point);
+  const labelId = useId();
+  const descriptionId = useId();
+  const accessibleDescription = `${pnlDescription}${transactionDescription}; active ${visualLens.replaceAll("-", " ")} lens${dayMoveLabel}${point.isETF ? ", ETF" : ""}${point.taxSensitive ? ", loss-review flag" : ""}${guidedFilterActive ? (guidedMatch ? ", matches active question" : ", does not match active question") : ""}${costumes.length ? `; costumes: ${costumes.map(id => COSTUME_LEGEND[id].label).join(", ")}` : ""}; ${KITTY_EXPRESSION_LEGEND[expression].label.toLowerCase()} expression`;
   const [reacting, setReacting] = useState(false);
   const reactionTimerRef = useRef<number | null>(null);
   const triggerReaction = useCallback(() => {
@@ -217,7 +215,7 @@ export const CatGlyph = memo(function CatGlyph({
       data-expression={expression}
       data-in-view={inView ? "true" : undefined}
       data-bob-active={!frozen && inView && pageVisible ? "true" : undefined}
-      aria-label={`${visibleName}; ${pnlDescription}${transactionDescription}; active ${visualLens.replaceAll("-", " ")} lens${dayMoveLabel}${point.isETF ? ", ETF" : ""}${point.taxSensitive ? ", loss-review flag" : ""}${guidedFilterActive ? (guidedMatch ? ", matches active question" : ", does not match active question") : ""}${costumes.length ? `; costumes: ${costumes.map(id => COSTUME_LEGEND[id].label).join(", ")}` : ""}; ${KITTY_EXPRESSION_LEGEND[expression].label.toLowerCase()} expression`}
+      aria-labelledby={`${labelId} ${descriptionId}`}
       aria-controls={focused ? detailsId : undefined}
       aria-expanded={
         detailsCapability ? focused && Boolean(detailsId) : undefined
@@ -258,6 +256,14 @@ export const CatGlyph = memo(function CatGlyph({
         onClick(point.id);
       }}
     >
+      {!layout?.showLabel && (
+        <span id={labelId} className="sr-only">
+          {point.company}
+        </span>
+      )}
+      <span id={descriptionId} className="sr-only">
+        {accessibleDescription}
+      </span>
       <span
         className="relative block h-full w-full"
         style={{ transform: `rotate(${lean}deg) skewX(${skew}deg)` }}
@@ -355,7 +361,7 @@ export const CatGlyph = memo(function CatGlyph({
       </span>
       {layout?.showLabel && (
         <span
-          aria-hidden="true"
+          id={labelId}
           data-kitty-label
           className={`pointer-events-none absolute left-1/2 -translate-x-1/2 px-1 text-center font-mono text-[12px] leading-[14px] ${darkMode ? "bg-[#101617]" : "bg-white"}`}
           style={{ top: labelTop, width: layout.labelWidth + 8 }}
@@ -365,13 +371,13 @@ export const CatGlyph = memo(function CatGlyph({
               key={`${line}-${index}`}
               className={`block min-h-[14px] ${darkMode ? "text-stone-100" : "text-stone-900"}`}
             >
-              {line}
+              {line}{" "}
             </span>
           ))}
           <span
             className={`mt-0.5 block min-h-[14px] font-semibold ${returnClass}`}
           >
-            {layout.returnText}
+            {layout.returnText}{" "}
           </span>
           {layout.dayMoveText && (
             <span

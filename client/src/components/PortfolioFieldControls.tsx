@@ -55,7 +55,13 @@ export default function PortfolioFieldControls({
         onClick={onToggleDrawer}
         className={buttonClass}
       >
-        <img src={litterBoxIcon} alt="" className={iconClass()} />
+        <img
+          src={litterBoxIcon}
+          alt=""
+          width="28"
+          height="28"
+          className={iconClass()}
+        />
         <span>Settings</span>
       </button>
       <button
@@ -64,7 +70,13 @@ export default function PortfolioFieldControls({
         onClick={onStart}
         className={buttonClass}
       >
-        <img src={flagIcon} alt="" className={iconClass()} />
+        <img
+          src={flagIcon}
+          alt=""
+          width="28"
+          height="28"
+          className={iconClass()}
+        />
         <span>Start</span>
       </button>
       <button
@@ -73,7 +85,13 @@ export default function PortfolioFieldControls({
         onClick={onToggleSeeAll}
         className={buttonClass}
       >
-        <img src={broomIcon} alt="" className={iconClass()} />
+        <img
+          src={broomIcon}
+          alt=""
+          width="28"
+          height="28"
+          className={iconClass()}
+        />
         <span>See all</span>
       </button>
       <button
@@ -82,7 +100,13 @@ export default function PortfolioFieldControls({
         onClick={onToggleTheme}
         className={buttonClass}
       >
-        <img src={darkModeIcon} alt="" className={iconClass()} />
+        <img
+          src={darkModeIcon}
+          alt=""
+          width="28"
+          height="28"
+          className={iconClass()}
+        />
         <span>{darkMode ? "Light" : "Dark"}</span>
       </button>
       <button
@@ -92,7 +116,13 @@ export default function PortfolioFieldControls({
         onClick={onToggleHelp}
         className={buttonClass}
       >
-        <img src={portfolioHelpIcon} alt="" className={iconClass()} />
+        <img
+          src={portfolioHelpIcon}
+          alt=""
+          width="28"
+          height="28"
+          className={iconClass()}
+        />
         <span>Help</span>
       </button>
     </div>

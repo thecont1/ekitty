@@ -310,7 +310,6 @@ function PhoneDetailsDialog({
   onClose,
   labelledBy,
   headingRef,
-  headerBottom,
   bottomOffset,
   panelClass,
   handleClass,
@@ -323,7 +322,6 @@ function PhoneDetailsDialog({
   onClose: () => void;
   labelledBy: string;
   headingRef: RefObject<HTMLHeadingElement | null>;
-  headerBottom: number;
   bottomOffset: number;
   panelClass: string;
   handleClass: string;
@@ -355,7 +353,7 @@ function PhoneDetailsDialog({
     };
   }, [open]);
 
-  const maxHeight = `calc(100dvh - ${headerBottom + bottomOffset + 24}px - env(safe-area-inset-bottom))`;
+  const maxHeight = `calc(100dvh - ${bottomOffset + 24}px - env(safe-area-inset-bottom))`;
 
   return (
     <dialog
@@ -469,6 +467,7 @@ const PortfolioField = forwardRef<PortfolioFieldHandle, PortfolioFieldProps>(
     const [companyPurchaseId, setCompanyPurchaseId] = useState<string | null>(
       null
     );
+    const [keepPhoneDetailsOpen, setKeepPhoneDetailsOpen] = useState(false);
     const scrollerRef = useRef<HTMLElement | null>(null);
     const scrollFrameRef = useRef<number | null>(null);
     const worldRef = useRef<HTMLDivElement | null>(null);
@@ -663,26 +662,33 @@ const PortfolioField = forwardRef<PortfolioFieldHandle, PortfolioFieldProps>(
       elements.forEach(element => observer.observe(element));
       return () => observer.disconnect();
     }, [layout, mode]);
-    const fitScale = useMemo(
-      () =>
-        layout ? fitFieldScale(layout, sceneSize.width, sceneSize.height) : 1,
-      [layout, sceneSize]
-    );
+    const fitScale = useMemo(() => {
+      if (!layout) return 1;
+      const smallestBox = Math.min(
+        ...layout.cats.map(cat =>
+          Math.min(cat.box.right - cat.box.left, cat.box.bottom - cat.box.top)
+        )
+      );
+      return Math.max(
+        fitFieldScale(layout, sceneSize.width, sceneSize.height),
+        45 / Math.max(1, smallestBox)
+      );
+    }, [layout, sceneSize]);
     const scale = isWorldFit ? fitScale : 1;
     const worldWidth = isWorldFit
-      ? sceneSize.width
+      ? (layout?.width ?? sceneSize.width)
       : Math.max(sceneSize.width, layout?.width ?? 0);
     const worldHeight = isWorldFit
-      ? sceneSize.height
+      ? (layout?.height ?? sceneSize.height)
       : Math.max(sceneSize.height, layout?.height ?? 0);
     const offsetX = layout
       ? isWorldFit
-        ? (sceneSize.width - layout.width * scale) / 2
+        ? Math.max(0, (sceneSize.width - layout.width * scale) / 2)
         : Math.max(0, (sceneSize.width - layout.width) / 2)
       : 0;
     const offsetY = layout
       ? isWorldFit
-        ? (sceneSize.height - layout.height * scale) / 2
+        ? Math.max(0, (sceneSize.height - layout.height * scale) / 2)
         : Math.max(0, (sceneSize.height - layout.height) / 2)
       : 0;
     const pointsById = useMemo(
@@ -778,30 +784,139 @@ const PortfolioField = forwardRef<PortfolioFieldHandle, PortfolioFieldProps>(
         if (!button || !scroller) return;
         const adjust = () => {
           if (document.activeElement !== button) return;
-          const rect = button.getBoundingClientRect();
-          const topBoundary = headerBottom + 12;
+          const buttonRect = button.getBoundingClientRect();
+          const artRect = button
+            .querySelector<HTMLElement>("[data-kitty-art]")
+            ?.getBoundingClientRect();
+          const rect = {
+            left: Math.min(buttonRect.left, artRect?.left ?? buttonRect.left),
+            top: Math.min(buttonRect.top, artRect?.top ?? buttonRect.top),
+            right: Math.max(
+              buttonRect.right,
+              artRect?.right ?? buttonRect.right
+            ),
+            bottom: Math.max(
+              buttonRect.bottom,
+              artRect?.bottom ?? buttonRect.bottom
+            ),
+            width: 0,
+            height: 0,
+          };
+          rect.width = rect.right - rect.left;
+          rect.height = rect.bottom - rect.top;
+          const bottomControls = window.innerWidth <= 661;
+          const topBoundary = bottomControls
+            ? headerBottom +
+              (scroller.dataset.monthRowPinned === "true" ? 64 : 12)
+            : 12;
           const bottomBoundary =
-            window.innerHeight - (window.innerWidth <= 661 ? 92 : 96);
-          let deltaY = 0;
-          if (rect.height > bottomBoundary - topBoundary) {
-            deltaY = rect.top - topBoundary;
-          } else if (rect.top < topBoundary) {
-            deltaY = rect.top - topBoundary;
-          } else if (rect.bottom > bottomBoundary)
-            deltaY = rect.bottom - bottomBoundary;
-          let deltaX = 0;
-          if (rect.left < 12) deltaX = rect.left - 12;
-          else if (rect.right > window.innerWidth - 12)
-            deltaX = rect.right - (window.innerWidth - 12);
-          if (deltaX || deltaY) {
-            scroller.scrollBy({ left: deltaX, top: deltaY, behavior: "auto" });
+            window.innerHeight - (bottomControls ? 92 : 12);
+          const header = document.getElementById("ekitty-header");
+          const headerRect = header?.getBoundingClientRect();
+          const search = document.querySelector<HTMLElement>("search");
+          const searchRect =
+            search && search.getClientRects().length > 0
+              ? search.getBoundingClientRect()
+              : null;
+          const bungles = document.querySelector<HTMLElement>(".mr-bungles");
+          const bunglesRect = bungles?.getBoundingClientRect();
+          const obstacles = [headerRect, searchRect, bunglesRect].filter(
+            (candidate): candidate is DOMRect => Boolean(candidate)
+          );
+          const maxLeft = Math.max(
+            0,
+            scroller.scrollWidth - scroller.clientWidth
+          );
+          const maxTop = Math.max(
+            0,
+            scroller.scrollHeight - scroller.clientHeight
+          );
+          const xCandidates = [
+            0,
+            12 - rect.left,
+            window.innerWidth - 12 - rect.right,
+          ];
+          const yCandidates = [
+            0,
+            topBoundary - rect.top,
+            bottomBoundary - rect.bottom,
+          ];
+          if (headerRect) {
+            xCandidates.push(headerRect.left - 12 - rect.right);
+            xCandidates.push(headerRect.right + 12 - rect.left);
+            yCandidates.push(
+              headerRect.top - 12 - rect.bottom,
+              headerRect.bottom + 12 - rect.top
+            );
+          }
+          if (bunglesRect) {
+            xCandidates.push(bunglesRect.left - 12 - rect.right);
+            xCandidates.push(bunglesRect.right + 12 - rect.left);
+            yCandidates.push(
+              bunglesRect.top - 12 - rect.bottom,
+              bunglesRect.bottom + 12 - rect.top
+            );
+          }
+          if (searchRect) {
+            xCandidates.push(searchRect.left - 12 - rect.right);
+            xCandidates.push(searchRect.right + 12 - rect.left);
+            yCandidates.push(
+              searchRect.top - 12 - rect.bottom,
+              searchRect.bottom + 12 - rect.top
+            );
+          }
+          let best = { dx: 0, dy: 0, score: Number.POSITIVE_INFINITY };
+          xCandidates.forEach(candidateX => {
+            yCandidates.forEach(candidateY => {
+              const dx =
+                clamp(scroller.scrollLeft - candidateX, 0, maxLeft) -
+                scroller.scrollLeft;
+              const dy =
+                clamp(scroller.scrollTop - candidateY, 0, maxTop) -
+                scroller.scrollTop;
+              const left = rect.left - dx;
+              const right = rect.right - dx;
+              const top = rect.top - dy;
+              const bottom = rect.bottom - dy;
+              let score = Math.abs(dx) + Math.abs(dy) * 0.01;
+              score +=
+                (Math.max(0, 12 - left) +
+                  Math.max(0, right - (window.innerWidth - 12)) +
+                  Math.max(0, topBoundary - top) +
+                  Math.max(0, bottom - bottomBoundary)) *
+                100;
+              obstacles.forEach(obstacle => {
+                const overlapWidth = Math.max(
+                  0,
+                  Math.min(right, obstacle.right) -
+                    Math.max(left, obstacle.left)
+                );
+                const overlapHeight = Math.max(
+                  0,
+                  Math.min(bottom, obstacle.bottom) -
+                    Math.max(top, obstacle.top)
+                );
+                score += overlapWidth * overlapHeight * 10;
+              });
+              if (score < best.score) best = { dx, dy, score };
+            });
+          });
+          const { dx, dy } = best;
+          if (dx || dy) {
+            scroller.scrollBy({ left: dx, top: dy, behavior: "auto" });
           }
         };
+        const repeatedAdjustTimers = [100, 300, 600].map(delay =>
+          window.setTimeout(adjust, delay)
+        );
+        const repeatAdjust = window.setInterval(adjust, 50);
+        window.setTimeout(() => window.clearInterval(repeatAdjust), 800);
         let settleTimer: number | null = null;
         const cleanup = () => {
           scroller.removeEventListener("scrollend", scheduleSettle);
           if (settleTimer !== null) window.clearTimeout(settleTimer);
           window.clearTimeout(fallbackTimer);
+          repeatedAdjustTimers.forEach(timer => window.clearTimeout(timer));
         };
         const settle = () => {
           cleanup();
@@ -821,14 +936,24 @@ const PortfolioField = forwardRef<PortfolioFieldHandle, PortfolioFieldProps>(
       (behavior: ScrollBehavior = "auto") => {
         const scroller = scrollerRef.current;
         if (!scroller || !layout) return;
+        const compactHeader = window.innerWidth < 768;
+        const bottomControls = window.innerWidth <= 661;
+        const topBoundary = compactHeader ? headerBottom + 12 : 12;
+        const bottomBoundary = window.innerHeight - (bottomControls ? 92 : 12);
+        const safeCenterY = (topBoundary + bottomBoundary) / 2;
         if (mode === "holdings") {
           const largest = [...layout.cats].sort((a, b) => b.size - a.size)[0];
           if (!largest) return;
-          const target = centerCatScroll(
-            largest,
-            scroller.clientWidth,
-            scroller.clientHeight
-          );
+          const boxHeight = largest.box.bottom - largest.box.top;
+          const safeHeight = Math.max(1, bottomBoundary - topBoundary);
+          const targetY =
+            boxHeight <= safeHeight
+              ? largest.box.top - (topBoundary + (safeHeight - boxHeight) / 2)
+              : largest.box.top - topBoundary;
+          const target = {
+            left: Math.max(0, largest.x - scroller.clientWidth / 2),
+            top: Math.max(0, targetY),
+          };
           scroller.scrollTo({
             left: clamp(
               target.left,
@@ -858,14 +983,14 @@ const PortfolioField = forwardRef<PortfolioFieldHandle, PortfolioFieldProps>(
             Math.max(0, scroller.scrollWidth - scroller.clientWidth)
           ),
           top: clamp(
-            timelineLayout.zeroY - scroller.clientHeight / 2,
+            timelineLayout.zeroY - safeCenterY,
             0,
             Math.max(0, scroller.scrollHeight - scroller.clientHeight)
           ),
           behavior,
         });
       },
-      [layout, mode, timelineLayout]
+      [headerBottom, layout, mode, timelineLayout]
     );
 
     const start = useCallback(() => {
@@ -1032,10 +1157,16 @@ const PortfolioField = forwardRef<PortfolioFieldHandle, PortfolioFieldProps>(
         selectedScreenY + (selectedCat.size * scale) / 2 >= 0 &&
         selectedScreenY - (selectedCat.size * scale) / 2 <= sceneSize.height
     );
-    const detailsOpen = Boolean(
-      selectedPoint && selectedCat && selectedVisible && !isWorldFit
-    );
     const phone = sceneSize.width < 768;
+    const detailsOpen = Boolean(
+      selectedPoint &&
+        selectedCat &&
+        !isWorldFit &&
+        (selectedVisible || (phone && keepPhoneDetailsOpen))
+    );
+    useEffect(() => {
+      if (!selectedId) setKeepPhoneDetailsOpen(false);
+    }, [selectedId]);
     const detailsWidth = Math.min(336, sceneSize.width - 28);
     const catHalf = ((selectedCat?.size ?? 0) / 2) * scale;
     const catRect = {
@@ -1307,8 +1438,15 @@ const PortfolioField = forwardRef<PortfolioFieldHandle, PortfolioFieldProps>(
         pendingDetailsFocusRef.current = true;
       }
       if (detailsOpen && pendingDetailsFocusRef.current) {
-        detailsHeadingRef.current?.focus({ preventScroll: true });
-        pendingDetailsFocusRef.current = false;
+        const active = document.activeElement;
+        const navigation =
+          active instanceof Element
+            ? active.closest("[data-company-navigation]")
+            : null;
+        if (!navigation) {
+          detailsHeadingRef.current?.focus({ preventScroll: true });
+          pendingDetailsFocusRef.current = false;
+        }
       }
       previousSelectedRef.current = selectedId;
     }, [detailsOpen, selectedId]);
@@ -1387,6 +1525,8 @@ const PortfolioField = forwardRef<PortfolioFieldHandle, PortfolioFieldProps>(
         companyMatches.length;
       const next = companyMatches[nextIndex];
       setCompanyPurchaseId(next.id);
+      if (phone) setKeepPhoneDetailsOpen(true);
+      onSelect(next.id);
       scrollToCat(next.id);
       if (companyFocusTimerRef.current !== null)
         window.clearTimeout(companyFocusTimerRef.current);
@@ -1394,6 +1534,7 @@ const PortfolioField = forwardRef<PortfolioFieldHandle, PortfolioFieldProps>(
         () => {
           companyFocusTimerRef.current = null;
           if (!document.querySelector("[data-company-navigation]")) return;
+          if (phone) return;
           const button = document.querySelector<HTMLButtonElement>(
             `[data-point-id="${CSS.escape(next.id)}"]`
           );
@@ -1409,6 +1550,87 @@ const PortfolioField = forwardRef<PortfolioFieldHandle, PortfolioFieldProps>(
             button.focus({ preventScroll: true });
         },
         reducedMotion || isWorldFit ? 0 : 500
+      );
+    };
+
+    const closeDetails = useCallback(() => {
+      setKeepPhoneDetailsOpen(false);
+      onCloseDetails();
+    }, [onCloseDetails]);
+
+    const renderCompanyNavigation = (embedded: boolean) => {
+      if (
+        mode !== "transactions" ||
+        !focusedCompany ||
+        companyMatches.length === 0
+      )
+        return null;
+      return (
+        <div
+          role="group"
+          aria-label={`${companyMatches.length} purchases of ${focusedCompany}`}
+          data-company-navigation
+          className={
+            embedded
+              ? `sticky bottom-0 z-10 mx-3 mb-3 flex items-center gap-2 rounded-full border px-3 py-2 shadow-[0_6px_18px_-12px_rgba(41,37,36,.28)] ${darkMode ? "border-[#607d85] bg-[#142022] text-stone-100" : "border-[#76706a] bg-white text-stone-900"}`
+              : `fixed left-1/2 z-40 flex -translate-x-1/2 items-center gap-2 rounded-full border px-3 py-2 shadow-[0_6px_18px_-12px_rgba(41,37,36,.28)] ${darkMode ? "border-[#607d85] bg-[#142022] text-stone-100" : "border-[#76706a] bg-white text-stone-900"}`
+          }
+          style={
+            embedded
+              ? undefined
+              : {
+                  bottom: "calc(92px + env(safe-area-inset-bottom))",
+                  maxWidth: "calc(100vw - 24px)",
+                }
+          }
+        >
+          <span className="min-w-0 truncate font-mono text-[12px]">
+            {companyMatches.length}{" "}
+            {companyMatches.length === 1 ? "purchase" : "purchases"} of{" "}
+            {focusedCompany}
+          </span>
+          <span
+            className={`shrink-0 font-mono text-[12px] tabular-nums ${
+              darkMode ? "text-stone-300" : "text-stone-600"
+            }`}
+          >
+            {companyIndex + 1}/{companyMatches.length}
+          </span>
+          {companyMatches.length > 1 && (
+            <>
+              <button
+                type="button"
+                aria-label={`Previous purchase of ${focusedCompany}`}
+                onClick={() => navigateCompanyPurchase(-1)}
+                className="grid min-h-11 min-w-11 place-items-center rounded-full transition active:scale-95"
+              >
+                <ChevronLeft aria-hidden="true" size={18} />
+              </button>
+              <button
+                type="button"
+                aria-label={`Next purchase of ${focusedCompany}`}
+                onClick={() => navigateCompanyPurchase(1)}
+                className="grid min-h-11 min-w-11 place-items-center rounded-full transition active:scale-95"
+              >
+                <ChevronRight aria-hidden="true" size={18} />
+              </button>
+            </>
+          )}
+          <button
+            type="button"
+            aria-label={`Clear ${focusedCompany} purchase focus`}
+            onClick={() => {
+              onClearCompany();
+              setCompanyPurchaseId(null);
+              if (embedded)
+                detailsHeadingRef.current?.focus({ preventScroll: true });
+              else scrollerRef.current?.focus({ preventScroll: true });
+            }}
+            className="grid min-h-11 min-w-11 place-items-center rounded-full transition active:scale-95"
+          >
+            <X aria-hidden="true" size={16} />
+          </button>
+        </div>
       );
     };
 
@@ -1437,6 +1659,7 @@ const PortfolioField = forwardRef<PortfolioFieldHandle, PortfolioFieldProps>(
         </div>
         <section
           ref={scrollerRef}
+          id="kitty-field"
           tabIndex={0}
           aria-labelledby="portfolio-field-title"
           aria-describedby="portfolio-field-description"
@@ -1444,7 +1667,10 @@ const PortfolioField = forwardRef<PortfolioFieldHandle, PortfolioFieldProps>(
           data-kitty-viewport
           data-field-motion={frozen ? "resting" : "active"}
           data-layout-pending={pending}
-          style={{ scrollPaddingTop: headerBottom + 60 }}
+          data-month-row-pinned={monthRowPinned || undefined}
+          style={{
+            scrollPaddingTop: headerBottom + (monthRowPinned ? 112 : 60),
+          }}
           className={`kitty-scroll-viewport relative z-10 h-[100dvh] w-screen overflow-auto bg-white dark:bg-[#101617] ${dragging ? "cursor-grabbing" : "cursor-grab"}`}
           onPointerDownCapture={handlePointerDown}
           onPointerMove={handlePointerMove}
@@ -1538,25 +1764,26 @@ const PortfolioField = forwardRef<PortfolioFieldHandle, PortfolioFieldProps>(
                         style={{ left: month.left, height: layout.height }}
                       />
                     ))}
-                  {timelineLayout.months
-                    .filter(month => month.count > 0)
-                    .map(month => (
-                      <span
-                        key={`label-${month.month ?? "none"}`}
-                        data-month-label
-                        className={
-                          darkMode
-                            ? "absolute -translate-x-1/2 whitespace-nowrap bg-[#101617] px-1 font-mono text-[12px] font-medium text-stone-200"
-                            : "absolute -translate-x-1/2 whitespace-nowrap bg-white px-1 font-mono text-[12px] font-medium text-stone-700"
-                        }
-                        style={{
-                          left: month.left + month.width / 2,
-                          top: timelineLayout.zeroY + 6,
-                        }}
-                      >
-                        {timelineMonthLabel(month.month, marketProfile)}
-                      </span>
-                    ))}
+                  {!monthRowPinned &&
+                    timelineLayout.months
+                      .filter(month => month.count > 0)
+                      .map(month => (
+                        <span
+                          key={`label-${month.month ?? "none"}`}
+                          data-month-label
+                          className={
+                            darkMode
+                              ? "absolute -translate-x-1/2 whitespace-nowrap bg-[#101617] px-1 font-mono text-[12px] font-medium text-stone-200"
+                              : "absolute -translate-x-1/2 whitespace-nowrap bg-white px-1 font-mono text-[12px] font-medium text-stone-700"
+                          }
+                          style={{
+                            left: month.left + month.width / 2,
+                            top: timelineLayout.zeroY + 6,
+                          }}
+                        >
+                          {timelineMonthLabel(month.month, marketProfile)}
+                        </span>
+                      ))}
                 </div>
               )}
               {catRenderData.map(
@@ -1630,6 +1857,9 @@ const PortfolioField = forwardRef<PortfolioFieldHandle, PortfolioFieldProps>(
                   </div>
                 )
               )}
+              <div id="after-kitty-field" tabIndex={-1} className="sr-only">
+                End of kitty field
+              </div>
             </div>
           )}
           {mode === "transactions" && timelineLayout && (
@@ -1724,13 +1954,10 @@ const PortfolioField = forwardRef<PortfolioFieldHandle, PortfolioFieldProps>(
             <PhoneDetailsDialog
               id={detailsId}
               open={detailsOpen}
-              onClose={onCloseDetails}
+              onClose={closeDetails}
               labelledBy={`${detailsId}-title`}
               headingRef={detailsHeadingRef}
-              headerBottom={headerBottom}
-              bottomOffset={
-                mode === "transactions" && focusedCompany ? 156 : 76
-              }
+              bottomOffset={76}
               panelClass={overlayTheme.panel}
               handleClass={darkMode ? "bg-[#607d85]" : "bg-stone-300"}
               onFocusCapture={() => {
@@ -1751,75 +1978,14 @@ const PortfolioField = forwardRef<PortfolioFieldHandle, PortfolioFieldProps>(
                 darkMode={darkMode}
                 detailsId={detailsId}
                 headingRef={detailsHeadingRef}
-                onClose={onCloseDetails}
+                onClose={closeDetails}
                 stickyHeader
               />
+              {renderCompanyNavigation(true)}
             </PhoneDetailsDialog>
           )}
         </section>
-        {mode === "transactions" &&
-          focusedCompany &&
-          companyMatches.length > 0 && (
-            <div
-              role="group"
-              aria-label={`${companyMatches.length} purchases of ${focusedCompany}`}
-              data-company-navigation
-              className={`fixed left-1/2 z-40 flex -translate-x-1/2 items-center gap-2 rounded-full border px-3 py-2 shadow-[0_6px_18px_-12px_rgba(41,37,36,.28)] ${
-                darkMode
-                  ? "border-[#607d85] bg-[#142022] text-stone-100"
-                  : "border-[#76706a] bg-white text-stone-900"
-              }`}
-              style={{
-                bottom: "calc(92px + env(safe-area-inset-bottom))",
-                maxWidth: "calc(100vw - 24px)",
-              }}
-            >
-              <span className="min-w-0 truncate font-mono text-[12px]">
-                {companyMatches.length}{" "}
-                {companyMatches.length === 1 ? "purchase" : "purchases"} of{" "}
-                {focusedCompany}
-              </span>
-              <span
-                className={`shrink-0 font-mono text-[12px] tabular-nums ${
-                  darkMode ? "text-stone-300" : "text-stone-600"
-                }`}
-              >
-                {companyIndex + 1}/{companyMatches.length}
-              </span>
-              {companyMatches.length > 1 && (
-                <>
-                  <button
-                    type="button"
-                    aria-label={`Previous purchase of ${focusedCompany}`}
-                    onClick={() => navigateCompanyPurchase(-1)}
-                    className="grid min-h-11 min-w-11 place-items-center rounded-full transition active:scale-95"
-                  >
-                    <ChevronLeft aria-hidden="true" size={18} />
-                  </button>
-                  <button
-                    type="button"
-                    aria-label={`Next purchase of ${focusedCompany}`}
-                    onClick={() => navigateCompanyPurchase(1)}
-                    className="grid min-h-11 min-w-11 place-items-center rounded-full transition active:scale-95"
-                  >
-                    <ChevronRight aria-hidden="true" size={18} />
-                  </button>
-                </>
-              )}
-              <button
-                type="button"
-                aria-label={`Clear ${focusedCompany} purchase focus`}
-                onClick={() => {
-                  onClearCompany();
-                  setCompanyPurchaseId(null);
-                  scrollerRef.current?.focus({ preventScroll: true });
-                }}
-                className="grid min-h-11 min-w-11 place-items-center rounded-full transition active:scale-95"
-              >
-                <X aria-hidden="true" size={16} />
-              </button>
-            </div>
-          )}
+        {!phone && renderCompanyNavigation(false)}
       </>
     );
   }
