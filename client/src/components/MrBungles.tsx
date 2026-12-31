@@ -420,8 +420,12 @@ export default function MrBungles({
           if (!displayed && !suppressNoticeRevealRef.current) revealNotice();
         }}
         onClick={activate}
-        className="grid h-20 w-20 place-items-center content-center gap-0.5 rounded-full border-0 bg-transparent shadow-[0_0_30px_18px_rgba(255,255,255,0.88)] outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] md:h-24 md:w-24 lg:h-32 lg:w-32 dark:shadow-[0_0_30px_18px_rgba(255,255,255,0.32)]"
+        className="relative grid h-20 w-20 place-items-center content-center gap-0.5 overflow-hidden rounded-full border-0 bg-transparent shadow-[0_0_30px_18px_rgba(255,255,255,0.88)] outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] md:h-24 md:w-24 lg:h-32 lg:w-32 dark:shadow-[0_0_30px_18px_rgba(255,255,255,0.32)]"
       >
+        <span
+          aria-hidden="true"
+          className="absolute inset-0 rounded-full bg-gradient-to-br from-white/70 via-white/40 to-white/10 backdrop-blur-md border border-white/50 dark:from-white/25 dark:via-white/10 dark:to-transparent dark:border-white/25"
+        />
         <span
           aria-hidden="true"
           className="relative block h-12 w-11 md:h-20 md:w-16 lg:h-[104px] lg:w-[88px]"

@@ -453,6 +453,11 @@ export default function Home() {
       count: counts.get(id) ?? 0,
     }));
   }, [costumeLayersById, viewMode]);
+  const presentCostumes = useMemo(() => {
+    const set = new Set<CostumeId>();
+    costumeLayersById.forEach(layers => layers.forEach(id => set.add(id)));
+    return set;
+  }, [costumeLayersById]);
   const filterStatus = useMemo(() => {
     const activeQuestion = opening.questions.find(
       question => question.id === guidedQuestion
@@ -1003,6 +1008,7 @@ export default function Home() {
             showCostumes={showCostumes}
             onShowCostumesChange={setShowCostumes}
             marketProfile={marketProfile}
+            presentCostumes={presentCostumes}
             onClose={closeLegend}
           />
         )}

@@ -4,6 +4,7 @@ import { VISUAL_LENS_COPY, type VisualLens } from "@/lib/portfolioVisuals";
 import {
   COSTUME_LEGEND,
   COSTUME_ORDER,
+  type CostumeId,
   type PortfolioView,
 } from "@/lib/portfolioCostumes";
 import {
@@ -33,6 +34,7 @@ export default function PortfolioLegend({
   showCostumes = true,
   onShowCostumesChange,
   marketProfile = DEFAULT_MARKET_PROFILE,
+  presentCostumes,
 }: {
   darkMode: boolean;
   onClose: () => void;
@@ -42,6 +44,7 @@ export default function PortfolioLegend({
   showCostumes?: boolean;
   onShowCostumesChange: (show: boolean) => void;
   marketProfile?: MarketProfile;
+  presentCostumes?: Set<CostumeId>;
 }) {
   const copy = VISUAL_LENS_COPY[visualLens];
   const panel = darkMode
@@ -331,37 +334,40 @@ export default function PortfolioLegend({
             it. Gold collars remain tax flags.
           </p>
           <ul className="mt-3 grid gap-3">
-            {COSTUME_ORDER.filter(
-              id => COSTUME_LEGEND[id][viewMode] != null
-            ).map(id => (
-              <li
-                key={id}
-                className="grid grid-cols-[64px_minmax(0,1fr)] items-center gap-3"
-              >
-                <span
-                  aria-hidden="true"
-                  className="grid h-[64px] w-[64px] place-items-center"
+            {COSTUME_ORDER.map(id => {
+              const applicable = COSTUME_LEGEND[id][viewMode] != null;
+              const present = presentCostumes?.has(id) ?? false;
+              const active = applicable && present;
+              return (
+                <li
+                  key={id}
+                  className={`grid grid-cols-[96px_minmax(0,1fr)] items-center gap-3 ${active ? "" : "opacity-40 grayscale"}`}
                 >
-                  <PortfolioKittySvg
-                    stroke={darkMode ? "#d8e1df" : "#353b38"}
-                    fill="transparent"
-                    fillOpacity={0}
-                    strokeWidth={2.4}
-                    costumes={[id]}
-                    darkMode={darkMode}
-                    className="h-[64px] w-[64px] overflow-visible"
-                  />
-                </span>
-                <span className="min-w-0 break-words">
-                  <span className="text-[14px] font-semibold leading-5 text-current">
-                    {COSTUME_LEGEND[id].label}
+                  <span
+                    aria-hidden="true"
+                    className="grid h-[96px] w-[96px] place-items-center"
+                  >
+                    <PortfolioKittySvg
+                      stroke={darkMode ? "#d8e1df" : "#353b38"}
+                      fill="transparent"
+                      fillOpacity={0}
+                      strokeWidth={2.4}
+                      costumes={[id]}
+                      darkMode={darkMode}
+                      className="h-[96px] w-[96px] overflow-visible"
+                    />
                   </span>
-                  <span className="mt-0.5 block text-[13px] leading-5">
-                    {COSTUME_LEGEND[id][viewMode]}
+                  <span className="min-w-0 break-words">
+                    <span className="text-[14px] font-semibold leading-5 text-current">
+                      {COSTUME_LEGEND[id].label}
+                    </span>
+                    <span className="mt-0.5 block text-[13px] leading-5">
+                      {applicable ? COSTUME_LEGEND[id][viewMode] : "Not available in this view"}
+                    </span>
                   </span>
-                </span>
-              </li>
-            ))}
+                </li>
+              );
+            })}
           </ul>
         </section>
 
