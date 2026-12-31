@@ -194,7 +194,7 @@ export default function PortfolioHeader({
             <div
               role="group"
               aria-label="Portfolio view"
-              className="mt-2 grid grid-cols-2 rounded-xl border border-stone-300 bg-white p-1 dark:border-[#49636a] dark:bg-[#142022] md:mt-3"
+              className="mt-2 grid grid-cols-2 gap-1 rounded-xl border border-stone-300 bg-white p-1 dark:border-[#49636a] dark:bg-[#142022] md:mt-3"
             >
               {(
                 [

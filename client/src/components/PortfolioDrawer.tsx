@@ -165,7 +165,11 @@ export default function PortfolioDrawer({
             >
               Portfolio view
             </h3>
-            <div className="mt-3 grid grid-cols-2 rounded-xl border border-stone-200 bg-white p-1">
+            <div
+              role="group"
+              aria-label="Portfolio view"
+              className="mt-3 grid grid-cols-2 gap-1 rounded-xl border border-stone-200 bg-white p-1 dark:border-[#49636a] dark:bg-[#142022]"
+            >
               {(
                 [
                   ["holdings", "Holdings"],
@@ -182,8 +186,8 @@ export default function PortfolioDrawer({
                   }}
                   className={
                     viewMode === mode
-                      ? "min-h-11 rounded-lg bg-stone-900 px-2 py-2.5 font-mono text-[12px] text-white shadow-sm"
-                      : "min-h-11 rounded-lg px-2 py-2.5 font-mono text-[12px] text-stone-600 transition hover:text-stone-900"
+                      ? "min-h-11 rounded-lg bg-stone-900 px-2 py-2 font-mono text-[12px] font-semibold text-white dark:bg-stone-100 dark:text-stone-900"
+                      : "min-h-11 rounded-lg px-2 py-2 font-mono text-[12px] font-semibold text-stone-600 transition hover:text-stone-900 dark:text-stone-300 dark:hover:text-stone-100"
                   }
                 >
                   {label}
