@@ -1,0 +1,40 @@
+{
+  "skill": "accessibility-lead",
+  "scope": [
+    "client/src/components/MrBungles.tsx",
+    "client/src/components/MrBunglesSetupDialog.tsx",
+    "client/src/components/PortfolioField.tsx",
+    "client/src/components/CatGlyph.tsx",
+    "client/src/lib/mrBunglesSettings.ts",
+    "client/src/index.css"
+  ],
+  "findings": [
+    {
+      "rule": "KN-005",
+      "wcag": "2.4.3 A",
+      "severity": "moderate",
+      "location": "client/src/components/PortfolioField.tsx:2069",
+      "summary": "The focus-opened See all preview remains after every cat in DOM order, so Tab traverses the remaining field before reaching preview controls.",
+      "fix": "Provide an explicit keyboard path from the triggering cat into the preview, or restructure preview placement so its controls follow the trigger in focus order.",
+      "evidence": "The preview motion.section is rendered after the complete cat list.",
+      "component": "See all info-card preview"
+    }
+  ],
+  "passed": [
+    "Native modal dialog provides modal semantics, inert background, focus containment, Escape handling, and focus return.",
+    "Provider setup fields have persistent labels, required indicators, native constraints, field-specific errors, an alerted error summary, and associated inline messages.",
+    "API-key visibility uses a stable accessible name with aria-pressed.",
+    "Save and clear feedback use persistent polite status regions.",
+    "Mr. Bungles trigger exposes dialog-specific aria-controls and aria-expanded state.",
+    "Dark-mode trigger focus uses the theme focus token; label and input boundaries meet contrast requirements.",
+    "Muted filtered kitties are removed from sequential focus in See all and cannot open previews.",
+    "Filter changes restore focus before removing an open preview.",
+    "Keyboard-focused previews are announced without announcing pointer-only hovers.",
+    "Automated axe WCAG A/AA scan of the open setup dialog returned no violations."
+  ],
+  "notes": [
+    "The API key is intentionally stored unencrypted in browser local storage because the user explicitly required local persistence. The UI discloses this and Clear setup removes it.",
+    "The parent onAsk callback saves setup before requesting commentary, so the Save & ask path persists locally despite the dialog delegating that action.",
+    "Real VoiceOver/NVDA testing remains a human follow-up."
+  ]
+}
