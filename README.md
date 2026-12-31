@@ -65,14 +65,14 @@ The four labelled controls sit in a compact bar at the top right on desktop and 
   - Import a different CSV anytime
   - Save the current view or whole field as a PNG
 
-**See all** fits the field at a readable scale; toggling back zooms in and recentres the field. It scrolls when 44px targets require more room. **Dark / Light** changes theme. **Help** opens the legend beneath the control bar on desktop.
+**See all** fits the field at a readable scale; toggling back zooms in and recentres the field. It scrolls when 44px targets require more room. **Dark / Light** changes theme. **Guide** opens the legend beneath the control bar on desktop.
 There's also a Find field, mouse drag-to-pan, and full keyboard access. Every cat is reachable with Tab and announces its numbers to screen readers. Openings and focus changes have a restrained ink-like choreography; if your system asks for reduced motion, the cats politely hold still.
 
 The header also offers four data-backed questions when they have matches: **Deep losses** (25% or more below cost), **Bangers** (return above 30%), **Moved ±5% day** (verified previous-close move of at least 5% in one trading day), and **Tax review** (the active market's aged-loss flag). On phones, **Review** opens these questions and the opening guidance without crowding the field. Selecting a question fits the whole field and fades non-matches; selecting it again restores the prior scroll position.
 
 Use the chevron in the **ekitty purrrtfolio** box to collapse or expand the summary and enjoy an unobstructed field.
 
-**Help** opens as a bottom sheet on phones. Keyboard users can use the **Skip past kitty field** link to bypass the long cat list.
+**Guide** opens as a bottom sheet on phones. Keyboard users can use the **Skip past kitty field** link to bypass the long cat list.
 
 **Save picture** lives in Settings. Company names, amounts, and percentages are hidden by default; amounts are never included. You can opt in to company names and returns before exporting the current view or whole field.
 

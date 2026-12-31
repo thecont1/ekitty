@@ -60,11 +60,11 @@ describe("PortfolioLegend copy", () => {
     expect(markup).toContain("one blink and paw dip");
   });
 
-  it("separates the costume-library disclosure from its costume switch", () => {
+  it("keeps the costume library visible with its switch", () => {
     const markup = renderLegend();
-    expect(markup).toContain('aria-controls="portfolio-costume-library"');
-    expect(markup).toContain('aria-expanded="false"');
-    expect(markup).toContain("Costume library");
+    expect(markup).not.toContain('aria-controls="portfolio-costume-library"');
+    expect(markup).not.toContain('aria-expanded="false"');
+    expect(markup).toContain("Costume Library");
     expect(markup).toContain('role="switch"');
     expect(markup).toContain('aria-checked="true"');
     expect(markup).toContain('aria-label="Show costumes"');
@@ -78,7 +78,7 @@ describe("PortfolioLegend copy", () => {
     const markup = renderLegend("holdings", false);
     expect(markup).toContain('aria-checked="false"');
     expect(markup).toContain("M8 12m-2 0a2 2 0 1 0 4 0a2 2 0 1 0 -4 0");
-    expect(markup).not.toContain("Costume library · off");
+    expect(markup).not.toContain("Costume Library · off");
   });
 
   it("Group view lists only holdings-scoped costumes — no Firefighter", () => {
@@ -101,6 +101,8 @@ describe("PortfolioLegend copy", () => {
       "AI commentary is not personal financial advice; verify decisions with a qualified adviser."
     );
     expect(markup).toContain('href="/privacy"');
+    expect(markup).toContain("© 2026 Mahesh Shantaram /");
+    expect(markup).toContain('href="https://thecontrarian.in"');
   });
 
   it("Transactions view lists only purchase-scoped costumes — no Monopoly or Patchwork", () => {
@@ -134,11 +136,11 @@ describe("PortfolioLegend copy", () => {
     const markup = renderLegend();
     expect(markup).toContain('tabindex="0"');
     for (const [id, label] of [
-      ["help-active-lens-title", "Active lens"],
+      ["help-active-lens-title", "Portfolio impact"],
       ["help-marks-title", "Marks &amp; signals"],
       ["help-filters-title", "Review filters"],
       ["help-expressions-title", "Expressions"],
-      ["help-costumes-title", "Costumes"],
+      ["help-costumes-title", "Costume Library"],
       ["help-privacy-title", "Privacy &amp; advice"],
     ]) {
       expect(markup).toContain(`aria-labelledby="${id}"`);

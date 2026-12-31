@@ -61,9 +61,9 @@ documented in `TECH-SPEC.md` (run them with `pnpm`).
   from the viewport minus the persistent controls; same-company purchase
   navigation lives inside the modal on phones. Mr. Bungles shows his privacy notice on first hover/focus/tap; the first
   activation only confirms it, and a later activation sends the digest. Persistent
-  UI text is at least 12px; privacy and credits live in Help and Settings.
+  UI text is at least 12px; privacy and credits live in Guide and Settings.
 - Phone headers keep the headline, totals, view switch, provenance, Review,
-  and Find compact so the field stays usable. Help is a bottom sheet on phones.
+  and Find compact so the field stays usable. Guide is a bottom sheet on phones.
   A skip link bypasses the cat list; cat names combine visible label text with
   an `sr-only` description, and all switch hit areas are at least 44px.
 - Expressions are return-based: content above +1%, neutral within ±1%, worried

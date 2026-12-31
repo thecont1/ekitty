@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type RefObject } from "react";
-import { ChevronDown, X } from "lucide-react";
+import { X } from "lucide-react";
 import { VISUAL_LENS_COPY, type VisualLens } from "@/lib/portfolioVisuals";
 import {
   COSTUME_LEGEND,
@@ -50,9 +50,10 @@ export default function PortfolioLegend({
   const muted = darkMode ? "text-stone-300" : "text-stone-700";
   const sectionBorder = darkMode ? "border-[#607d85]" : "border-stone-500";
   const sectionDivider = darkMode ? "divide-[#607d85]" : "divide-stone-500";
+  const sectionTitleClass =
+    "font-serif text-[19px] font-medium leading-tight text-current";
   const [panelTop, setPanelTop] = useState(140);
   const [titleRowHeight, setTitleRowHeight] = useState(64);
-  const [costumeLibraryOpen, setCostumeLibraryOpen] = useState(false);
   const titleRowRef = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
     const header = document.getElementById("ekitty-header");
@@ -119,38 +120,26 @@ export default function PortfolioLegend({
         className={`portfolio-prose px-5 pb-5 pt-4 text-[14px] leading-6 ${muted}`}
       >
         <section aria-labelledby="help-active-lens-title">
-          <h3
-            id="help-active-lens-title"
-            className="text-[14px] font-semibold text-current"
-          >
-            Active lens
+          <h3 id="help-active-lens-title" className={sectionTitleClass}>
+            {copy.label}
           </h3>
-          <div
-            className={`mt-3 rounded-xl border bg-stone-100 p-4 text-stone-800 dark:border-[#607d85] dark:bg-stone-800 dark:text-stone-100 ${sectionBorder}`}
-          >
-            <p className="font-serif text-[19px] font-medium leading-tight text-current">
-              {copy.label}
-            </p>
-            <dl className="mt-4 grid gap-3 text-[13px] leading-5">
-              <div className="grid grid-cols-[52px_minmax(0,1fr)] gap-3">
-                <dt className="font-semibold text-current">Size</dt>
-                <dd>{copy.size}</dd>
-              </div>
-              <div className="grid grid-cols-[52px_minmax(0,1fr)] gap-3">
-                <dt className="font-semibold text-current">Colour</dt>
-                <dd>{copy.color}</dd>
-              </div>
-              <div className="grid grid-cols-[52px_minmax(0,1fr)] gap-3">
-                <dt className="font-semibold text-current">Halo</dt>
-                <dd>{copy.emphasis}</dd>
-              </div>
-            </dl>
-            <p
-              className={`mt-4 border-t pt-3 text-[12px] leading-5 ${sectionBorder}`}
-            >
-              Smallest kitties are drawn at a minimum size.
-            </p>
-          </div>
+          <dl className="mt-3 grid gap-3 text-[13px] leading-5">
+            <div className="grid grid-cols-[52px_minmax(0,1fr)] gap-3">
+              <dt className="font-semibold text-current">Size</dt>
+              <dd>{copy.size}</dd>
+            </div>
+            <div className="grid grid-cols-[52px_minmax(0,1fr)] gap-3">
+              <dt className="font-semibold text-current">Colour</dt>
+              <dd>{copy.color}</dd>
+            </div>
+            <div className="grid grid-cols-[52px_minmax(0,1fr)] gap-3">
+              <dt className="font-semibold text-current">Halo</dt>
+              <dd>{copy.emphasis}</dd>
+            </div>
+          </dl>
+          <p className="mt-3 text-[12px] leading-5">
+            Smallest kitties are drawn at a minimum size.
+          </p>
           {viewMode === "transactions" && (
             <p className="mt-3 text-[13px] leading-5">
               Each kitty is one purchase. Higher means more gained, lower means
@@ -165,10 +154,7 @@ export default function PortfolioLegend({
           aria-labelledby="help-marks-title"
           className={`border-t pt-5 ${sectionBorder}`}
         >
-          <h3
-            id="help-marks-title"
-            className="text-[14px] font-semibold text-current"
-          >
+          <h3 id="help-marks-title" className={sectionTitleClass}>
             Marks &amp; signals
           </h3>
           <ul className={`mt-2 divide-y ${sectionDivider}`}>
@@ -229,10 +215,7 @@ export default function PortfolioLegend({
           aria-labelledby="help-filters-title"
           className={`border-t pt-5 ${sectionBorder}`}
         >
-          <h3
-            id="help-filters-title"
-            className="text-[14px] font-semibold text-current"
-          >
+          <h3 id="help-filters-title" className={sectionTitleClass}>
             Review filters
           </h3>
           <dl className="mt-3 grid gap-3 text-[13px] leading-5">
@@ -260,10 +243,7 @@ export default function PortfolioLegend({
           aria-labelledby="help-expressions-title"
           className={`border-t pt-5 ${sectionBorder}`}
         >
-          <h3
-            id="help-expressions-title"
-            className="text-[14px] font-semibold text-current"
-          >
+          <h3 id="help-expressions-title" className={sectionTitleClass}>
             Expressions
           </h3>
           <ul className="mt-3 grid gap-3">
@@ -310,11 +290,8 @@ export default function PortfolioLegend({
           className={`border-t pt-5 ${sectionBorder}`}
         >
           <div className="flex min-h-11 items-center justify-between gap-3">
-            <h3
-              id="help-costumes-title"
-              className="text-[14px] font-semibold text-current"
-            >
-              Costumes
+            <h3 id="help-costumes-title" className={sectionTitleClass}>
+              Costume Library
             </h3>
             <button
               type="button"
@@ -349,68 +326,50 @@ export default function PortfolioLegend({
               </svg>
             </button>
           </div>
-          <button
-            type="button"
-            aria-expanded={costumeLibraryOpen}
-            aria-controls="portfolio-costume-library"
-            onClick={() => setCostumeLibraryOpen(current => !current)}
-            className="mt-1 flex min-h-11 w-full min-w-0 items-center gap-2 rounded-lg text-left text-[13px] font-semibold text-current outline-none transition hover:bg-stone-100 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] dark:hover:bg-stone-800"
-          >
-            <ChevronDown
-              aria-hidden="true"
-              className={`h-4 w-4 shrink-0 transition-transform ${costumeLibraryOpen ? "" : "-rotate-90"}`}
-            />
-            <span id="costume-library-title">Costume library</span>
-          </button>
-          <div id="portfolio-costume-library" hidden={!costumeLibraryOpen}>
-            <p className="mt-2 text-[12px] leading-5">
-              One main costume, in this priority order; the ETF basket may join
-              it. Gold collars remain tax flags.
-            </p>
-            <ul className="mt-3 grid gap-3">
-              {COSTUME_ORDER.filter(
-                id => COSTUME_LEGEND[id][viewMode] != null
-              ).map(id => (
-                <li
-                  key={id}
-                  className="grid grid-cols-[64px_minmax(0,1fr)] items-center gap-3"
+          <p className="mt-2 text-[12px] leading-5">
+            One main costume, in this priority order; the ETF basket may join
+            it. Gold collars remain tax flags.
+          </p>
+          <ul className="mt-3 grid gap-3">
+            {COSTUME_ORDER.filter(
+              id => COSTUME_LEGEND[id][viewMode] != null
+            ).map(id => (
+              <li
+                key={id}
+                className="grid grid-cols-[64px_minmax(0,1fr)] items-center gap-3"
+              >
+                <span
+                  aria-hidden="true"
+                  className="grid h-[64px] w-[64px] place-items-center"
                 >
-                  <span
-                    aria-hidden="true"
-                    className="grid h-[64px] w-[64px] place-items-center"
-                  >
-                    <PortfolioKittySvg
-                      stroke={darkMode ? "#d8e1df" : "#353b38"}
-                      fill="transparent"
-                      fillOpacity={0}
-                      strokeWidth={2.4}
-                      costumes={[id]}
-                      darkMode={darkMode}
-                      className="h-[64px] w-[64px] overflow-visible"
-                    />
+                  <PortfolioKittySvg
+                    stroke={darkMode ? "#d8e1df" : "#353b38"}
+                    fill="transparent"
+                    fillOpacity={0}
+                    strokeWidth={2.4}
+                    costumes={[id]}
+                    darkMode={darkMode}
+                    className="h-[64px] w-[64px] overflow-visible"
+                  />
+                </span>
+                <span className="min-w-0 break-words">
+                  <span className="text-[14px] font-semibold leading-5 text-current">
+                    {COSTUME_LEGEND[id].label}
                   </span>
-                  <span className="min-w-0 break-words">
-                    <span className="text-[14px] font-semibold leading-5 text-current">
-                      {COSTUME_LEGEND[id].label}
-                    </span>
-                    <span className="mt-0.5 block text-[13px] leading-5">
-                      {COSTUME_LEGEND[id][viewMode]}
-                    </span>
+                  <span className="mt-0.5 block text-[13px] leading-5">
+                    {COSTUME_LEGEND[id][viewMode]}
                   </span>
-                </li>
-              ))}
-            </ul>
-          </div>
+                </span>
+              </li>
+            ))}
+          </ul>
         </section>
 
         <section
           aria-labelledby="help-privacy-title"
           className={`border-t pt-5 ${sectionBorder}`}
         >
-          <h3
-            id="help-privacy-title"
-            className="text-[14px] font-semibold text-current"
-          >
+          <h3 id="help-privacy-title" className={sectionTitleClass}>
             Privacy &amp; advice
           </h3>
           <div className="mt-3 space-y-3 text-[13px] leading-5">
@@ -431,6 +390,9 @@ export default function PortfolioLegend({
               >
                 Read the privacy policy
               </a>
+            </p>
+            <p className="text-[12px]">
+              © 2026 Mahesh Shantaram /{" "}
               <a
                 href="https://thecontrarian.in"
                 target="_blank"
@@ -440,7 +402,6 @@ export default function PortfolioLegend({
                 thecontrarian.in
               </a>
             </p>
-            <p className="text-[12px]">© 2026 Mahesh Shantaram</p>
           </div>
         </section>
       </div>

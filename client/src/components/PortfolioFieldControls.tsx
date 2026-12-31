@@ -105,7 +105,7 @@ export default function PortfolioFieldControls({
           height="28"
           className={iconClass()}
         />
-        <span>Help</span>
+        <span>Guide</span>
       </button>
     </div>
   );

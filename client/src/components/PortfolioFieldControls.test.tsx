@@ -24,7 +24,7 @@ describe("portfolio field controls", () => {
     expect(markup).toContain("Settings");
     expect(markup).toContain("See all");
     expect(markup).toContain("Dark");
-    expect(markup).toContain("Help");
+    expect(markup).toContain("Guide");
     expect(markup).not.toContain("Start");
   });
 });

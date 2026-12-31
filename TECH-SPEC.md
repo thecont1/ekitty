@@ -128,9 +128,9 @@ These are enforced in code, not convention:
 - Cat accessible names include the derived expression; the legend provides text equivalents for all three faces.
 - The shared scroll region is focusable, named, and padded so focused cats clear the fixed header and control bar. Search exposes one debounced polite status and Enter cycles matches without moving focus.
 - Controls meet a 44px minimum hit area; primary field controls are 56px high. Hover affordances have focus equivalents.
-- A skip link bypasses the cat list. Phone headers disclose secondary review content, Help uses a bottom sheet, and view changes announce the resulting headline.
+- A skip link bypasses the cat list. Phone headers disclose secondary review content, Guide uses a bottom sheet, and view changes announce the resulting headline.
 - Mr. Bungles reveals a privacy notice on first mouse hover, keyboard focus, or tap. The first activation only confirms the notice; a later activation sends the digest. The notice auto-dismisses and never remains over the field after sending.
-- Persistent field, drawer, legend, and detail text is at least 12px. Privacy and credit links live in Help and Settings rather than a low-contrast fixed footer.
+- Persistent field, drawer, legend, and detail text is at least 12px. Privacy and credit links live in Guide and Settings rather than a low-contrast fixed footer.
 
 ### Costume semantics
 
