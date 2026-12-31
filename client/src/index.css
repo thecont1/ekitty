@@ -337,6 +337,21 @@ input:focus-visible {
   bottom: 12px;
   z-index: 40;
 }
+
+@media (min-width: 768px) {
+  .mr-bungles {
+    top: max(12px, env(safe-area-inset-top));
+    right: 306px;
+    bottom: auto;
+  }
+}
+
+@media (min-width: 768px) and (max-width: 900px) {
+  .mr-bungles {
+    right: 276px;
+  }
+}
+
 .mr-bungles[data-empty="true"] {
   z-index: 56;
 }
