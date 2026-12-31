@@ -668,31 +668,29 @@ const PortfolioField = forwardRef<PortfolioFieldHandle, PortfolioFieldProps>(
     }, [layout, mode]);
     const fitScale = useMemo(() => {
       if (!layout) return 1;
-      const smallestBox = Math.min(
-        ...layout.cats.map(cat =>
-          Math.min(cat.box.right - cat.box.left, cat.box.bottom - cat.box.top)
-        )
+      return fitFieldScale(
+        layout,
+        sceneSize.width,
+        sceneSize.height,
+        24,
+        mode === "holdings" ? 45 : 0
       );
-      return Math.max(
-        fitFieldScale(layout, sceneSize.width, sceneSize.height),
-        45 / Math.max(1, smallestBox)
-      );
-    }, [layout, sceneSize]);
+    }, [layout, mode, sceneSize]);
     const scale = isWorldFit ? fitScale : 1;
     const worldWidth = isWorldFit
-      ? (layout?.width ?? sceneSize.width)
+      ? (layout?.width ?? sceneSize.width) * scale
       : Math.max(sceneSize.width, layout?.width ?? 0);
     const worldHeight = isWorldFit
-      ? (layout?.height ?? sceneSize.height)
+      ? (layout?.height ?? sceneSize.height) * scale
       : Math.max(sceneSize.height, layout?.height ?? 0);
     const offsetX = layout
       ? isWorldFit
-        ? Math.max(0, (sceneSize.width - layout.width * scale) / 2)
+        ? Math.max(0, (sceneSize.width - worldWidth) / 2)
         : Math.max(0, (sceneSize.width - layout.width) / 2)
       : 0;
     const offsetY = layout
       ? isWorldFit
-        ? Math.max(0, (sceneSize.height - layout.height * scale) / 2)
+        ? Math.max(0, (sceneSize.height - worldHeight) / 2)
         : Math.max(0, (sceneSize.height - layout.height) / 2)
       : 0;
     const pointsById = useMemo(

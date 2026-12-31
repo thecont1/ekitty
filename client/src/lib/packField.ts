@@ -329,12 +329,20 @@ export function fitFieldScale(
   field: PackResult,
   viewportWidth: number,
   viewportHeight: number,
-  padding = 24
+  padding = 24,
+  minTargetSize = 0
 ) {
   if (!field.width || !field.height) return 1;
-  return Math.min(
+  const fit = Math.min(
     1,
     Math.max(1, viewportWidth - padding * 2) / field.width,
     Math.max(1, viewportHeight - padding * 2) / field.height
   );
+  if (!minTargetSize || !field.cats.length) return fit;
+  const smallestBox = Math.min(
+    ...field.cats.map(cat =>
+      Math.min(cat.box.right - cat.box.left, cat.box.bottom - cat.box.top)
+    )
+  );
+  return Math.max(fit, minTargetSize / Math.max(1, smallestBox));
 }
