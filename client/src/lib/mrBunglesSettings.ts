@@ -61,8 +61,10 @@ export function saveMrBunglesSettings(
 export function clearMrBunglesSettings(storage: WritableStorage) {
   try {
     storage.removeItem(MR_BUNGLES_SETTINGS_KEY);
+    return true;
   } catch {
     // The in-memory settings still clear when storage is unavailable.
+    return false;
   }
 }
 

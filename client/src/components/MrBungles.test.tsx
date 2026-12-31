@@ -58,6 +58,7 @@ const render = (viewMode: PortfolioView = "holdings", empty = false) => {
       viewMode,
       darkMode: false,
       frozen: false,
+      settings: null,
       onShowMe: () => undefined,
       onSpeak: () => undefined,
     })
@@ -70,17 +71,17 @@ describe("Mr. Bungles trigger", () => {
     expect(holdings).toContain("<button");
     expect(holdings).toContain('type="button"');
     expect(holdings).toContain(
-      "Mr. Bungles, the Glass Kitty. Open provider setup to point to one holding."
+      "Ask Mr. Bungles, the Glass Kitty, to point to one holding."
     );
     expect(render("transactions")).toContain(
-      "Open provider setup to point to one purchase."
+      "Ask Mr. Bungles, the Glass Kitty, to point to one purchase."
     );
     expect(holdings).toContain('aria-disabled="false"');
     expect(holdings).not.toMatch(/<button[^>]*\sdisabled=/);
-    expect(holdings).toContain('aria-controls="mr-bungles-setup"');
+    expect(holdings).toContain('aria-controls="mr-bungles-utterance"');
     expect(holdings).toContain('aria-expanded="false"');
-    expect(holdings).toContain('aria-haspopup="dialog"');
-    expect(holdings).toContain('id="mr-bungles-setup"');
+    expect(holdings).not.toContain('aria-haspopup="dialog"');
+    expect(holdings).not.toContain('id="mr-bungles-setup"');
   });
 
   it("stays findable and operable when there is nothing to point to", () => {
@@ -137,22 +138,19 @@ describe("Mr. Bungles trigger", () => {
 
   it("keeps persistent polite status regions outside the hidden utterance panel", () => {
     const markup = render();
-    expect(markup.match(/role="status"/g)).toHaveLength(2);
+    expect(markup.match(/role="status"/g)).toHaveLength(1);
     expect(markup).toContain(
       'class="sr-only" role="status" aria-live="polite" aria-atomic="true"'
-    );
-    expect(markup).toContain(
-      'role="status" aria-live="polite" aria-atomic="true"'
     );
     const aside = markup.slice(
       markup.indexOf("<aside"),
       markup.indexOf("</aside>") + "</aside>".length
     );
     expect(aside).not.toContain('role="status"');
-    expect(markup).toContain('id="mr-bungles-base-url"');
-    expect(markup).toContain('id="mr-bungles-model"');
-    expect(markup).toContain('id="mr-bungles-api-key"');
-    expect(markup).toContain('type="password"');
+    expect(markup).not.toContain('id="mr-bungles-base-url"');
+    expect(markup).not.toContain('id="mr-bungles-model"');
+    expect(markup).not.toContain('id="mr-bungles-api-key"');
+    expect(markup).not.toContain('type="password"');
   });
 
   it("keeps the privacy notice hidden until interaction and requires confirmation", () => {
@@ -162,7 +160,7 @@ describe("Mr. Bungles trigger", () => {
     expect(markup).toContain('aria-describedby="mr-bungles-privacy-summary"');
     expect(markup).toContain('id="mr-bungles-privacy-summary"');
     expect(markup).toContain(
-      "only after you confirm. Click him to open provider setup."
+      "only after you confirm. Click him to ask."
     );
     expect(markup).toContain('href="/privacy"');
     const noticeTag = markup.match(

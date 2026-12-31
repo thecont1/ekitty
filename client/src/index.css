@@ -334,16 +334,6 @@ input:focus-visible {
   z-index: 40;
 }
 
-.mr-bungles-setup:modal {
-  overscroll-behavior: contain;
-}
-
-.mr-bungles-setup::backdrop {
-  overflow: hidden;
-  overscroll-behavior: contain;
-  background: rgb(0 0 0 / 0.38);
-}
-
 @media (min-width: 768px) {
   .mr-bungles {
     top: max(12px, env(safe-area-inset-top));

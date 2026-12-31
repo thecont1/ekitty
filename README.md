@@ -27,7 +27,7 @@ No dashboards, no tickers, no logins. Just cats that mean something.
 
 ## Mr. Bungles
 
-Mr. Bungles, the Glass Kitty, points rather than chats. Click his perch to open provider setup, choose an OpenAI-compatible base URL and model, and enter your API key. Setup is saved only in this browser's local storage; **Clear setup** removes it. **Save & ask Mr. Bungles** sends one blunt, digest-grounded request, and **Show me** focuses the exact holding or purchase. He follows the active view and filters, speaks only supplied facts, and never accepts replies. The raw CSV is never sent, and cached replies last one minute.
+Mr. Bungles, the Glass Kitty, points rather than chats. Open **Settings → Mr. Bungles** to choose an OpenAI-compatible base URL and model, and enter your API key. Setup is saved only in this browser's local storage; **Clear setup** removes it. Clicking Mr. Bungles sends one blunt, digest-grounded request, and **Show me** focuses the exact holding or purchase. He follows the active view and filters, speaks only supplied facts, and never accepts replies. The raw CSV is never sent, and cached replies last one minute.
 
 ## Bring your own data
 
@@ -46,7 +46,7 @@ Two ways to load it:
 
 When replacing `portfolio.csv`, also update or remove `client/public/data/portfolio-meta.json`. Its `pricesAsOf` date must describe the replacement CSV; otherwise the header will show a stale price date.
 
-Your CSV stays in your browser. There is no account, server database, or sync. The app remembers imports and Mr. Bungles provider setup locally; only an explicit **Save & ask Mr. Bungles** action sends the limited digest described above.
+Your CSV stays in your browser. There is no account, server database, or sync. The app remembers imports and Mr. Bungles provider setup locally; only an explicit click on Mr. Bungles sends the limited digest described above.
 
 ## Price freshness
 
@@ -104,7 +104,7 @@ Mr. Bungles uses the provider details saved by the user in this browser. Self-ho
 
 ## Privacy
 
-Portfolio parsing, calculations, costumes, and storage run locally. Provider URL, model, and API key are stored only in this browser's local storage; there is no central settings repository. **Save & ask Mr. Bungles** sends that configuration plus company labels, selected holding/purchase facts, totals, view/lens and scope flags to the app relay and configured model provider; the raw CSV and lot arrays are not sent. The relay keeps a bounded, in-memory reply cache for one minute and does not log digests or keys. Provider retention is governed by that provider. Font requests and optional self-hosted analytics remain separate — see `.env.example`.
+Portfolio parsing, calculations, costumes, and storage run locally. Provider URL, model, and API key are stored only in this browser's local storage; there is no central settings repository. Clicking Mr. Bungles sends that configuration plus company labels, selected holding/purchase facts, totals, view/lens and scope flags to the app relay and configured model provider; the raw CSV and lot arrays are not sent. The relay keeps a bounded, in-memory reply cache for one minute and does not log digests or keys. Provider retention is governed by that provider. Font requests and optional self-hosted analytics remain separate — see `.env.example`.
 
 ## Credits & license
 

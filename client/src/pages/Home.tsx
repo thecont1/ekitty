@@ -32,6 +32,12 @@ import {
 } from "@/lib/portfolioCostumes";
 import { buildMrBunglesDigest } from "@/lib/mrBunglesDigest";
 import {
+  clearMrBunglesSettings,
+  loadMrBunglesSettings,
+  saveMrBunglesSettings,
+} from "@/lib/mrBunglesSettings";
+import type { MrBunglesSettings } from "@shared/mrBungles";
+import {
   getMarketProfile,
   type MarketProfile,
   type MarketProfileId,
@@ -153,6 +159,14 @@ export default function Home() {
   });
   const marketProfile = getMarketProfile(marketId);
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [mrBunglesSettings, setMrBunglesSettings] =
+    useState<MrBunglesSettings | null>(() =>
+      typeof window === "undefined"
+        ? null
+        : loadMrBunglesSettings(window.localStorage)
+    );
+  const [mrBunglesProviderDirty, setMrBunglesProviderDirty] =
+    useState(false);
   const [legendOpen, setLegendOpen] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [focusedCompany, setFocusedCompany] = useState<string | null>(null);
@@ -294,6 +308,7 @@ export default function Home() {
   }, []);
 
   const openDrawer = useCallback(() => {
+    setMrBunglesProviderDirty(false);
     drawerInvokerRef.current =
       litterboxRef.current ??
       (document.activeElement instanceof HTMLElement &&
@@ -304,12 +319,32 @@ export default function Home() {
   }, []);
 
   const closeDrawer = useCallback(() => {
+    if (
+      mrBunglesProviderDirty &&
+      !window.confirm("Discard unsaved provider setup changes?")
+    )
+      return;
+    setMrBunglesProviderDirty(false);
     setDrawerOpen(false);
     requestAnimationFrame(() =>
       (drawerInvokerRef.current ?? litterboxRef.current)?.focus({
         preventScroll: true,
       })
     );
+  }, [mrBunglesProviderDirty]);
+
+  const saveMrBunglesProvider = useCallback(
+    (next: Omit<MrBunglesSettings, "apiKey">, apiKey: string) => {
+      const stored = { ...next, apiKey: apiKey.trim() };
+      setMrBunglesSettings(stored);
+      return saveMrBunglesSettings(window.localStorage, stored);
+    },
+    []
+  );
+
+  const clearMrBunglesProvider = useCallback(() => {
+    setMrBunglesSettings(null);
+    return clearMrBunglesSettings(window.localStorage);
   }, []);
 
   const toggleFind = useCallback(() => {
@@ -1248,6 +1283,10 @@ export default function Home() {
           }}
           visibleKittyCount={fieldPoints.length}
           loadedLotCount={eligibleRecords.length}
+          mrBunglesSettings={mrBunglesSettings}
+          onSaveMrBunglesSettings={saveMrBunglesProvider}
+          onClearMrBunglesSettings={clearMrBunglesProvider}
+          onMrBunglesSettingsDirtyChange={setMrBunglesProviderDirty}
         />
         <MrBungles
           digest={mrBunglesDigest}
@@ -1255,6 +1294,7 @@ export default function Home() {
           darkMode={darkMode}
           frozen={effectiveFrozen}
           suspended={drawerOpen || legendOpen || Boolean(selectedId)}
+          settings={mrBunglesSettings}
           onShowMe={focusMrBunglesTarget}
           onSpeak={() => {
             setSelectedId(null);

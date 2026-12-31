@@ -5,6 +5,7 @@
 
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { Switch } from "@/components/ui/switch";
+import MrBunglesProviderForm from "./MrBunglesProviderForm";
 import { FileUp, ImageDown, Pause, Play } from "lucide-react";
 import flagIcon from "@/assets/checkered-flag.svg";
 import { VISUAL_LENS_COPY, type VisualLens } from "@/lib/portfolioVisuals";
@@ -16,6 +17,7 @@ import {
   type MarketProfileId,
 } from "@shared/marketProfiles";
 import { useState, type CSSProperties } from "react";
+import type { MrBunglesSettings } from "@shared/mrBungles";
 
 type ViewMode = "holdings" | "transactions";
 type TaxFilter = "all" | "highlight" | "isolate";
@@ -56,6 +58,13 @@ type PortfolioDrawerProps = {
   onRestore: () => void;
   visibleKittyCount: number;
   loadedLotCount: number;
+  mrBunglesSettings: MrBunglesSettings | null;
+  onSaveMrBunglesSettings: (
+    settings: Omit<MrBunglesSettings, "apiKey">,
+    apiKey: string
+  ) => boolean;
+  onClearMrBunglesSettings: () => boolean;
+  onMrBunglesSettingsDirtyChange: (dirty: boolean) => void;
 };
 
 export default function PortfolioDrawer({
@@ -94,6 +103,10 @@ export default function PortfolioDrawer({
   onRestore,
   visibleKittyCount,
   loadedLotCount,
+  mrBunglesSettings,
+  onSaveMrBunglesSettings,
+  onClearMrBunglesSettings,
+  onMrBunglesSettingsDirtyChange,
 }: PortfolioDrawerProps) {
   const [viewStatus, setViewStatus] = useState("");
   const directTextClass = darkMode ? "text-stone-300" : "text-stone-700";
@@ -142,7 +155,7 @@ export default function PortfolioDrawer({
         }}
         className={
           darkMode
-            ? "dark z-[70] w-[min(468px,94vw)] gap-0 overflow-hidden border-l border-[#25383d] bg-[#101617] p-0 pt-[5rem] pb-[calc(4rem+env(safe-area-inset-bottom))] shadow-none sm:max-w-none [&>button]:right-3 [&>button]:top-3 [&>button]:grid [&>button]:h-11 [&>button]:w-11 [&>button]:place-items-center [&>button]:rounded-full [&>button]:opacity-100"
+            ? "dark z-[70] w-[min(468px,94vw)] gap-0 overflow-hidden border-l border-[#25383d] bg-[#101617] text-stone-100 p-0 pt-[5rem] pb-[calc(4rem+env(safe-area-inset-bottom))] shadow-none sm:max-w-none [&>button]:right-3 [&>button]:top-3 [&>button]:grid [&>button]:h-11 [&>button]:w-11 [&>button]:place-items-center [&>button]:rounded-full [&>button]:opacity-100"
             : "z-[70] w-[min(468px,94vw)] gap-0 overflow-hidden border-l border-stone-200 bg-[#faf9f5] p-0 pt-[5rem] pb-[calc(4rem+env(safe-area-inset-bottom))] shadow-none sm:max-w-none [&>button]:right-3 [&>button]:top-3 [&>button]:grid [&>button]:h-11 [&>button]:w-11 [&>button]:place-items-center [&>button]:rounded-full [&>button]:opacity-100"
         }
       >
@@ -318,7 +331,7 @@ export default function PortfolioDrawer({
             <h3 id="drawer-tax-lens-title" className="control-label">
               Tax-loss lens
             </h3>
-            <div className="mt-3 grid grid-cols-3 rounded-xl border border-stone-200 bg-white p-1">
+            <div className="mt-3 grid grid-cols-3 rounded-xl border border-stone-200 bg-white p-1 dark:border-[#49636a] dark:bg-[#142022]">
               {(
                 [
                   ["all", "All"],
@@ -407,6 +420,22 @@ export default function PortfolioDrawer({
                 onCheckedChange={setShowPnlBadges}
               />
             </div>
+          </section>
+          <section aria-labelledby="drawer-mr-bungles-title">
+            <h3 id="drawer-mr-bungles-title" className="control-label">
+              Mr. Bungles
+            </h3>
+            <p className={`mt-2 ${directMutedClass}`}>
+              Provider details stay in this browser. Click Mr. Bungles on the
+              field to ask for one grounded directive.
+            </p>
+            <MrBunglesProviderForm
+              darkMode={darkMode}
+              settings={mrBunglesSettings}
+              onSave={onSaveMrBunglesSettings}
+              onClear={onClearMrBunglesSettings}
+              onDirtyChange={onMrBunglesSettingsDirtyChange}
+            />
           </section>
           <section aria-labelledby="drawer-ornaments-title">
             <h3 id="drawer-ornaments-title" className="control-label">

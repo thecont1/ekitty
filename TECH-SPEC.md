@@ -135,7 +135,7 @@ These are enforced in code, not convention:
 - The shared scroll region is focusable, named, and padded so focused cats clear the fixed header and control bar. Search exposes one debounced polite status and Enter cycles matches without moving focus.
 - Controls meet a 44px minimum hit area; primary field controls are 56px high. Hover affordances have focus equivalents.
 - A skip link bypasses the cat list. Phone headers disclose secondary review content, Guide uses a bottom sheet, and view changes announce the resulting headline.
-- Mr. Bungles opens a native modal provider-setup dialog from his perch. The form stores provider URL, model, and API key only in browser local storage, validates fields independently, and requires explicit **Save & ask** confirmation before sending the digest.
+- Mr. Bungles provider controls live inline in **Settings → Mr. Bungles**. The form stores provider URL, model, and API key only in browser local storage and validates fields independently. Clicking the perch sends the digest directly with the saved configuration.
 - Persistent field, drawer, legend, and detail text is at least 12px. Privacy and credit links live in Guide and Settings rather than a low-contrast fixed footer.
 
 ### Costume semantics
@@ -184,7 +184,7 @@ The design language ("Inkfield Menagerie", documented in `ideas.md`) drives seve
 
 ### Mr. Bungles
 
-Mr. Bungles is an optional, request-only AI commentary feature: the Glass Kitty perch opens provider setup, and **Save & ask** returns one grounded directive.
+Mr. Bungles is an optional, request-only AI commentary feature: provider setup lives in Settings, and clicking the Glass Kitty returns one grounded directive.
 
 - **Digest construction is client-side and validated twice.** `shared/mrBungles.ts` defines a strict Zod schema for the digest and the reply; the client and endpoint separately enforce a 32 KiB request limit. The digest carries at most 13 targets: the union of the top 3 by concentration, worst losers, best gainers (by absolute P&L), and day movers (by absolute percent), plus one quiet curiosity. Holdings use company totals; transactions use the exact lot. Totals cover the full ETF-filtered portfolio, while targets respect the active search and tax-isolate filters.
 - **The model selects, never writes.** The system/wire contract in `server/mr-bungles-prompt.ts` instructs the model to return exactly one of the digest's precomputed, grounded utterances — not a freeform financial forecast. The response is validated verbatim against the digest on the server _and_ again in the client. The persona has no chat channel, signature, or disclaimer; the single app-level disclaimer lives in the portfolio legend.

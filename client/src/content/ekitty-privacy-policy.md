@@ -22,9 +22,9 @@ Your portfolio file is parsed locally and stays inside your browser's local stor
 
 ## What Mr. Bungles sends — and only when you ask
 
-Mr. Bungles answers on request, powered by the OpenAI-compatible provider you enter in his setup panel. A self-hoster may also supply server defaults, but browser setup takes precedence.
+Mr. Bungles answers on request, powered by the OpenAI-compatible provider you enter under **Settings → Mr. Bungles**. A self-hoster may also supply server defaults, but browser setup takes precedence.
 
-When you click **Save & ask Mr. Bungles** — and only then — your provider configuration and a digest of about one screen's worth of numbers travel through the app relay to that service:
+When you click Mr. Bungles — and only then — your provider configuration and a digest of about one screen's worth of numbers travel through the app relay to that service:
 
 - portfolio totals (invested amount, current value, net P&L)
 - a handful of holdings by name, with their currency figures and calculated statuses
@@ -43,7 +43,7 @@ Self-hosters may optionally configure a server-side fallback key through environ
 The only third parties ekitty contacts:
 
 1. **Google Fonts**, for two typefaces (your browser shares its IP with fonts.google.com, as with any font request), unless you self-host the fonts.
-2. **The AI provider you configure in Mr. Bungles setup**, only upon clicking **Save & ask Mr. Bungles**.
+2. **The AI provider you configure under Settings → Mr. Bungles**, only upon clicking Mr. Bungles.
 3. **The deployment's analytics endpoint**, only when the deployment has opted in — ekitty ships with analytics off by default; an enabled deployment sends Umami page-view and navigation telemetry to its configured endpoint, never portfolio data.
 
 Any processing of the digest by the AI provider is governed by the deployment's agreement with that provider. Self-hosters choose a provider whose terms suit them; that freedom is the entire point of the bring-your-own-deployment design.

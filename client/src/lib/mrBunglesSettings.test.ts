@@ -58,16 +58,16 @@ describe("Mr. Bungles settings", () => {
   it("clears stored settings even when storage is unavailable", () => {
     const local = storage();
     saveMrBunglesSettings(local, defaultMrBunglesSettings("morph"));
-    clearMrBunglesSettings(local);
+    expect(clearMrBunglesSettings(local)).toBe(true);
     expect(loadMrBunglesSettings(local)).toBeNull();
-    expect(() =>
+    expect(
       clearMrBunglesSettings({
         setItem: () => undefined,
         removeItem: () => {
           throw new Error("blocked");
         },
       })
-    ).not.toThrow();
+    ).toBe(false);
   });
 
   it("validates model and provider URL without exposing the key", () => {

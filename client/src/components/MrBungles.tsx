@@ -3,12 +3,7 @@ import { X } from "lucide-react";
 import PortfolioKittySvg from "./PortfolioKittySvg";
 import { getPortfolioOverlayTheme } from "@/lib/portfolioOverlayTheme";
 import { MrBunglesClientError, requestMrBungles } from "@/lib/mrBunglesClient";
-import {
-  clearMrBunglesSettings,
-  loadMrBunglesSettings,
-  saveMrBunglesSettings,
-  toMrBunglesProviderConfig,
-} from "@/lib/mrBunglesSettings";
+import { toMrBunglesProviderConfig } from "@/lib/mrBunglesSettings";
 import {
   MR_BUNGLES_CLIENT_TIMEOUT_MS,
   MR_BUNGLES_ERRORS,
@@ -17,7 +12,6 @@ import {
   type MrBunglesSettings,
 } from "@shared/mrBungles";
 import type { PortfolioView } from "@/lib/portfolioCostumes";
-import MrBunglesSetupDialog from "./MrBunglesSetupDialog";
 
 type MrBunglesProps = {
   digest: MrBunglesDigest | null;
@@ -25,6 +19,7 @@ type MrBunglesProps = {
   darkMode: boolean;
   frozen: boolean;
   suspended?: boolean;
+  settings: MrBunglesSettings | null;
   onShowMe: (targetId: string) => void;
   onSpeak: () => void;
 };
@@ -159,6 +154,7 @@ export default function MrBungles({
   darkMode,
   frozen,
   suspended = false,
+  settings,
   onShowMe,
   onSpeak,
 }: MrBunglesProps) {
@@ -167,12 +163,6 @@ export default function MrBungles({
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [ignored, setIgnored] = useState(false);
-  const [setupOpen, setSetupOpen] = useState(false);
-  const [settings, setSettings] = useState<MrBunglesSettings | null>(() =>
-    typeof window === "undefined"
-      ? null
-      : loadMrBunglesSettings(window.localStorage)
-  );
   const [noticeOpen, setNoticeOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement | null>(null);
   const triggerRef = useRef<HTMLButtonElement | null>(null);
@@ -272,6 +262,11 @@ export default function MrBungles({
     if (!displayed || suspended) return;
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
+      if (
+        rootRef.current &&
+        !rootRef.current.contains(document.activeElement)
+      )
+        return;
       event.preventDefault();
       event.stopImmediatePropagation();
       dismiss(true);
@@ -305,7 +300,6 @@ export default function MrBungles({
     if (!suspended) return;
     hideNotice(false);
     dismiss(false);
-    setSetupOpen(false);
   }, [dismiss, hideNotice, suspended]);
 
   useEffect(() => {
@@ -328,31 +322,7 @@ export default function MrBungles({
     };
   }, [hideNotice, noticeOpen, suspended]);
 
-  const saveSetup = (
-    next: Omit<MrBunglesSettings, "apiKey">,
-    apiKey: string
-  ) => {
-    const stored = { ...next, apiKey: apiKey.trim() };
-    setSettings(stored);
-    return typeof window !== "undefined"
-      ? saveMrBunglesSettings(window.localStorage, stored)
-      : false;
-  };
-
-  const clearSetup = () => {
-    setSettings(null);
-    if (typeof window !== "undefined")
-      clearMrBunglesSettings(window.localStorage);
-  };
-
-  const openSetup = () => {
-    if (pendingAbort.current) return;
-    hideNotice();
-    dismiss(false);
-    setSetupOpen(true);
-  };
-
-  const ask = (configured: MrBunglesSettings) => {
+  const ask = () => {
     setIgnored(false);
     armIdleTimer();
     if (!digest) {
@@ -379,7 +349,7 @@ export default function MrBungles({
     requestMrBungles(
       digest,
       controller.signal,
-      toMrBunglesProviderConfig(configured)
+      settings ? toMrBunglesProviderConfig(settings) : undefined
     )
       .then(result => {
         if (!controller.signal.aborted && mounted.current) setReply(result);
@@ -408,13 +378,10 @@ export default function MrBungles({
       });
   };
 
-  const handleAsk = (
-    configured: Omit<MrBunglesSettings, "apiKey">,
-    apiKey: string
-  ) => {
-    saveSetup(configured, apiKey);
-    setSetupOpen(false);
-    ask({ ...configured, apiKey: apiKey.trim() });
+  const activate = () => {
+    if (pendingAbort.current) return;
+    hideNotice();
+    ask();
   };
 
   return (
@@ -432,13 +399,12 @@ export default function MrBungles({
       <button
         ref={triggerRef}
         type="button"
-        aria-label={`Mr. Bungles, the Glass Kitty. Open provider setup to point to one ${noun}.`}
+        aria-label={`Ask Mr. Bungles, the Glass Kitty, to point to one ${noun}.`}
         aria-disabled={busy}
-        aria-haspopup="dialog"
-        aria-expanded={setupOpen}
-        aria-controls="mr-bungles-setup"
+        aria-expanded={displayed}
+        aria-controls="mr-bungles-utterance"
         aria-describedby="mr-bungles-privacy-summary"
-        title="Mr. Bungles, the Glass Kitty — provider setup and grounded commentary."
+        title="Ask Mr. Bungles for one grounded directive."
         onPointerDown={event => event.stopPropagation()}
         onPointerEnter={event => {
           if (event.pointerType === "mouse" && !displayed) {
@@ -453,7 +419,7 @@ export default function MrBungles({
             event.currentTarget.matches(":focus-visible");
           if (!displayed && !suppressNoticeRevealRef.current) revealNotice();
         }}
-        onClick={openSetup}
+        onClick={activate}
         className="grid h-20 w-20 place-items-center content-center gap-0.5 rounded-full border-0 bg-transparent shadow-[0_0_30px_18px_rgba(255,255,255,0.88)] outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] md:h-24 md:w-24 lg:h-32 lg:w-32 dark:shadow-[0_0_30px_18px_rgba(255,255,255,0.32)]"
       >
         <span
@@ -493,7 +459,7 @@ export default function MrBungles({
         <div className="flex items-start gap-2">
           <p className="min-w-0 flex-1">
             Mr. Bungles sends a small portfolio digest to the configured AI
-            provider only after you confirm. Click him to open provider setup.{" "}
+            provider only after you confirm. Click him to ask.{" "}
             <a
               href="/privacy"
               className="underline decoration-current underline-offset-2 outline-none focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
@@ -576,17 +542,6 @@ export default function MrBungles({
       >
         {busy ? "Mr. Bungles is looking." : (error ?? reply?.utterance ?? "")}
       </div>
-      <MrBunglesSetupDialog
-        open={setupOpen}
-        darkMode={darkMode}
-        settings={settings}
-        apiKey={settings?.apiKey ?? ""}
-        canAsk={Boolean(digest?.directives.length)}
-        onClose={() => setSetupOpen(false)}
-        onSave={saveSetup}
-        onClear={clearSetup}
-        onAsk={handleAsk}
-      />
     </div>
   );
 }
