@@ -141,16 +141,12 @@ input:focus-visible {
 }
 
 .control-label {
-  font-family: "DM Mono", ui-monospace, monospace;
-  font-size: 12px;
+  font-family: "Fraunces", Georgia, serif;
+  font-size: 1.25rem;
   font-weight: 500;
-  letter-spacing: 0.19em;
-  text-transform: uppercase;
-  color: #57534e;
-}
-
-.dark .control-label {
-  color: #a6a09b;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  color: inherit;
 }
 
 .field-label {
