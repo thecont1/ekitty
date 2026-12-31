@@ -58,7 +58,7 @@ export type CatGlyphProps = VisiblePoint & {
   costumes?: readonly CostumeId[];
   marketProfile?: MarketProfile;
   onHover: () => void;
-  onLeave: () => void;
+  onLeave: (relatedTarget?: Node | null) => void;
   onFocused?: (id: string) => void;
   onClick: (id: string) => void;
   guidedFilterActive?: boolean;
@@ -243,13 +243,13 @@ export const CatGlyph = memo(function CatGlyph({
         onHover();
         triggerReaction();
       }}
-      onMouseLeave={onLeave}
+      onMouseLeave={event => onLeave(event.relatedTarget as Node | null)}
       onFocus={() => {
         onHover();
         onFocused?.(point.id);
         triggerReaction();
       }}
-      onBlur={onLeave}
+      onBlur={event => onLeave(event.relatedTarget as Node | null)}
       onPointerDown={event => event.stopPropagation()}
       onClick={() => {
         triggerReaction();
@@ -346,7 +346,7 @@ export const CatGlyph = memo(function CatGlyph({
           {point.taxSensitive && (
             <span
               aria-hidden="true"
-              className="absolute left-[calc(44%-8px)] top-[54%] h-[10%] min-h-[12px] w-[10%] min-w-[12px] rounded-full border-[1.25px] border-black bg-[#D8AE37] shadow-[0_0_0_1px_rgba(255,255,255,.65)]"
+              className="absolute left-1/2 top-1/2 h-[10%] min-h-[12px] w-[10%] min-w-[12px] -translate-x-1/2 -translate-y-1/2 rounded-full border-[1.25px] border-black bg-[#D8AE37] shadow-[0_0_0_1px_rgba(255,255,255,.65)]"
             />
           )}
           {(showBadges || (layout && !layout.showLabel)) && (

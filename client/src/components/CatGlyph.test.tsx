@@ -21,10 +21,10 @@ function point(pnlPercent: number): PortfolioPoint {
   };
 }
 
-function render(pnlPercent: number) {
+function render(pnlPercent: number, taxSensitive = false) {
   return renderToStaticMarkup(
     createElement(CatGlyph, {
-      point: point(pnlPercent),
+      point: { ...point(pnlPercent), taxSensitive },
       size: 100,
       stroke: 2.4,
       pigment: {
@@ -82,5 +82,12 @@ describe("cat expressions", () => {
       expect(markup).not.toContain("<image");
       expect(markup).not.toContain("<text");
     });
+  });
+
+  it("centers the tax medallion on the cat holder", () => {
+    const markup = render(0, true);
+    expect(markup).toContain("bg-[#D8AE37]");
+    expect(markup).toContain("left-1/2 top-1/2");
+    expect(markup).toContain("-translate-x-1/2 -translate-y-1/2");
   });
 });
