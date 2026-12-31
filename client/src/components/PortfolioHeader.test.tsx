@@ -33,7 +33,7 @@ function render(
       questions: [
         { id: "deep-losses", label: "Deep losses", count: 1 },
         { id: "bangers", label: "Bangers", count: 2 },
-        { id: "moved-five-percent", label: "Moved ±5% day", count: 3 },
+        { id: "moved-five-percent", label: "±5% today", count: 3 },
         { id: "tax-review", label: "Tax review", count: 3 },
       ],
       activeQuestion: null,
@@ -68,7 +68,7 @@ describe("portfolio header", () => {
     const markup = render({ activeQuestion: "deep-losses" });
     expect(markup).toContain("Deep losses");
     expect(markup).toContain("Bangers");
-    expect(markup).toContain("Moved ±5% day");
+    expect(markup).toContain("±5% today");
     expect(markup).toContain("Tax review");
     expect(markup).toContain('aria-pressed="true"');
     expect(markup).toContain(

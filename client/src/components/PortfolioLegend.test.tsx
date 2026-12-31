@@ -40,7 +40,7 @@ describe("PortfolioLegend copy", () => {
     const markup = renderLegend();
     expect(markup).toContain("Bangers");
     expect(markup).toContain("Return above 30%.");
-    expect(markup).toContain("Moved ±5% day");
+    expect(markup).toContain("±5% today");
     expect(markup).toContain(
       "Verified previous-close move of at least 5% in one trading day."
     );

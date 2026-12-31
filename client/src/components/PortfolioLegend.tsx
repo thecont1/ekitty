@@ -228,7 +228,7 @@ export default function PortfolioLegend({
               <dd>Return above 30%.</dd>
             </div>
             <div className="grid grid-cols-[96px_minmax(0,1fr)] gap-3">
-              <dt className="font-semibold text-current">Moved ±5% day</dt>
+              <dt className="font-semibold text-current">±5% today</dt>
               <dd>
                 Verified previous-close move of at least 5% in one trading day.
               </dd>

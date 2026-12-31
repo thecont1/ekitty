@@ -80,7 +80,7 @@ export function getPortfolioOpening(
   if (hasDayChangeData && moverCount > 0) {
     questions.push({
       id: "moved-five-percent",
-      label: "Moved ±5% day",
+      label: "±5% today",
       count: moverCount,
     });
   }

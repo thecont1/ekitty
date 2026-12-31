@@ -57,7 +57,7 @@ describe("portfolio opening", () => {
       questions: [
         { id: "deep-losses", label: "Deep losses", count: 1 },
         { id: "bangers", label: "Bangers", count: 1 },
-        { id: "moved-five-percent", label: "Moved ±5% day", count: 1 },
+        { id: "moved-five-percent", label: "±5% today", count: 1 },
         { id: "tax-review", label: "Tax review", count: 1 },
       ],
     });

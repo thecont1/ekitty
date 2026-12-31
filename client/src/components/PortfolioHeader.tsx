@@ -214,7 +214,7 @@ export default function PortfolioHeader({
                       type="button"
                       aria-pressed={activeQuestion === question.id}
                       onClick={() => onQuestionToggle(question.id)}
-                      className={`min-h-11 rounded-full border px-3 py-2 font-mono text-[12px] leading-4 transition active:scale-[.98] ${
+                      className={`min-h-11 rounded-full border px-3 py-2 font-mono text-[12px]! leading-4! transition active:scale-[.98] ${
                         activeQuestion === question.id
                           ? "border-stone-900 bg-stone-900 text-white dark:border-stone-100 dark:bg-stone-100 dark:text-stone-900"
                           : darkMode
