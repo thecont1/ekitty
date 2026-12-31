@@ -796,6 +796,12 @@ export default function Home() {
     <>
       <a
         href="#after-kitty-field"
+        onClick={event => {
+          const target = document.getElementById("after-kitty-field");
+          if (!target) return;
+          event.preventDefault();
+          target.focus({ preventScroll: true });
+        }}
         className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[100] focus:rounded-lg focus:bg-stone-900 focus:px-4 focus:py-3 focus:text-sm focus:text-white focus:outline focus:outline-2 focus:outline-offset-2 focus:outline-[var(--focus-ring)] dark:focus:bg-stone-100 dark:focus:text-stone-900"
       >
         Skip past kitty field
@@ -910,13 +916,9 @@ export default function Home() {
         <div className="sr-only" role="status" aria-atomic="true">
           {searchStatus}
         </div>
-        <div
-          key={viewStatus.sequence}
-          className="sr-only"
-          role="status"
-          aria-atomic="true"
-        >
+        <div className="sr-only" role="status" aria-atomic="true">
           {viewStatus.text}
+          {viewStatus.sequence % 2 === 1 ? "\u00a0" : ""}
         </div>
         <div className="sr-only" role="status" aria-atomic="true">
           {uploadNotice?.message ?? ""}

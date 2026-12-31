@@ -116,6 +116,27 @@ describe("packField Holdings", () => {
       aspect: 0.75,
       margin: { left: 24, right: 24, top: 340, bottom: 150 },
     });
+    expect(getHoldingsFieldOptions(700)).toEqual({
+      minSize: 64,
+      maxSize: 300,
+      gap: 14,
+      aspect: 1.6,
+      margin: { left: 24, right: 48, top: 340, bottom: 120 },
+    });
+    expect(getHoldingsFieldOptions(767)).toEqual({
+      minSize: 64,
+      maxSize: 300,
+      gap: 14,
+      aspect: 1.6,
+      margin: { left: 24, right: 48, top: 340, bottom: 120 },
+    });
+    expect(getHoldingsFieldOptions(768)).toEqual({
+      minSize: 64,
+      maxSize: 300,
+      gap: 14,
+      aspect: 1.6,
+      margin: { left: 384, right: 48, top: 168, bottom: 120 },
+    });
   });
 
   it.each([1280, 1440, 1920, 390])(
@@ -242,6 +263,33 @@ describe("packTimeline Transactions", () => {
       perColumn: 6,
       lineGap: 24,
       margin: { left: 24, right: 24, top: 340, bottom: 150 },
+    });
+    expect(getTimelineFieldOptions(700)).toEqual({
+      minSize: 64,
+      maxSize: 190,
+      gap: 12,
+      emptyWidth: 56,
+      perColumn: 5,
+      lineGap: 26,
+      margin: { left: 24, right: 48, top: 340, bottom: 120 },
+    });
+    expect(getTimelineFieldOptions(767)).toEqual({
+      minSize: 64,
+      maxSize: 190,
+      gap: 12,
+      emptyWidth: 56,
+      perColumn: 5,
+      lineGap: 26,
+      margin: { left: 24, right: 48, top: 340, bottom: 120 },
+    });
+    expect(getTimelineFieldOptions(768)).toEqual({
+      minSize: 64,
+      maxSize: 190,
+      gap: 12,
+      emptyWidth: 56,
+      perColumn: 5,
+      lineGap: 26,
+      margin: { left: 384, right: 48, top: 168, bottom: 120 },
     });
   });
 

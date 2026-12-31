@@ -936,8 +936,9 @@ const PortfolioField = forwardRef<PortfolioFieldHandle, PortfolioFieldProps>(
       (behavior: ScrollBehavior = "auto") => {
         const scroller = scrollerRef.current;
         if (!scroller || !layout) return;
+        const compactHeader = window.innerWidth < 768;
         const bottomControls = window.innerWidth <= 661;
-        const topBoundary = bottomControls ? headerBottom + 12 : 12;
+        const topBoundary = compactHeader ? headerBottom + 12 : 12;
         const bottomBoundary = window.innerHeight - (bottomControls ? 92 : 12);
         const safeCenterY = (topBoundary + bottomBoundary) / 2;
         if (mode === "holdings") {
@@ -1437,8 +1438,15 @@ const PortfolioField = forwardRef<PortfolioFieldHandle, PortfolioFieldProps>(
         pendingDetailsFocusRef.current = true;
       }
       if (detailsOpen && pendingDetailsFocusRef.current) {
-        detailsHeadingRef.current?.focus({ preventScroll: true });
-        pendingDetailsFocusRef.current = false;
+        const active = document.activeElement;
+        const navigation =
+          active instanceof Element
+            ? active.closest("[data-company-navigation]")
+            : null;
+        if (!navigation) {
+          detailsHeadingRef.current?.focus({ preventScroll: true });
+          pendingDetailsFocusRef.current = false;
+        }
       }
       previousSelectedRef.current = selectedId;
     }, [detailsOpen, selectedId]);
@@ -1614,7 +1622,9 @@ const PortfolioField = forwardRef<PortfolioFieldHandle, PortfolioFieldProps>(
             onClick={() => {
               onClearCompany();
               setCompanyPurchaseId(null);
-              scrollerRef.current?.focus({ preventScroll: true });
+              if (embedded)
+                detailsHeadingRef.current?.focus({ preventScroll: true });
+              else scrollerRef.current?.focus({ preventScroll: true });
             }}
             className="grid min-h-11 min-w-11 place-items-center rounded-full transition active:scale-95"
           >
