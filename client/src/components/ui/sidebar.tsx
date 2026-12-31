@@ -40,7 +40,10 @@ type SidebarContextProps = {
   toggleSidebar: () => void;
 };
 
-export function readSidebarOpen(storage: Pick<Storage, "getItem"> | undefined, fallback: boolean) {
+export function readSidebarOpen(
+  storage: Pick<Storage, "getItem"> | undefined,
+  fallback: boolean
+) {
   try {
     const stored = storage?.getItem(SIDEBAR_STORAGE_KEY);
     return stored === "true" ? true : stored === "false" ? false : fallback;
@@ -78,7 +81,12 @@ function SidebarProvider({
 
   // This is the internal state of the sidebar.
   // We use openProp and setOpenProp for control from outside the component.
-  const [_open, _setOpen] = React.useState(() => readSidebarOpen(typeof window === "undefined" ? undefined : window.localStorage, defaultOpen));
+  const [_open, _setOpen] = React.useState(() =>
+    readSidebarOpen(
+      typeof window === "undefined" ? undefined : window.localStorage,
+      defaultOpen
+    )
+  );
   const open = openProp ?? _open;
   const setOpen = React.useCallback(
     (value: boolean | ((value: boolean) => boolean)) => {
@@ -740,6 +748,5 @@ export {
   SidebarRail,
   SidebarSeparator,
   SidebarTrigger,
-  useSidebar
+  useSidebar,
 };
-

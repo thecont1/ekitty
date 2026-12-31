@@ -13,6 +13,15 @@ describe("sidebar persisted state", () => {
     expect(readSidebarOpen(storage(null), true)).toBe(true);
     expect(readSidebarOpen(storage("garbage"), false)).toBe(false);
     expect(readSidebarOpen(undefined, true)).toBe(true);
-    expect(readSidebarOpen({ getItem: () => { throw new Error("blocked"); } }, false)).toBe(false);
+    expect(
+      readSidebarOpen(
+        {
+          getItem: () => {
+            throw new Error("blocked");
+          },
+        },
+        false
+      )
+    ).toBe(false);
   });
 });
