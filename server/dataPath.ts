@@ -12,13 +12,22 @@ export type DataFileReadResult =
  * Request URLs are untrusted: discard query strings, decode once, reject path
  * separators, and verify containment after normalization.
  */
-export function resolveDataFile(dataRoot: string, requestUrl: string | undefined): string | undefined {
+export function resolveDataFile(
+  dataRoot: string,
+  requestUrl: string | undefined
+): string | undefined {
   if (!requestUrl) return undefined;
 
   try {
     const rawPath = requestUrl.split(/[?#]/, 1)[0] ?? "";
     const filename = decodeURIComponent(rawPath.replace(/^\/+/, ""));
-    if (!filename || filename === "." || filename === ".." || filename.includes("/") || filename.includes("\\")) {
+    if (
+      !filename ||
+      filename === "." ||
+      filename === ".." ||
+      filename.includes("/") ||
+      filename.includes("\\")
+    ) {
       return undefined;
     }
 
@@ -42,7 +51,10 @@ export function isRegularDataFile(candidate: string): boolean {
   }
 }
 
-export function hasExpectedByteLength(data: Buffer, expectedBytes: number): boolean {
+export function hasExpectedByteLength(
+  data: Buffer,
+  expectedBytes: number
+): boolean {
   return data.byteLength === expectedBytes;
 }
 
@@ -51,14 +63,20 @@ export function hasExpectedByteLength(data: Buffer, expectedBytes: number): bool
  * O_NOFOLLOW closes the check/open symlink race; fstat validates the opened
  * handle, and the byte-count check detects truncation while that handle is read.
  */
-export async function readDataFile(candidate: string): Promise<DataFileReadResult> {
+export async function readDataFile(
+  candidate: string
+): Promise<DataFileReadResult> {
   let handle;
   try {
-    handle = await open(candidate, constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0));
+    handle = await open(
+      candidate,
+      constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0)
+    );
     const beforeRead = await handle.stat();
     if (!beforeRead.isFile()) return { status: "invalid" };
     const data = await handle.readFile();
-    if (!hasExpectedByteLength(data, beforeRead.size)) return { status: "invalid" };
+    if (!hasExpectedByteLength(data, beforeRead.size))
+      return { status: "invalid" };
     return { status: "ok", data };
   } catch (error) {
     const code = (error as NodeJS.ErrnoException).code;
@@ -69,7 +87,9 @@ export async function readDataFile(candidate: string): Promise<DataFileReadResul
 }
 
 /** Compatibility wrapper for existing callers. */
-export async function readRegularDataFile(candidate: string): Promise<Buffer | undefined> {
+export async function readRegularDataFile(
+  candidate: string
+): Promise<Buffer | undefined> {
   const result = await readDataFile(candidate);
   return result.status === "ok" ? result.data : undefined;
 }

@@ -74,12 +74,26 @@ function vitePluginMrBungles(): Plugin {
   };
 }
 
+function vitePluginCopyFunctions(): Plugin {
+  return {
+    name: "copy-functions",
+    async closeBundle() {
+      const outDir = path.resolve(import.meta.dirname, "dist/public");
+      const srcDir = path.resolve(import.meta.dirname, "functions");
+      if (fs.existsSync(srcDir)) {
+        await fs.promises.cp(srcDir, path.join(outDir, "functions"), { recursive: true });
+      }
+    },
+  };
+}
+
 const plugins = [
   react(),
   tailwindcss(),
   jsxLocPlugin(),
   vitePluginStorageProxy(),
   vitePluginMrBungles(),
+  vitePluginCopyFunctions(),
 ];
 
 export default defineConfig({
