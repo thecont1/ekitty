@@ -2,19 +2,9 @@ import { describe, expect, it } from "vitest";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import PortfolioLegend from "./PortfolioLegend";
-import type { CostumeId, PortfolioView } from "@/lib/portfolioCostumes";
+import type { PortfolioView } from "@/lib/portfolioCostumes";
 
 describe("PortfolioLegend copy", () => {
-  const presentCostumes = new Set<CostumeId>([
-    "wounded",
-    "strutting",
-    "parachute",
-    "rocket",
-    "veteran",
-    "patchwork",
-    "basket",
-  ]);
-
   const renderLegend = (
     viewMode: PortfolioView = "holdings",
     showCostumes = true
@@ -27,7 +17,6 @@ describe("PortfolioLegend copy", () => {
         viewMode,
         showCostumes,
         onShowCostumesChange: () => undefined,
-        presentCostumes,
       })
     );
 
@@ -100,9 +89,7 @@ describe("PortfolioLegend copy", () => {
     expect(markup).toContain(
       "Top hat + green coat · at least 20% of portfolio current value."
     );
-    expect(markup).toContain("Firefighter");
-    expect(markup).toContain("Not available in this view");
-    expect(markup).toContain("opacity-40");
+    expect(markup).not.toContain("Firefighter");
   });
 
   it("carries the Mr. Bungles disclosure and advice disclaimer", () => {
@@ -124,10 +111,8 @@ describe("PortfolioLegend copy", () => {
     expect(markup).toContain(
       "Fire jacket · this purchase used at least 10% of invested capital."
     );
-    expect(markup).toContain("Monopoly");
-    expect(markup).toContain("Patchwork");
-    expect(markup).toContain("Not available in this view");
-    expect(markup).toContain("opacity-40");
+    expect(markup).not.toContain("Monopoly");
+    expect(markup).not.toContain("Patchwork");
     expect(markup).toContain(
       "Each kitty is one purchase. Higher means more gained, lower means more lost, within that month. Gains appear above the zero line and losses below it."
     );
@@ -141,8 +126,8 @@ describe("PortfolioLegend copy", () => {
       expect(markup).toContain("portfolio-overlay-column");
       expect(markup).toContain("text-xl");
       expect(markup).toContain("text-[13px]");
-      expect(markup).toContain("grid-cols-[96px_minmax(0,1fr)]");
-      expect(markup).toContain("h-[96px] w-[96px]");
+      expect(markup).toContain("grid-cols-[64px_minmax(0,1fr)]");
+      expect(markup).toContain("h-[64px] w-[64px]");
       expect(markup).toContain("text-[14px]");
     }
   });
