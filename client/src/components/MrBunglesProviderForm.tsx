@@ -224,8 +224,8 @@ export default function MrBunglesProviderForm({
               id="mr-bungles-base-url-help"
               className={`mt-1 text-xs leading-5 ${theme.muted}`}
             >
-              Include the API version path, for example
-              https://api.openai.com/v1.
+              Use the provider&apos;s API base URL, for example
+              https://api.deepseek.com or https://api.openai.com/v1.
             </p>
             <input
               ref={baseUrlRef}

@@ -58,6 +58,7 @@ describe("Mr. Bungles provider form", () => {
     expect(markup).toContain('aria-live="polite"');
     expect(markup).toContain("Base URL (required)");
     expect(markup).toContain("Model (required)");
+    expect(markup).toContain("https://api.deepseek.com");
   });
 
   it("uses safe defaults when no setup exists", () => {

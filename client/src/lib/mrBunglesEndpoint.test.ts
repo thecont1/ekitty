@@ -6,7 +6,7 @@ import { MR_BUNGLES_ERRORS, MR_BUNGLES_PROVIDER_TIMEOUT_MS, type MrBunglesDigest
 import { createMrBunglesRouter } from "../../../server/mrBungles";
 import { MrBunglesProviderError, MrBunglesUnavailableError, createMrBunglesProvider, type MrBunglesProvider } from "../../../server/mrBunglesProvider";
 import { MR_BUNGLES_SYSTEM_PROMPT, MR_BUNGLES_WIRE_PROMPT } from "../../../server/mr-bungles-prompt";
-import { resolvePublicMrBunglesEndpoint } from "../../../server/mrBunglesTransport";
+import { resolvePublicMrBunglesEndpoint, type MrBunglesEndpoint } from "../../../server/mrBunglesTransport";
 import { buildMrBunglesDigest, type MrBunglesScope } from "./mrBunglesDigest";
 import { asHoldingPoints, type PortfolioLot } from "./portfolio";
 
@@ -344,6 +344,13 @@ describe("Mr. Bungles provider transport", () => {
     ];
     expect(JSON.parse(requestCall[1].body).model).toBe("custom-model");
     expect(fetcher).not.toHaveBeenCalled();
+  });
+
+  it("sends DeepSeek origin-only base URLs to the Chat Completions path", async () => {
+    const request = vi.fn(async (_endpoint: MrBunglesEndpoint) => okResponse("grounded text"));
+    const provider = createMrBunglesProvider(env, vi.fn() as unknown as typeof fetch, { request });
+    await provider(digest(), { provider: "openai", baseUrl: "https://api.deepseek.com", model: "deepseek-flash", apiKey: "custom-key" });
+    expect(request.mock.calls[0][0].url.href).toBe("https://api.deepseek.com/");
   });
 
   it("rejects a blank request key instead of using the server key", async () => {

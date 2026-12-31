@@ -147,6 +147,14 @@ describe("Mr. Bungles public provider transport", () => {
     });
   });
 
+  it("supports origin-only OpenAI-compatible base URLs such as DeepSeek", () => {
+    const options = mrBunglesRequestOptions(
+      { url: new URL("https://api.deepseek.com"), address: "93.184.216.34", family: 4 },
+      { method: "POST", headers: { Authorization: "Bearer test" }, body: "{}", signal }
+    );
+    expect(options.path).toBe("/chat/completions");
+  });
+
   it("treats 205 responses as bodyless", async () => {
     mockHttpsResponse(205, {}, [Buffer.from("ignored")]);
     const response = await requestMrBunglesEndpoint(
