@@ -1,8 +1,6 @@
 {
   "skill": "aria-specialist",
-  "scope": [
-    "client/src/components/PortfolioHeader.tsx"
-  ],
+  "scope": ["client/src/components/PortfolioHeader.tsx"],
   "findings": [],
   "passed": [
     "Native semantic elements are used appropriately; no redundant explicit roles are applied to header, buttons, or other native elements.",

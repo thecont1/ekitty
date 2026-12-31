@@ -6,14 +6,14 @@ An audit of markdown documentation, run on 2026-12-31. Read the executive summar
 
 What was audited, with what, and under which settings.
 
-| Field | Value |
-|---|---|
-| Date | 2026-12-31 |
-| Scope | 5 items |
-| Skills run | aria-specialist, contrast-master, keyboard-navigator |
-| Tooling | node v26.13.1 |
-| Scan configuration | defaults, no config file found |
-| Checks counted | 16 |
+| Field              | Value                                                |
+| ------------------ | ---------------------------------------------------- |
+| Date               | 2026-12-31                                           |
+| Scope              | 5 items                                              |
+| Skills run         | aria-specialist, contrast-master, keyboard-navigator |
+| Tooling            | node v26.13.1                                        |
+| Scan configuration | defaults, no config file found                       |
+| Checks counted     | 16                                                   |
 
 Audited:
 
@@ -29,24 +29,24 @@ Pass. No critical or serious findings.
 
 The headline numbers for this run.
 
-| Measure | Value |
-|---|---|
-| Score | 100 out of 100 |
-| Grade | A |
-| Findings | 0 |
-| Blocking (critical plus serious) | 0 |
-| Verdict | Pass |
+| Measure                          | Value          |
+| -------------------------------- | -------------- |
+| Score                            | 100 out of 100 |
+| Grade                            | A              |
+| Findings                         | 0              |
+| Blocking (critical plus serious) | 0              |
+| Verdict                          | Pass           |
 
 ## Severity breakdown
 
 Counts by severity, highest impact first.
 
-| Severity | Count | What it means |
-|---|---:|---|
-| critical | 0 | Blocks a person from completing the task |
-| serious | 0 | Major barrier with a difficult workaround |
-| moderate | 0 | Real friction, workaround exists |
-| minor | 0 | Noticeable but rarely blocking |
+| Severity | Count | What it means                             |
+| -------- | ----: | ----------------------------------------- |
+| critical |     0 | Blocks a person from completing the task  |
+| serious  |     0 | Major barrier with a difficult workaround |
+| moderate |     0 | Real friction, workaround exists          |
+| minor    |     0 | Noticeable but rarely blocking            |
 
 ## Findings
 
@@ -99,11 +99,7 @@ The merged findings, embedded so the next run can compute a delta without parsin
 
 ```json a11y-findings
 {
-  "skills": [
-    "aria-specialist",
-    "contrast-master",
-    "keyboard-navigator"
-  ],
+  "skills": ["aria-specialist", "contrast-master", "keyboard-navigator"],
   "scope": [
     "client/src/components/MrBungles.tsx",
     "client/src/components/PortfolioFieldControls.tsx",

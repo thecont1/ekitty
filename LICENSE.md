@@ -1,12 +1,11 @@
-ekitty Business Source License
-==============================
+# ekitty Business Source License
 
 Version 1.0 — Effective 2026-08-24
 Copyright (c) 2026 Mahesh Shantaram
 
 This is a source-available license intended to allow you to read, learn from,
 and modify the ekitty codebase for your own personal, non-commercial use,
-while *prohibiting* you from operating ekitty as a competing paid service or
+while _prohibiting_ you from operating ekitty as a competing paid service or
 distributing it as a general-purpose product without a separate commercial
 agreement.
 
@@ -18,7 +17,8 @@ This is **not** legal advice. If you require legal certainty, consult a
 qualified lawyer in your jurisdiction.
 
 1. Definitions
---------------
+
+---
 
 - **Software** means the ekitty codebase and all files in this repository,
   including modifications and derivative works you create based on it. This
@@ -49,7 +49,8 @@ qualified lawyer in your jurisdiction.
   regardless of their size — is Non-Commercial Use.
 
 2. Grant of Rights
-------------------
+
+---
 
 Subject to the terms and conditions of this license, Licensor grants You a
 non-exclusive, worldwide, non-transferable license to:
@@ -65,7 +66,8 @@ Licensor, provided that such use is Non-Commercial and not a Competing
 Service.
 
 3. Restrictions
----------------
+
+---
 
 Except as expressly permitted above, You **may not**:
 
@@ -95,7 +97,8 @@ Any attempt to circumvent these restrictions (for example by providing
 parties) is considered a violation of this license.
 
 4. Data Privacy by Design
--------------------------
+
+---
 
 The Software processes portfolio data entirely client-side: CSV parsing,
 calculations, persistence (browser localStorage), and rendering all happen
@@ -104,7 +107,8 @@ This architecture is part of the licensed work; modified versions that ship
 portfolio data to any server are still bound by this license.
 
 5. Contributions
-----------------
+
+---
 
 If You submit changes, pull requests, or other contributions to the
 Software, You agree that Licensor may use, modify, and incorporate those
@@ -116,7 +120,8 @@ You are not required to submit any modifications You make; this license
 does not obligate You to contribute code back.
 
 6. No Warranty
---------------
+
+---
 
 THE SOFTWARE IS PROVIDED "AS IS" AND "AS AVAILABLE", WITHOUT WARRANTY OF ANY
 KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
@@ -127,7 +132,8 @@ FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS
 IN THE SOFTWARE.
 
 7. Limitation of Liability
---------------------------
+
+---
 
 TO THE MAXIMUM EXTENT PERMITTED BY APPLICABLE LAW, LICENSOR SHALL NOT BE
 LIABLE FOR ANY INDIRECT, INCIDENTAL, SPECIAL, CONSEQUENTIAL, OR PUNITIVE
@@ -139,7 +145,8 @@ for investment decisions made on the basis of information displayed by the
 Software.
 
 8. Term and Termination
------------------------
+
+---
 
 This license is effective from the date You first access or use the
 Software and continues until terminated.
@@ -150,7 +157,8 @@ copies in Your possession or control. Termination does not limit any of
 Licensor's rights or remedies at law or in equity.
 
 9. Commercial Licensing
------------------------
+
+---
 
 If You wish to:
 
@@ -167,7 +175,8 @@ To inquire about commercial licensing, contact:
 > Email: ms@thecontrarian.in
 
 10. Governing Law
------------------
+
+---
 
 This license shall be governed by and construed in accordance with the laws
 of India, without regard to its conflict-of-law principles, unless otherwise

@@ -6,14 +6,14 @@ An audit of web content, run on 2026-12-31. Read the executive summary for the v
 
 What was audited, with what, and under which settings.
 
-| Field | Value |
-|---|---|
-| Date | 2026-12-31 |
-| Scope | 6 items |
-| Skills run | accessibility-lead |
-| Tooling | node v26.13.1 |
+| Field              | Value                          |
+| ------------------ | ------------------------------ |
+| Date               | 2026-12-31                     |
+| Scope              | 6 items                        |
+| Skills run         | accessibility-lead             |
+| Tooling            | node v26.13.1                  |
 | Scan configuration | defaults, no config file found |
-| Checks counted | 11 |
+| Checks counted     | 11                             |
 
 Audited:
 
@@ -30,24 +30,24 @@ Pass. No critical or serious findings.
 
 The headline numbers for this run.
 
-| Measure | Value |
-|---|---|
-| Score | 96 out of 100 |
-| Grade | A |
-| Findings | 1 |
-| Blocking (critical plus serious) | 0 |
-| Verdict | Pass |
+| Measure                          | Value         |
+| -------------------------------- | ------------- |
+| Score                            | 96 out of 100 |
+| Grade                            | A             |
+| Findings                         | 1             |
+| Blocking (critical plus serious) | 0             |
+| Verdict                          | Pass          |
 
 ## Severity breakdown
 
 Counts by severity, highest impact first.
 
-| Severity | Count | What it means |
-|---|---:|---|
-| critical | 0 | Blocks a person from completing the task |
-| serious | 0 | Major barrier with a difficult workaround |
-| moderate | 1 | Real friction, workaround exists |
-| minor | 0 | Noticeable but rarely blocking |
+| Severity | Count | What it means                             |
+| -------- | ----: | ----------------------------------------- |
+| critical |     0 | Blocks a person from completing the task  |
+| serious  |     0 | Major barrier with a difficult workaround |
+| moderate |     1 | Real friction, workaround exists          |
+| minor    |     0 | Noticeable but rarely blocking            |
 
 ## Findings
 
@@ -57,8 +57,8 @@ Counts by severity, highest impact first.
 
 Each row names the rule, the criterion it fails, where it is, and what to change.
 
-| Rule | WCAG | Location | Problem | Fix |
-|---|---|---|---|---|
+| Rule     | WCAG    | Location                                      | Problem                                                                                                                                       | Fix                                                                                                                                                             |
+| -------- | ------- | --------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `KN-005` | 2.4.3 A | client/src/components/PortfolioField.tsx:2069 | The focus-opened See all preview remains after every cat in DOM order, so Tab traverses the remaining field before reaching preview controls. | Provide an explicit keyboard path from the triggering cat into the preview, or restructure preview placement so its controls follow the trigger in focus order. |
 
 ## Remediation priorities
@@ -102,9 +102,7 @@ The merged findings, embedded so the next run can compute a delta without parsin
 
 ```json a11y-findings
 {
-  "skills": [
-    "accessibility-lead"
-  ],
+  "skills": ["accessibility-lead"],
   "scope": [
     "client/src/components/CatGlyph.tsx",
     "client/src/components/MrBungles.tsx",
@@ -123,9 +121,7 @@ The merged findings, embedded so the next run can compute a delta without parsin
       "fix": "Provide an explicit keyboard path from the triggering cat into the preview, or restructure preview placement so its controls follow the trigger in focus order.",
       "evidence": "The preview motion.section is rendered after the complete cat list.",
       "component": "See all info-card preview",
-      "foundBy": [
-        "accessibility-lead"
-      ]
+      "foundBy": ["accessibility-lead"]
     }
   ],
   "passed": [

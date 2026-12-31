@@ -1,8 +1,6 @@
 {
   "skill": "aria-specialist",
-  "scope": [
-    "client/src/components/PortfolioDrawer.tsx"
-  ],
+  "scope": ["client/src/components/PortfolioDrawer.tsx"],
   "findings": [],
   "passed": [
     "Instruments, Visual lens, and Markets expose programmatically associated group names through aria-labelledby.",
