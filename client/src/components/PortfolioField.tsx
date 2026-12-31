@@ -63,7 +63,6 @@ import {
 } from "@shared/marketProfiles";
 
 const OPENING_ENTRANCE_KEY = "ekitty-opening-entrance-v1";
-const noop = () => undefined;
 
 export type PortfolioFieldHandle = {
   start: () => void;
@@ -474,6 +473,7 @@ const PortfolioField = forwardRef<PortfolioFieldHandle, PortfolioFieldProps>(
       null
     );
     const [keepPhoneDetailsOpen, setKeepPhoneDetailsOpen] = useState(false);
+    const [previewPointId, setPreviewPointId] = useState<string | null>(null);
     const scrollerRef = useRef<HTMLElement | null>(null);
     const scrollFrameRef = useRef<number | null>(null);
     const worldRef = useRef<HTMLDivElement | null>(null);
@@ -493,6 +493,8 @@ const PortfolioField = forwardRef<PortfolioFieldHandle, PortfolioFieldProps>(
     const detailsPanelRef = useRef<HTMLElement | null>(null);
     const detailsContainedFocusRef = useRef(false);
     const detailsOpenRef = useRef(false);
+    const previewHideTimerRef = useRef<number | null>(null);
+    const suppressPreviewRevealRef = useRef(false);
     const previousSelectedRef = useRef<string | null>(null);
     const pendingDetailsFocusRef = useRef(false);
     const hasScrolledRef = useRef(false);
@@ -752,6 +754,11 @@ const PortfolioField = forwardRef<PortfolioFieldHandle, PortfolioFieldProps>(
         const point = pointsById.get(id);
         if (!point) return;
         if (isWorldFit) {
+          if (previewHideTimerRef.current !== null) {
+            window.clearTimeout(previewHideTimerRef.current);
+            previewHideTimerRef.current = null;
+          }
+          setPreviewPointId(null);
           scrollToCat(id);
           return;
         }
@@ -1188,9 +1195,92 @@ const PortfolioField = forwardRef<PortfolioFieldHandle, PortfolioFieldProps>(
         !isWorldFit &&
         (selectedVisible || (phone && keepPhoneDetailsOpen))
     );
+    const previewPoint = previewPointId
+      ? pointsById.get(previewPointId)
+      : undefined;
+    const previewCat = previewPointId
+      ? catsById.get(previewPointId)
+      : undefined;
+    const previewOpen = Boolean(
+      mode === "transactions" &&
+        isWorldFit &&
+        !phone &&
+        previewPoint &&
+        previewCat
+    );
+    const detailPoint = detailsOpen ? selectedPoint : previewPoint;
+    const detailCat = detailsOpen ? selectedCat : previewCat;
+    const detailOpen = detailsOpen || previewOpen;
+    const detailPointId = detailsOpen ? selectedId : previewPointId;
     detailsOpenRef.current = detailsOpen;
+
+    const clearPreviewHideTimer = useCallback(() => {
+      if (previewHideTimerRef.current !== null) {
+        window.clearTimeout(previewHideTimerRef.current);
+        previewHideTimerRef.current = null;
+      }
+    }, []);
+
+    const showPreview = useCallback(
+      (id: string) => {
+        if (mode !== "transactions" || !isWorldFit || phone) return;
+        if (suppressPreviewRevealRef.current) return;
+        clearPreviewHideTimer();
+        setPreviewPointId(id);
+      },
+      [clearPreviewHideTimer, isWorldFit, mode, phone]
+    );
+
+    const schedulePreviewHide = useCallback(
+      (relatedTarget?: Node | null) => {
+        if (
+          relatedTarget instanceof Node &&
+          detailsPanelRef.current?.contains(relatedTarget)
+        )
+          return;
+        clearPreviewHideTimer();
+        previewHideTimerRef.current = window.setTimeout(() => {
+          previewHideTimerRef.current = null;
+          setPreviewPointId(null);
+        }, 120);
+      },
+      [clearPreviewHideTimer]
+    );
+
+    const dismissPreview = useCallback(
+      (restoreFocus = true) => {
+        clearPreviewHideTimer();
+        const restoreFromPanel =
+          restoreFocus &&
+          detailsPanelRef.current?.contains(document.activeElement);
+        const id = previewPointId;
+        setPreviewPointId(null);
+        if (restoreFromPanel && id) {
+          suppressPreviewRevealRef.current = true;
+          requestAnimationFrame(() => {
+            document
+              .querySelector<HTMLButtonElement>(
+                `[data-point-id="${CSS.escape(id)}"]`
+              )
+              ?.focus({ preventScroll: true });
+            suppressPreviewRevealRef.current = false;
+          });
+        }
+      },
+      [clearPreviewHideTimer, previewPointId]
+    );
+
     useEffect(() => {
-      if (!detailsOpen || phone) return;
+      if (mode !== "transactions" || !isWorldFit || phone) {
+        clearPreviewHideTimer();
+        setPreviewPointId(null);
+      }
+    }, [clearPreviewHideTimer, isWorldFit, mode, phone]);
+
+    useEffect(() => () => clearPreviewHideTimer(), [clearPreviewHideTimer]);
+
+    useEffect(() => {
+      if (!detailOpen || phone) return;
       const onPointerDown = (event: PointerEvent) => {
         const target = event.target;
         if (!(target instanceof Node)) return;
@@ -1201,28 +1291,41 @@ const PortfolioField = forwardRef<PortfolioFieldHandle, PortfolioFieldProps>(
             target.closest("[data-point-id]"))
         )
           return;
-        onCloseDetails();
+        if (previewOpen) dismissPreview(false);
+        else onCloseDetails();
       };
       window.addEventListener("pointerdown", onPointerDown, true);
       return () =>
         window.removeEventListener("pointerdown", onPointerDown, true);
-    }, [detailsOpen, onCloseDetails, phone]);
+    }, [detailOpen, dismissPreview, onCloseDetails, phone, previewOpen]);
+
+    useEffect(() => {
+      if (!previewOpen) return;
+      const onKey = (event: KeyboardEvent) => {
+        if (event.key !== "Escape") return;
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        dismissPreview(true);
+      };
+      window.addEventListener("keydown", onKey, true);
+      return () => window.removeEventListener("keydown", onKey, true);
+    }, [dismissPreview, previewOpen]);
     useEffect(() => {
       if (!selectedId) setKeepPhoneDetailsOpen(false);
     }, [selectedId]);
     const detailsWidth = Math.min(336, sceneSize.width - 28);
     const catRect = {
-      left: selectedCat
-        ? offsetX + selectedCat.box.left * scale - scrollPosition.left
+      left: detailCat
+        ? offsetX + detailCat.box.left * scale - scrollPosition.left
         : 0,
-      right: selectedCat
-        ? offsetX + selectedCat.box.right * scale - scrollPosition.left
+      right: detailCat
+        ? offsetX + detailCat.box.right * scale - scrollPosition.left
         : 0,
-      top: selectedCat
-        ? offsetY + selectedCat.box.top * scale - scrollPosition.top
+      top: detailCat
+        ? offsetY + detailCat.box.top * scale - scrollPosition.top
         : 0,
-      bottom: selectedCat
-        ? offsetY + selectedCat.box.bottom * scale - scrollPosition.top
+      bottom: detailCat
+        ? offsetY + detailCat.box.bottom * scale - scrollPosition.top
         : 0,
     };
     const detailsHeight = 460;
@@ -1863,7 +1966,9 @@ const PortfolioField = forwardRef<PortfolioFieldHandle, PortfolioFieldProps>(
                     <CatGlyph
                       {...entry}
                       visualLens={visualLens}
-                      focused={selectedId === cat.id}
+                      focused={
+                        selectedId === cat.id || previewPointId === cat.id
+                      }
                       frozen={frozen}
                       searchHidden={searchHidden}
                       searchTerm={searchTerm}
@@ -1884,7 +1989,7 @@ const PortfolioField = forwardRef<PortfolioFieldHandle, PortfolioFieldProps>(
                       pageVisible={pageVisible}
                       transaction={mode === "transactions"}
                       detailsId={
-                        detailsOpen && selectedId === cat.id
+                        detailOpen && detailPointId === cat.id
                           ? detailsId
                           : undefined
                       }
@@ -1894,8 +1999,8 @@ const PortfolioField = forwardRef<PortfolioFieldHandle, PortfolioFieldProps>(
                         searchTerm ? (cat.id === activeMatchId ? 0 : -1) : 0
                       }
                       layout={catLayout}
-                      onHover={noop}
-                      onLeave={noop}
+                      onHover={() => showPreview(cat.id)}
+                      onLeave={schedulePreviewHide}
                       onFocused={revealFocusedCat}
                       guidedFilterActive={guidedQuestion !== null}
                       guidedMatch={
@@ -1951,27 +2056,50 @@ const PortfolioField = forwardRef<PortfolioFieldHandle, PortfolioFieldProps>(
           )}
           {!phone && (
             <AnimatePresence>
-              {detailsOpen && selectedPoint && selectedCat && (
+              {detailOpen && detailPoint && detailCat && (
                 <motion.section
                   ref={detailsPanelRef}
                   id={detailsId}
                   data-details-placement={detailsPlacement}
+                  data-preview={previewOpen || undefined}
                   aria-labelledby={`${detailsId}-title`}
                   initial={
                     reducedMotion ? false : { opacity: 1, y: 12, scale: 0.98 }
                   }
                   animate={{ y: 0, scale: 1 }}
                   onFocusCapture={() => {
-                    detailsContainedFocusRef.current = true;
+                    if (detailsOpen) detailsContainedFocusRef.current = true;
+                    if (previewOpen) clearPreviewHideTimer();
                   }}
                   onBlurCapture={event => {
                     const next = event.relatedTarget;
                     if (
-                      !(next instanceof Node) ||
-                      !event.currentTarget.contains(next)
+                      previewOpen &&
+                      (!(next instanceof Node) ||
+                        !event.currentTarget.contains(next))
+                    ) {
+                      if (
+                        !(next instanceof Element) ||
+                        !next.closest("[data-point-id]")
+                      )
+                        schedulePreviewHide(next);
+                    }
+                    if (
+                      detailsOpen &&
+                      (!(next instanceof Node) ||
+                        !event.currentTarget.contains(next))
                     )
                       detailsContainedFocusRef.current = false;
                   }}
+                  onMouseEnter={previewOpen ? clearPreviewHideTimer : undefined}
+                  onMouseLeave={
+                    previewOpen
+                      ? event =>
+                          schedulePreviewHide(
+                            event.relatedTarget as Node | null
+                          )
+                      : undefined
+                  }
                   exit={
                     reducedMotion
                       ? { opacity: 0 }
@@ -1990,12 +2118,14 @@ const PortfolioField = forwardRef<PortfolioFieldHandle, PortfolioFieldProps>(
                   }}
                 >
                   <PortfolioDetailsContent
-                    point={selectedPoint}
+                    point={detailPoint}
                     marketProfile={marketProfile}
                     darkMode={darkMode}
                     detailsId={detailsId}
                     headingRef={detailsHeadingRef}
-                    onClose={onCloseDetails}
+                    onClose={
+                      previewOpen ? () => dismissPreview(true) : onCloseDetails
+                    }
                   />
                 </motion.section>
               )}
