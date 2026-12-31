@@ -62,45 +62,6 @@ function resolvePagesEndpoint(baseUrl: string) {
   });
 }
 
-function decodeChunkedBody(bytes: Uint8Array) {
-  const decoder = new TextDecoder();
-  const parts: Uint8Array[] = [];
-  let offset = 0;
-  while (offset < bytes.byteLength) {
-    let lineEnd = offset;
-    while (
-      lineEnd + 1 < bytes.byteLength &&
-      !(bytes[lineEnd] === 13 && bytes[lineEnd + 1] === 10)
-    )
-      lineEnd++;
-    if (lineEnd + 1 >= bytes.byteLength)
-      throw new Error("Malformed chunked response");
-    const size = Number.parseInt(
-      decoder.decode(bytes.subarray(offset, lineEnd)).split(";", 1)[0],
-      16
-    );
-    if (!Number.isFinite(size) || size < 0)
-      throw new Error("Malformed chunk size");
-    offset = lineEnd + 2;
-    if (size === 0) break;
-    if (offset + size + 2 > bytes.byteLength)
-      throw new Error("Malformed chunked response");
-    parts.push(bytes.slice(offset, offset + size));
-    if (bytes[offset + size] !== 13 || bytes[offset + size + 1] !== 10)
-      throw new Error("Malformed chunked response");
-    offset += size + 2;
-  }
-  const decoded = new Uint8Array(
-    parts.reduce((total, part) => total + part.byteLength, 0)
-  );
-  let writeOffset = 0;
-  for (const part of parts) {
-    decoded.set(part, writeOffset);
-    writeOffset += part.byteLength;
-  }
-  return decoded;
-}
-
 async function requestPagesEndpoint(
   endpoint: MrBunglesEndpoint,
   options: {
@@ -110,106 +71,14 @@ async function requestPagesEndpoint(
     signal: AbortSignal;
   }
 ) {
-  const { connect } = await import("cloudflare:sockets");
-  const { url } = endpoint;
-  const hostname = url.hostname.replace(/^\[|\]$/g, "");
-  const socket = connect(
-    { hostname: endpoint.address, port: Number(url.port || 443) },
-    { secureTransport: "starttls" }
-  );
-  const secureSocket = socket.startTls({ expectedServerHostname: hostname });
-  const encoder = new TextEncoder();
-  const path = `${url.pathname.replace(/\/+$/, "")}/chat/completions`;
-  const headers = {
-    ...options.headers,
-    Host: url.host,
-    "Accept-Encoding": "identity",
-    "Content-Length": String(encoder.encode(options.body).byteLength),
-    Connection: "close",
-  };
-  const requestText = [
-    `${options.method} ${path} HTTP/1.1`,
-    ...Object.entries(headers).map(([name, value]) => `${name}: ${value}`),
-    "",
-    options.body,
-  ].join("\r\n");
-
-  let onAbort: (() => void) | undefined;
-  const aborted = new Promise<never>((_, reject) => {
-    onAbort = () => {
-      void secureSocket.close();
-      reject(
-        options.signal.reason ?? new DOMException("Aborted", "AbortError")
-      );
-    };
-    if (options.signal.aborted) onAbort();
-    else options.signal.addEventListener("abort", onAbort, { once: true });
+  const path = `${endpoint.url.pathname.replace(/\/+$/, "")}/chat/completions`;
+  return fetch(new URL(path, endpoint.url), {
+    method: options.method,
+    headers: options.headers,
+    body: options.body,
+    signal: options.signal,
+    redirect: "manual",
   });
-
-  try {
-    const writer = secureSocket.writable.getWriter();
-    await writer.write(encoder.encode(requestText));
-    await writer.close();
-    writer.releaseLock();
-    await secureSocket.opened;
-
-    const read = async () => {
-      const reader = secureSocket.readable.getReader();
-      const chunks: Uint8Array[] = [];
-      let bytes = 0;
-      try {
-        for (;;) {
-          const { done, value } = await reader.read();
-          if (done) break;
-          bytes += value.byteLength;
-          if (bytes > 65_536) throw new Error("Provider response too large");
-          chunks.push(value);
-        }
-      } finally {
-        reader.releaseLock();
-      }
-      const responseBytes = new Uint8Array(bytes);
-      let offset = 0;
-      for (const chunk of chunks) {
-        responseBytes.set(chunk, offset);
-        offset += chunk.byteLength;
-      }
-      const responseText = new TextDecoder().decode(responseBytes);
-      const boundary = responseText.indexOf("\r\n\r\n");
-      if (boundary === -1) throw new Error("Malformed provider response");
-      const [head, bodyText] = [
-        responseText.slice(0, boundary),
-        responseText.slice(boundary + 4),
-      ];
-      const [statusLine, ...headerLines] = head.split("\r\n");
-      const status = Number(statusLine.split(" ")[1]);
-      if (!Number.isInteger(status))
-        throw new Error("Malformed provider status");
-      const headers = new Headers();
-      for (const line of headerLines) {
-        const colon = line.indexOf(":");
-        if (colon === -1) continue;
-        headers.append(
-          line.slice(0, colon).trim(),
-          line.slice(colon + 1).trim()
-        );
-      }
-      const bodyBytes = encoder.encode(bodyText);
-      const decoded = headers
-        .get("transfer-encoding")
-        ?.toLowerCase()
-        .includes("chunked")
-        ? decodeChunkedBody(bodyBytes)
-        : bodyBytes;
-      const bodyless = status === 204 || status === 205 || status === 304;
-      return new Response(bodyless ? null : decoded, { status, headers });
-    };
-
-    return await Promise.race([read(), aborted]);
-  } finally {
-    if (onAbort) options.signal.removeEventListener("abort", onAbort);
-    await secureSocket.close().catch(() => undefined);
-  }
 }
 
 function getService(env: PagesEnvironment) {
