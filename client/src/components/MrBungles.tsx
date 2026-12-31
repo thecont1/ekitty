@@ -3,7 +3,11 @@ import { X } from "lucide-react";
 import PortfolioKittySvg from "./PortfolioKittySvg";
 import { getPortfolioOverlayTheme } from "@/lib/portfolioOverlayTheme";
 import { MrBunglesClientError, requestMrBungles } from "@/lib/mrBunglesClient";
-import { toMrBunglesProviderConfig } from "@/lib/mrBunglesSettings";
+import {
+  loadMrBunglesNoticeDismissed,
+  saveMrBunglesNoticeDismissed,
+  toMrBunglesProviderConfig,
+} from "@/lib/mrBunglesSettings";
 import {
   MR_BUNGLES_CLIENT_TIMEOUT_MS,
   MR_BUNGLES_ERRORS,
@@ -102,6 +106,14 @@ export default function MrBungles({
   const [busy, setBusy] = useState(false);
   const [ignored, setIgnored] = useState(false);
   const [noticeOpen, setNoticeOpen] = useState(false);
+  const [noticeDismissed, setNoticeDismissed] = useState(() => {
+    if (typeof window === "undefined") return false;
+    try {
+      return loadMrBunglesNoticeDismissed(window.localStorage);
+    } catch {
+      return false;
+    }
+  });
   const rootRef = useRef<HTMLDivElement | null>(null);
   const triggerRef = useRef<HTMLButtonElement | null>(null);
   const noticeRef = useRef<HTMLDivElement | null>(null);
@@ -143,8 +155,21 @@ export default function MrBungles({
   );
 
   const revealNotice = useCallback(() => {
-    setNoticeOpen(true);
-  }, []);
+    if (!noticeDismissed) setNoticeOpen(true);
+  }, [noticeDismissed]);
+
+  const dismissNotice = useCallback(
+    (restoreFocus = true) => {
+      setNoticeDismissed(true);
+      try {
+        saveMrBunglesNoticeDismissed(window.localStorage);
+      } catch {
+        // The in-memory flag still suppresses the notice for this tab.
+      }
+      hideNotice(restoreFocus);
+    },
+    [hideNotice]
+  );
 
   const scheduleNoticeHide = useCallback(() => {
     clearNoticeHideTimer();
@@ -241,9 +266,14 @@ export default function MrBungles({
     if (!noticeOpen || suspended) return;
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
+      if (
+        !noticeRef.current?.contains(document.activeElement) &&
+        document.activeElement !== triggerRef.current
+      )
+        return;
       event.preventDefault();
       event.stopImmediatePropagation();
-      hideNotice();
+      dismissNotice();
     };
     const onPointer = (event: PointerEvent) => {
       if (rootRef.current && !rootRef.current.contains(event.target as Node))
@@ -255,7 +285,7 @@ export default function MrBungles({
       window.removeEventListener("keydown", onKey, true);
       window.removeEventListener("pointerdown", onPointer, true);
     };
-  }, [hideNotice, noticeOpen, suspended]);
+  }, [dismissNotice, noticeOpen, suspended]);
 
   const ask = () => {
     setIgnored(false);
@@ -404,7 +434,7 @@ export default function MrBungles({
           </p>
           <button
             type="button"
-            onClick={() => hideNotice()}
+            onClick={() => dismissNotice()}
             aria-label="Close Mr. Bungles privacy notice"
             className={`grid min-h-11 min-w-11 shrink-0 place-items-center rounded-full ${theme.closeButton}`}
           >

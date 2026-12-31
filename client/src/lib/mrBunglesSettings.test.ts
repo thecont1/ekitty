@@ -3,7 +3,10 @@ import {
   clearMrBunglesSettings,
   defaultMrBunglesSettings,
   loadMrBunglesSettings,
+  loadMrBunglesNoticeDismissed,
+  MR_BUNGLES_NOTICE_DISMISSED_KEY,
   MR_BUNGLES_SETTINGS_KEY,
+  saveMrBunglesNoticeDismissed,
   saveMrBunglesSettings,
   toMrBunglesProviderConfig,
   validateMrBunglesSettings,
@@ -115,5 +118,31 @@ describe("Mr. Bungles settings", () => {
       model: "morph-kimik3",
       apiKey: "local-secret",
     });
+  });
+
+  it("remembers when the Mr. Bungles privacy notice is dismissed", () => {
+    const local = storage();
+    expect(loadMrBunglesNoticeDismissed(local)).toBe(false);
+    expect(saveMrBunglesNoticeDismissed(local)).toBe(true);
+    expect(local.values.get(MR_BUNGLES_NOTICE_DISMISSED_KEY)).toBe("true");
+    expect(loadMrBunglesNoticeDismissed(local)).toBe(true);
+  });
+
+  it("keeps the notice dismissed for the tab when browser storage is blocked", () => {
+    expect(
+      loadMrBunglesNoticeDismissed({
+        getItem: () => {
+          throw new Error("blocked");
+        },
+      })
+    ).toBe(false);
+    expect(
+      saveMrBunglesNoticeDismissed({
+        setItem: () => {
+          throw new Error("blocked");
+        },
+        removeItem: () => undefined,
+      })
+    ).toBe(false);
   });
 });

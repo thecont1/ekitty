@@ -7,6 +7,8 @@ import {
 } from "@shared/mrBungles";
 
 export const MR_BUNGLES_SETTINGS_KEY = "ekitty-mr-bungles-settings-v1";
+export const MR_BUNGLES_NOTICE_DISMISSED_KEY =
+  "ekitty-mr-bungles-notice-dismissed-v1";
 
 export const MR_BUNGLES_PROVIDER_DEFAULTS: Record<
   MrBunglesProviderId,
@@ -64,6 +66,23 @@ export function clearMrBunglesSettings(storage: WritableStorage) {
     return true;
   } catch {
     // The in-memory settings still clear when storage is unavailable.
+    return false;
+  }
+}
+
+export function loadMrBunglesNoticeDismissed(storage: ReadableStorage) {
+  try {
+    return storage.getItem(MR_BUNGLES_NOTICE_DISMISSED_KEY) === "true";
+  } catch {
+    return false;
+  }
+}
+
+export function saveMrBunglesNoticeDismissed(storage: WritableStorage) {
+  try {
+    storage.setItem(MR_BUNGLES_NOTICE_DISMISSED_KEY, "true");
+    return true;
+  } catch {
     return false;
   }
 }
