@@ -102,6 +102,15 @@ describe("portfolio header", () => {
     expect(markup).toContain('aria-label="Rocket, 1 kitty"');
     expect(markup).toContain('aria-pressed="true"');
     expect(markup).toContain('aria-pressed="false"');
+    expect(markup).toContain("flex flex-wrap");
+    expect(markup).toContain("h-14 w-14");
+    expect(markup).toContain("text-[10px]!");
+    expect(markup).toContain("bg-[#D8AE37]/20");
+    const costumeFilters =
+      markup.match(
+        /<div[^>]*aria-label="Costume filters"[^>]*>([\s\S]*?)<\/div>/
+      )?.[1] ?? "";
+    expect(costumeFilters).not.toContain("border-stone-900");
   });
 
   it("exposes a retractable summary control", () => {
