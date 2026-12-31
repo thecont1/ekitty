@@ -271,10 +271,8 @@ function PortfolioDetailsContent({
             >
               <div>
                 <p className={`font-mono text-[12px] ${overlayTheme.lotText}`}>
-                  {lot.buy_qty} × {formatPrice(lot.avg_price, marketProfile)}
-                </p>
-                <p className={`font-mono text-[12px] ${overlayTheme.muted}`}>
-                  Purchase total ·{" "}
+                  {formatMarketNumber(lot.buy_qty, marketProfile)} ×{" "}
+                  {formatPrice(lot.avg_price, marketProfile)} ={" "}
                   {formatCurrency(lotPurchaseValue, marketProfile)}
                 </p>
                 <p className={`font-mono text-[12px] ${overlayTheme.muted}`}>
@@ -1204,11 +1202,7 @@ const PortfolioField = forwardRef<PortfolioFieldHandle, PortfolioFieldProps>(
       ? catsById.get(previewPointId)
       : undefined;
     const previewOpen = Boolean(
-      mode === "transactions" &&
-        isWorldFit &&
-        !phone &&
-        previewPoint &&
-        previewCat
+      isWorldFit && !phone && previewPoint && previewCat
     );
     const detailPoint = detailsOpen ? selectedPoint : previewPoint;
     const detailCat = detailsOpen ? selectedCat : previewCat;
@@ -1225,12 +1219,12 @@ const PortfolioField = forwardRef<PortfolioFieldHandle, PortfolioFieldProps>(
 
     const showPreview = useCallback(
       (id: string) => {
-        if (mode !== "transactions" || !isWorldFit || phone) return;
+        if (!isWorldFit || phone) return;
         if (suppressPreviewRevealRef.current) return;
         clearPreviewHideTimer();
         setPreviewPointId(id);
       },
-      [clearPreviewHideTimer, isWorldFit, mode, phone]
+      [clearPreviewHideTimer, isWorldFit, phone]
     );
 
     const schedulePreviewHide = useCallback(
@@ -1273,11 +1267,11 @@ const PortfolioField = forwardRef<PortfolioFieldHandle, PortfolioFieldProps>(
     );
 
     useEffect(() => {
-      if (mode !== "transactions" || !isWorldFit || phone) {
+      if (!isWorldFit || phone) {
         clearPreviewHideTimer();
         setPreviewPointId(null);
       }
-    }, [clearPreviewHideTimer, isWorldFit, mode, phone]);
+    }, [clearPreviewHideTimer, isWorldFit, phone]);
 
     useEffect(() => () => clearPreviewHideTimer(), [clearPreviewHideTimer]);
 
