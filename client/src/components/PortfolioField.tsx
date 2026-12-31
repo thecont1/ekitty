@@ -79,7 +79,6 @@ type PortfolioFieldProps = {
   visualsById: Map<string, DerivedHolding>;
   costumesById: Map<string, CostumeId[]>;
   visualLens: VisualLens;
-  taxFilter: "all" | "highlight" | "isolate";
   marketProfile: MarketProfile;
   darkMode: boolean;
   showBadges: boolean;
@@ -428,7 +427,6 @@ const PortfolioField = forwardRef<PortfolioFieldHandle, PortfolioFieldProps>(
       visualsById,
       costumesById,
       visualLens,
-      taxFilter,
       marketProfile,
       darkMode,
       showBadges,
@@ -1450,7 +1448,6 @@ const PortfolioField = forwardRef<PortfolioFieldHandle, PortfolioFieldProps>(
           activeCostumes.length > 0 &&
           !activeCostumes.some(id => costumesById.get(point.id)?.includes(id));
         if (
-          (taxFilter === "highlight" && !point.taxSensitive) ||
           searchHidden ||
           companyFaded ||
           questionFaded ||
@@ -1468,7 +1465,6 @@ const PortfolioField = forwardRef<PortfolioFieldHandle, PortfolioFieldProps>(
       mode,
       points,
       searchTerm,
-      taxFilter,
     ]);
 
     useEffect(() => {
@@ -1478,7 +1474,6 @@ const PortfolioField = forwardRef<PortfolioFieldHandle, PortfolioFieldProps>(
     const previewFilterActive =
       guidedQuestion !== null ||
       activeCostumes.length > 0 ||
-      taxFilter === "highlight" ||
       Boolean(searchTerm) ||
       (mode === "transactions" && focusedCompany !== null);
 

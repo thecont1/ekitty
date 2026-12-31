@@ -1,0 +1,19 @@
+{
+  "skill": "keyboard-navigator",
+  "scope": [
+    "client/src/components/PortfolioHeader.tsx",
+    "client/src/index.css"
+  ],
+  "findings": [],
+  "passed": [
+    "The overflow-y-auto header has tabIndex={0}, making the scroll container reachable and scrollable by keyboard.",
+    "The header has a visible :focus-visible outline, and all buttons inherit the global visible focus treatment.",
+    "The mobile Review button precedes the #portfolio-review panel in DOM order and exposes aria-expanded and aria-controls.",
+    "All header controls use native button elements and are operable with Enter and Space.",
+    "No positive tabindex values or keyboard traps are present in the reviewed component.",
+    "Interactive targets meet the 24×24px WCAG 2.2 minimum; controls specify min-h-11, with min-w-11 on icon-only buttons and larger costume targets."
+  ],
+  "notes": [
+    "Static code review was supplemented by browser keyboard scrolling and disclosure checks at 1440×900, 390×844, and 320×568."
+  ]
+}

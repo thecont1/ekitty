@@ -15,7 +15,9 @@ import { usePortfolioStats } from "@/hooks/usePortfolioStats";
 import {
   asHoldingPoints,
   asTransactionPoints,
+  filterPortfolioLots,
   parsePortfolioCsv,
+  type InstrumentFilter,
   type PortfolioLot,
 } from "@/lib/portfolio";
 import { deriveHoldingVisuals, type VisualLens } from "@/lib/portfolioVisuals";
@@ -63,7 +65,6 @@ import {
 import { toast } from "sonner";
 
 type ViewMode = "holdings" | "transactions";
-type TaxFilter = "all" | "highlight" | "isolate";
 
 const PORTFOLIO_CSV_URL = "/data/portfolio.csv";
 const PORTFOLIO_META_URL = "/data/portfolio-meta.json";
@@ -120,8 +121,8 @@ export default function Home() {
   const [records, setRecords] = useState<PortfolioLot[]>([]);
   const [viewMode, setViewMode] = useState<ViewMode>("holdings");
   const [visualLens, setVisualLens] = useState<VisualLens>("portfolio-impact");
-  const [taxFilter, setTaxFilter] = useState<TaxFilter>("all");
-  const [showEtfs, setShowEtfs] = useState(true);
+  const [instrumentFilter, setInstrumentFilter] =
+    useState<InstrumentFilter>("all");
   const [darkMode, setDarkMode] = useState(false);
   const [frozen, setFrozen] = useState(false);
   const [showPnlBadges, setShowPnlBadges] = useState(() => {
@@ -390,8 +391,8 @@ export default function Home() {
   ]);
 
   const eligibleRecords = useMemo(
-    () => (showEtfs ? records : records.filter(record => !record.isETF)),
-    [records, showEtfs]
+    () => filterPortfolioLots(records, instrumentFilter),
+    [records, instrumentFilter]
   );
   const etfLotCount = useMemo(
     () => records.filter(record => record.isETF).length,
@@ -445,21 +446,21 @@ export default function Home() {
     costumeLayersById.forEach(layers => {
       layers.forEach(id => counts.set(id, (counts.get(id) ?? 0) + 1));
     });
-    return COSTUME_ORDER.filter(
-      id => COSTUME_LEGEND[id][viewMode] != null
-    ).map(id => ({
-      id,
-      label: COSTUME_LEGEND[id].label,
-      count: counts.get(id) ?? 0,
-      present: (counts.get(id) ?? 0) > 0,
-      description: COSTUME_LEGEND[id][viewMode],
-    }));
+    return COSTUME_ORDER.flatMap(id => {
+      const description = COSTUME_LEGEND[id][viewMode];
+      return description === null
+        ? []
+        : [
+            {
+              id,
+              label: COSTUME_LEGEND[id].label,
+              count: counts.get(id) ?? 0,
+              present: (counts.get(id) ?? 0) > 0,
+              description,
+            },
+          ];
+    });
   }, [costumeLayersById, viewMode]);
-  const presentCostumes = useMemo(() => {
-    const set = new Set<CostumeId>();
-    costumeLayersById.forEach(layers => layers.forEach(id => set.add(id)));
-    return set;
-  }, [costumeLayersById]);
   const filterStatus = useMemo(() => {
     const activeQuestion = opening.questions.find(
       question => question.id === guidedQuestion
@@ -494,27 +495,19 @@ export default function Home() {
         points,
         viewMode,
         visualLens,
-        { includesEtfs: showEtfs, taxFilter, query: companyQuery },
+        { instrumentFilter, taxFilter: "all", query: companyQuery },
         marketProfile
       ),
     [
       points,
       viewMode,
       visualLens,
-      showEtfs,
-      taxFilter,
+      instrumentFilter,
       companyQuery,
       marketProfile,
     ]
   );
-  const filteredPoints = useMemo(
-    () =>
-      taxFilter === "isolate"
-        ? points.filter(point => point.taxSensitive)
-        : points,
-    [points, taxFilter]
-  );
-  const fieldPoints = useMemo(() => filteredPoints, [filteredPoints]);
+  const fieldPoints = points;
   const preparedFieldPoints = useMemo(
     () => deriveHoldingVisuals(fieldPoints, visualLens),
     [fieldPoints, visualLens]
@@ -614,7 +607,6 @@ export default function Home() {
   const resetViewport = useCallback(() => {
     setFocusedCompany(null);
     setCompanyQuery("");
-    setTaxFilter("all");
     setSelectedId(null);
     setFrozen(false);
     setFindOpen(false);
@@ -639,7 +631,6 @@ export default function Home() {
       setGuidedQuestion(nextQuestion);
       if (nextQuestion) {
         setCompanyQuery("");
-        setTaxFilter("all");
         setSelectedId(null);
         setFocusedCompany(null);
       }
@@ -662,7 +653,6 @@ export default function Home() {
       setActiveCostumes(nextCostumes);
       if (willHaveFilters) {
         setCompanyQuery("");
-        setTaxFilter("all");
         setSelectedId(null);
         setFocusedCompany(null);
         setIsWorldFit(true);
@@ -679,7 +669,7 @@ export default function Home() {
     setGuidedQuestion(null);
     setActiveCostumes([]);
     setIsWorldFit(false);
-  }, [showEtfs, viewMode]);
+  }, [instrumentFilter, viewMode]);
 
   useEffect(() => {
     if (!showCostumes) setActiveCostumes([]);
@@ -816,7 +806,6 @@ export default function Home() {
         });
         setSelectedId(null);
         setFocusedCompany(null);
-        setTaxFilter("all");
         setGuidedQuestion(null);
         setActiveCostumes([]);
         if (!invoker?.isConnected) {
@@ -1010,7 +999,6 @@ export default function Home() {
             showCostumes={showCostumes}
             onShowCostumesChange={setShowCostumes}
             marketProfile={marketProfile}
-            presentCostumes={presentCostumes}
             onClose={closeLegend}
           />
         )}
@@ -1160,7 +1148,6 @@ export default function Home() {
           visualsById={fieldPointsById}
           costumesById={costumeLayersById}
           visualLens={visualLens}
-          taxFilter={taxFilter}
           marketProfile={marketProfile}
           darkMode={darkMode}
           showBadges={showPnlBadges}
@@ -1217,19 +1204,10 @@ export default function Home() {
         <PortfolioDrawer
           open={drawerOpen}
           onOpenChange={closeDrawer}
-          viewMode={viewMode}
-          setViewMode={changeViewMode}
           visualLens={visualLens}
           setVisualLens={setVisualLens}
-          taxFilter={taxFilter}
-          setTaxFilter={filter => {
-            setTaxFilter(filter);
-            setSelectedId(null);
-            setGuidedQuestion(null);
-            setActiveCostumes([]);
-          }}
-          showEtfs={showEtfs}
-          setShowEtfs={setShowEtfs}
+          instrumentFilter={instrumentFilter}
+          setInstrumentFilter={setInstrumentFilter}
           darkMode={darkMode}
           etfLotCount={etfLotCount}
           marketId={marketId}
@@ -1238,7 +1216,6 @@ export default function Home() {
             setGuidedQuestion(null);
             setActiveCostumes([]);
           }}
-          marketProfile={marketProfile}
           frozen={frozen}
           setFrozen={setFrozen}
           reducedMotion={reducedMotion}

@@ -56,8 +56,8 @@ describe("portfolio header", () => {
     const markup = render();
     expect(markup).toContain("<h1");
     expect(markup).toContain('class="block">2 kitties.</span>');
-    expect(markup).toContain('class="block">1 in the green.</span>');
-    expect(markup).toContain("₹1,000 invested");
+    expect(markup).toContain("1 in the green.</span>");
+    expect(markup).toContain("₹1,000");
     expect(markup).toContain("−₹100 (−10.00%)");
     expect(markup).toContain("Demo portfolio");
     expect(markup).toContain("Prices as of 30 Dec 2026");
@@ -66,6 +66,7 @@ describe("portfolio header", () => {
     expect(markup).toContain('aria-label="Portfolio view"');
     expect(markup).toContain('aria-pressed="true"');
     expect(markup).toContain("Transactions");
+    +expect(markup).toContain("lucide lucide-check");
   });
 
   it("shows counted questions and the dismissible one-line guide", () => {
@@ -87,8 +88,21 @@ describe("portfolio header", () => {
       filterStatus:
         "Bangers + Wounded · 1 of 2 kitties highlighted; all remain in the field.",
       costumeOptions: [
-        { id: "wounded", label: "Wounded", count: 1, present: true, description: "Bandage · blended loss of at least 25%." },
-        { id: "rocket", label: "Rocket", count: 1, present: false, description: "Rocket pack · holding up at least 2% from the supplied previous close; every lot covered." },
+        {
+          id: "wounded",
+          label: "Wounded",
+          count: 1,
+          present: true,
+          description: "Bandage · blended loss of at least 25%.",
+        },
+        {
+          id: "rocket",
+          label: "Rocket",
+          count: 1,
+          present: false,
+          description:
+            "Rocket pack · holding up at least 2% from the supplied previous close; every lot covered.",
+        },
       ],
       activeCostumes: ["wounded"],
     });
@@ -97,31 +111,44 @@ describe("portfolio header", () => {
     expect(markup).toContain(
       "Bangers + Wounded · 1 of 2 kitties highlighted; all remain in the field."
     );
-    expect(markup).toContain('aria-label="Costume filters"');
+    expect(markup).toContain(
+      'aria-labelledby="portfolio-costume-filters-title"'
+    );
     expect(markup).toContain('aria-label="Wounded, 1 kitty"');
     expect(markup).toContain('aria-label="Rocket, 1 kitty"');
     expect(markup).toContain('aria-pressed="true"');
     expect(markup).toContain('aria-pressed="false"');
-    expect(markup).toContain("flex flex-wrap");
+    expect(markup).toContain("grid grid-cols-3");
     expect(markup).toContain("h-16 w-16");
-    expect(markup).toContain("text-[10px]!");
-    expect(markup).toContain("bg-[#D8AE37]/20");
+    expect(markup).toContain("text-[12px]");
+    expect(markup).toContain("bg-[#f3ead0]");
     expect(markup).toContain('title="Bandage · blended loss of at least 25%."');
-    expect(markup).toContain('title="Rocket pack · holding up at least 2% from the supplied previous close; every lot covered."');
-    expect(markup).toContain('disabled');
+    expect(markup).toContain(
+      'title="Rocket pack · holding up at least 2% from the supplied previous close; every lot covered."'
+    );
+    expect(markup).toContain("disabled");
     const costumeFilters =
       markup.match(
-        /<div[^>]*aria-label="Costume filters"[^>]*>([\s\S]*?)<\/div>/
+        /<div[^>]*aria-labelledby="portfolio-costume-filters-title"[^>]*>([\s\S]*?)<\/div>/
       )?.[1] ?? "";
     expect(costumeFilters).not.toContain("border-stone-900");
   });
 
   it("exposes a retractable summary control", () => {
     const markup = render();
+    expect(markup).toContain('tabindex="0"');
     expect(markup).toContain('aria-controls="portfolio-summary"');
     expect(markup).toContain('aria-expanded="true"');
     expect(markup).toContain("Collapse portfolio summary");
     expect(markup).toContain('id="portfolio-summary"');
+  });
+
+  it("places the mobile review trigger before the content it reveals", () => {
+    const markup = render({ activeQuestion: "deep-losses" });
+    expect(markup.indexOf('aria-controls="portfolio-review"')).toBeLessThan(
+      markup.indexOf('id="portfolio-review"')
+    );
+    expect(markup).toContain("lucide lucide-check");
   });
 
   it("never presents an import date as a price date", () => {

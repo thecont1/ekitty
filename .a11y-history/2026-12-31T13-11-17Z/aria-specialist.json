@@ -1,0 +1,20 @@
+{
+  "skill": "aria-specialist",
+  "scope": [
+    "client/src/components/PortfolioHeader.tsx"
+  ],
+  "findings": [],
+  "passed": [
+    "Native semantic elements are used appropriately; no redundant explicit roles are applied to header, buttons, or other native elements.",
+    "Heading order is logical within the component: one h1 followed by h2 Review and h3 Costume filters.",
+    "The header is a named banner landmark, and the Review and Costume filters areas do not introduce unnecessary named region landmarks; no named section remains.",
+    "The costume group derives its accessible name from the visible Costume filters heading using aria-labelledby=\"portfolio-costume-filters-title\".",
+    "Portfolio view and question buttons expose dynamic aria-pressed states; summary, Review, and Find controls expose dynamic aria-expanded states.",
+    "Locally defined IDs are unique, and aria-controls, aria-labelledby, and the heading ID references resolve to their corresponding elements.",
+    "Interactive controls have accessible names, and decorative icons and SVG artwork are hidden from assistive technology.",
+    "The portfolio status message uses role=\"status\" with aria-atomic=\"true\", and header inertness reflects the inert prop."
+  ],
+  "notes": [
+    "Static source review was supplemented by browser checks for unique IDs, control state, disclosure order, and axe WCAG A/AA violations."
+  ]
+}

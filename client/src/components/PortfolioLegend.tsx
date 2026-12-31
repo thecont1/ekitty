@@ -33,7 +33,6 @@ export default function PortfolioLegend({
   showCostumes = true,
   onShowCostumesChange,
   marketProfile = DEFAULT_MARKET_PROFILE,
-  presentCostumes,
 }: {
   darkMode: boolean;
   onClose: () => void;

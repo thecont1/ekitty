@@ -1,0 +1,19 @@
+{
+  "skill": "contrast-master",
+  "scope": [
+    "client/src/components/PortfolioDrawer.tsx",
+    "client/src/index.css"
+  ],
+  "findings": [],
+  "passed": [
+    "Visual lens and Markets selected buttons render a non-color checkmark alongside aria-pressed.",
+    "The checkmark inherits currentColor and is not suppressed in forced-colors mode.",
+    "Selected-state text passes 4.5:1 in light and dark modes, including smaller description text.",
+    "Focus indicators pass 3:1 against the light drawer, dark drawer, and dark selected-state background.",
+    "No remaining measured contrast failures were found in the reviewed selection controls."
+  ],
+  "notes": [
+    "The selected-state gold ring is a redundant cue; the checkmark and aria-pressed state carry the selection independently of color.",
+    "Runtime browser checks confirmed zero axe WCAG A/AA violations in light, dark, phone, and forced-colors contexts."
+  ]
+}

@@ -6,36 +6,28 @@
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { Switch } from "@/components/ui/switch";
 import MrBunglesProviderForm from "./MrBunglesProviderForm";
-import { FileUp, ImageDown, Pause, Play } from "lucide-react";
+import { Check, FileUp, ImageDown, Pause, Play } from "lucide-react";
 import flagIcon from "@/assets/checkered-flag.svg";
 import { VISUAL_LENS_COPY, type VisualLens } from "@/lib/portfolioVisuals";
 import {
   MARKET_PROFILE_ORDER,
   MARKET_PROFILES,
   taxReviewDescription,
-  type MarketProfile,
   type MarketProfileId,
 } from "@shared/marketProfiles";
-import { useState, type CSSProperties } from "react";
+import type { CSSProperties } from "react";
 import type { MrBunglesSettings } from "@shared/mrBungles";
-
-type ViewMode = "holdings" | "transactions";
-type TaxFilter = "all" | "highlight" | "isolate";
+import type { InstrumentFilter } from "@/lib/portfolio";
 
 type PortfolioDrawerProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  viewMode: ViewMode;
-  setViewMode: (mode: ViewMode) => void;
   visualLens: VisualLens;
   setVisualLens: (lens: VisualLens) => void;
-  taxFilter: TaxFilter;
-  setTaxFilter: (filter: TaxFilter) => void;
-  showEtfs: boolean;
-  setShowEtfs: (value: boolean) => void;
+  instrumentFilter: InstrumentFilter;
+  setInstrumentFilter: (value: InstrumentFilter) => void;
   marketId: MarketProfileId;
   setMarketId: (id: MarketProfileId) => void;
-  marketProfile: MarketProfile;
   darkMode: boolean;
   etfLotCount: number;
   frozen: boolean;
@@ -70,17 +62,12 @@ type PortfolioDrawerProps = {
 export default function PortfolioDrawer({
   open,
   onOpenChange,
-  viewMode,
-  setViewMode,
   visualLens,
   setVisualLens,
-  taxFilter,
-  setTaxFilter,
-  showEtfs,
-  setShowEtfs,
+  instrumentFilter,
+  setInstrumentFilter,
   marketId,
   setMarketId,
-  marketProfile,
   darkMode,
   etfLotCount,
   frozen,
@@ -108,7 +95,6 @@ export default function PortfolioDrawer({
   onClearMrBunglesSettings,
   onMrBunglesSettingsDirtyChange,
 }: PortfolioDrawerProps) {
-  const [viewStatus, setViewStatus] = useState("");
   const directTextClass = darkMode ? "text-stone-300" : "text-stone-700";
   const directMutedClass = darkMode ? "text-stone-300" : "text-stone-600";
   const setOpen = (nextOpen: boolean) => {
@@ -122,6 +108,7 @@ export default function PortfolioDrawer({
       <SheetContent
         id="portfolio-controls-pane"
         side="right"
+        closeFirst
         aria-modal="true"
         aria-describedby={undefined}
         style={
@@ -133,7 +120,7 @@ export default function PortfolioDrawer({
           event.preventDefault();
           const content = event.currentTarget as HTMLElement | null;
           const firstControl = content?.querySelector<HTMLElement>(
-            'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
+            'button:not([data-slot="sheet-close"]), [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
           );
           if (firstControl) {
             firstControl.focus();
@@ -165,9 +152,6 @@ export default function PortfolioDrawer({
         <div className="sr-only" role="status" aria-atomic="true">
           {uploadNotice?.message ?? ""}
         </div>
-        <div className="sr-only" role="status" aria-atomic="true">
-          {viewStatus}
-        </div>
         <div className="space-y-10 overflow-y-auto px-6 pb-10 pt-6 font-mono text-sm leading-6">
           <header>
             <SheetTitle className="font-serif text-[30px] font-medium leading-tight tracking-[-0.02em]">
@@ -177,121 +161,57 @@ export default function PortfolioDrawer({
               Adjust the field without changing your numbers.
             </p>
           </header>
-          <section aria-labelledby="drawer-view-title">
-            <h3 id="drawer-view-title" className="control-label">
-              Portfolio view
+          <section aria-labelledby="drawer-instruments-title">
+            <h3 id="drawer-instruments-title" className="control-label">
+              Instruments
             </h3>
             <div
               role="group"
-              aria-label="Portfolio view"
-              className="mt-3 grid grid-cols-2 gap-1 rounded-xl border border-stone-200 bg-white p-1 dark:border-[#49636a] dark:bg-[#142022]"
+              aria-labelledby="drawer-instruments-title"
+              className="mt-3 grid grid-cols-3 gap-1 rounded-xl border border-stone-200 bg-white p-1 dark:border-[#49636a] dark:bg-[#142022]"
             >
               {(
                 [
-                  ["holdings", "Holdings"],
-                  ["transactions", "Transactions"],
+                  ["all", "Both"],
+                  ["etfs", "ETFs only"],
+                  ["shares", "Shares only"],
                 ] as const
-              ).map(([mode, label]) => (
+              ).map(([filter, label]) => (
                 <button
-                  key={mode}
+                  key={filter}
                   type="button"
-                  aria-pressed={viewMode === mode}
-                  onClick={() => {
-                    setViewMode(mode);
-                    setViewStatus(`${label} view selected.`);
-                  }}
-                  className={
-                    viewMode === mode
-                      ? "min-h-11 rounded-lg bg-stone-900 px-2 py-2 font-semibold text-white dark:bg-stone-100 dark:text-stone-900"
-                      : "min-h-11 rounded-lg px-2 py-2 font-semibold text-stone-600 transition hover:text-stone-900 dark:text-stone-300 dark:hover:text-stone-100"
-                  }
+                  aria-pressed={instrumentFilter === filter}
+                  onClick={() => setInstrumentFilter(filter)}
+                  className={`flex min-h-11 items-center justify-center gap-1.5 rounded-lg px-1 py-2 font-mono text-[12px] font-semibold transition ${
+                    instrumentFilter === filter
+                      ? "bg-stone-900 text-white dark:bg-stone-100 dark:text-stone-900"
+                      : "text-stone-600 hover:text-stone-900 dark:text-stone-300 dark:hover:text-stone-100"
+                  }`}
                 >
+                  {instrumentFilter === filter && (
+                    <Check aria-hidden="true" size={14} className="shrink-0" />
+                  )}
                   {label}
                 </button>
               ))}
             </div>
-            <div className="mt-3 flex items-center justify-between">
-              <span className={directTextClass}>
-                {visibleKittyCount} kitties · {loadedLotCount} total lots
-              </span>
-            </div>
-            {viewMode === "transactions" && (
-              <p className={`mt-2 ${directTextClass}`}>
-                ← older · scroll in any direction · newer →
-              </p>
-            )}
-          </section>
-          <section
-            aria-labelledby="drawer-instruments-title"
-            className="rounded-xl border border-stone-200 bg-white px-4 py-3 dark:border-[#49636a] dark:bg-[#142022]"
-          >
-            <div className="flex items-center justify-between gap-4">
-              <div>
-                <h3 id="drawer-instruments-title" className="control-label">
-                  Instruments
-                </h3>
-                <label
-                  htmlFor="show-etfs"
-                  className="mt-1 block font-semibold text-stone-700 dark:text-stone-200"
-                >
-                  Include ETFs
-                </label>
-                <p className="mt-1 text-stone-600 dark:text-stone-300">
-                  {showEtfs
-                    ? `Shares + ${etfLotCount} ETF lots visible.`
-                    : `${etfLotCount} ETF lots hidden; field recomposed.`}
-                </p>
-              </div>
-              <Switch
-                id="show-etfs"
-                checked={showEtfs}
-                onCheckedChange={setShowEtfs}
-              />
-            </div>
-          </section>
-          <section aria-labelledby="drawer-market-title">
-            <h3 id="drawer-market-title" className="control-label">
-              Market
-            </h3>
-            <div className="mt-3 grid grid-cols-2 gap-2">
-              {MARKET_PROFILE_ORDER.map(id => {
-                const profile = MARKET_PROFILES[id];
-                return (
-                  <button
-                    key={id}
-                    type="button"
-                    aria-pressed={marketId === id}
-                    onClick={() => setMarketId(id)}
-                    className={
-                      marketId === id
-                        ? "min-h-11 rounded-xl bg-[#f3ead0] px-3 py-2 text-left text-stone-900 ring-1 ring-inset ring-[#D8AE37] dark:bg-[#3b3522] dark:text-[#f7e7ad]"
-                        : "min-h-11 rounded-xl border border-stone-200 bg-white px-3 py-2 text-left text-stone-600 transition hover:border-stone-400 hover:text-stone-900 dark:border-[#49636a] dark:bg-[#142022] dark:text-stone-300 dark:hover:border-[#607d85] dark:hover:text-stone-100"
-                    }
-                  >
-                    <span className="block font-semibold">{profile.label}</span>
-                    <span
-                      className={
-                        marketId === id
-                          ? "mt-1 block text-xs text-stone-700 dark:text-stone-200"
-                          : "mt-1 block text-xs text-stone-600 dark:text-stone-300"
-                      }
-                    >
-                      {taxReviewDescription(profile)}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
             <p className={`mt-2 ${directMutedClass}`}>
-              Re-dresses currency, grouping, dates, and the aged-loss flag.
-              Numbers never change.
+              {instrumentFilter === "all"
+                ? `Showing ${loadedLotCount - etfLotCount} share lots and ${etfLotCount} ETF lots.`
+                : instrumentFilter === "etfs"
+                  ? `Showing ${etfLotCount} ETF lots; shares hidden.`
+                  : `Showing ${loadedLotCount - etfLotCount} share lots; ETFs hidden.`}
             </p>
           </section>
           <section aria-labelledby="drawer-visual-lens-title">
             <h3 id="drawer-visual-lens-title" className="control-label">
               Visual lens
             </h3>
-            <div className="mt-3 grid gap-2">
+            <div
+              role="group"
+              aria-labelledby="drawer-visual-lens-title"
+              className="mt-3 grid gap-2"
+            >
               {(
                 Object.entries(VISUAL_LENS_COPY) as [
                   VisualLens,
@@ -305,10 +225,17 @@ export default function PortfolioDrawer({
                   onClick={() => setVisualLens(lens)}
                   className={
                     visualLens === lens
-                      ? "grid min-h-11 grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] items-center gap-3 rounded-xl bg-[#f3ead0] px-3 py-3 text-left text-stone-900 ring-1 ring-inset ring-[#D8AE37] dark:bg-[#3b3522] dark:text-[#f7e7ad]"
-                      : "grid min-h-11 grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] items-center gap-3 rounded-xl border border-stone-200 bg-white px-3 py-3 text-left text-stone-600 transition hover:border-stone-400 hover:text-stone-900 dark:border-[#49636a] dark:bg-[#142022] dark:text-stone-300 dark:hover:border-[#607d85] dark:hover:text-stone-100"
+                      ? "relative grid min-h-11 grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] items-center gap-3 rounded-xl bg-[#f3ead0] px-3 py-3 pr-10 text-left text-stone-900 ring-1 ring-inset ring-[#D8AE37] dark:bg-[#3b3522] dark:text-[#f7e7ad]"
+                      : "relative grid min-h-11 grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] items-center gap-3 rounded-xl border border-stone-200 bg-white px-3 py-3 pr-10 text-left text-stone-600 transition hover:border-stone-400 hover:text-stone-900 dark:border-[#49636a] dark:bg-[#142022] dark:text-stone-300 dark:hover:border-[#607d85] dark:hover:text-stone-100"
                   }
                 >
+                  {visualLens === lens && (
+                    <Check
+                      aria-hidden="true"
+                      size={14}
+                      className="absolute right-3 top-3"
+                    />
+                  )}
                   <span className="block font-semibold">{copy.label}</span>
                   <span
                     className={
@@ -325,39 +252,6 @@ export default function PortfolioDrawer({
             <p className={`mt-2 ${directMutedClass}`}>
               One lens controls size, pigment, and emphasis together. Portfolio
               impact is the default.
-            </p>
-          </section>
-          <section aria-labelledby="drawer-tax-lens-title">
-            <h3 id="drawer-tax-lens-title" className="control-label">
-              Tax-loss lens
-            </h3>
-            <div className="mt-3 grid grid-cols-3 rounded-xl border border-stone-200 bg-white p-1 dark:border-[#49636a] dark:bg-[#142022]">
-              {(
-                [
-                  ["all", "All"],
-                  ["highlight", "Mark"],
-                  ["isolate", "Only"],
-                ] as const
-              ).map(([filter, label]) => (
-                <button
-                  key={filter}
-                  type="button"
-                  aria-pressed={taxFilter === filter}
-                  onClick={() => setTaxFilter(filter)}
-                  className={
-                    taxFilter === filter
-                      ? "min-h-11 rounded-lg bg-[#D8AE37] px-1 py-2.5 font-semibold text-stone-900 shadow-sm"
-                      : "min-h-11 rounded-lg px-1 py-2.5 font-semibold text-stone-700 transition hover:text-stone-900 dark:text-stone-200"
-                  }
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-            <p className={`mt-2 ${directMutedClass}`}>
-              {marketProfile.taxReviewAgeDays !== null
-                ? `Gold rings flag loss lots dated ${marketProfile.taxReviewAgeDays}+ days ago.`
-                : "This market profile has no age-based loss flag; the lens stays inert."}
             </p>
           </section>
           <section aria-labelledby="drawer-motion-title">
@@ -420,22 +314,6 @@ export default function PortfolioDrawer({
                 onCheckedChange={setShowPnlBadges}
               />
             </div>
-          </section>
-          <section aria-labelledby="drawer-mr-bungles-title">
-            <h3 id="drawer-mr-bungles-title" className="control-label">
-              Mr. Bungles
-            </h3>
-            <p className={`mt-2 ${directMutedClass}`}>
-              Provider details stay in this browser. Click Mr. Bungles on the
-              field to ask for one grounded directive.
-            </p>
-            <MrBunglesProviderForm
-              darkMode={darkMode}
-              settings={mrBunglesSettings}
-              onSave={onSaveMrBunglesSettings}
-              onClear={onClearMrBunglesSettings}
-              onDirtyChange={onMrBunglesSettingsDirtyChange}
-            />
           </section>
           <section aria-labelledby="drawer-ornaments-title">
             <h3 id="drawer-ornaments-title" className="control-label">
@@ -559,6 +437,71 @@ export default function PortfolioDrawer({
               />{" "}
               Reload portfolio.csv
             </button>
+          </section>
+          <section aria-labelledby="drawer-mr-bungles-title">
+            <h3 id="drawer-mr-bungles-title" className="control-label">
+              Mr. Bungles (AI)
+            </h3>
+            <p className={`mt-2 ${directMutedClass}`}>
+              Provider details stay in this browser. Click Mr. Bungles on the
+              field to ask for one grounded directive.
+            </p>
+            <MrBunglesProviderForm
+              darkMode={darkMode}
+              settings={mrBunglesSettings}
+              onSave={onSaveMrBunglesSettings}
+              onClear={onClearMrBunglesSettings}
+              onDirtyChange={onMrBunglesSettingsDirtyChange}
+            />
+          </section>
+          <section aria-labelledby="drawer-market-title">
+            <h3 id="drawer-market-title" className="control-label">
+              Markets
+            </h3>
+            <div
+              role="group"
+              aria-labelledby="drawer-market-title"
+              className="mt-3 grid grid-cols-2 gap-2"
+            >
+              {MARKET_PROFILE_ORDER.map(id => {
+                const profile = MARKET_PROFILES[id];
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    aria-pressed={marketId === id}
+                    onClick={() => setMarketId(id)}
+                    className={
+                      marketId === id
+                        ? "relative min-h-11 rounded-xl bg-[#f3ead0] px-3 py-2 pr-10 text-left text-stone-900 ring-1 ring-inset ring-[#D8AE37] dark:bg-[#3b3522] dark:text-[#f7e7ad]"
+                        : "relative min-h-11 rounded-xl border border-stone-200 bg-white px-3 py-2 pr-10 text-left text-stone-600 transition hover:border-stone-400 hover:text-stone-900 dark:border-[#49636a] dark:bg-[#142022] dark:text-stone-300 dark:hover:border-[#607d85] dark:hover:text-stone-100"
+                    }
+                  >
+                    {marketId === id && (
+                      <Check
+                        aria-hidden="true"
+                        size={14}
+                        className="absolute right-3 top-3"
+                      />
+                    )}
+                    <span className="block font-semibold">{profile.label}</span>
+                    <span
+                      className={
+                        marketId === id
+                          ? "mt-1 block text-xs text-stone-700 dark:text-stone-200"
+                          : "mt-1 block text-xs text-stone-600 dark:text-stone-300"
+                      }
+                    >
+                      {taxReviewDescription(profile)}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+            <p className={`mt-2 ${directMutedClass}`}>
+              Re-dresses currency, grouping, dates, and the aged-loss flag.
+              Numbers never change.
+            </p>
           </section>
           <section
             aria-labelledby="drawer-picture-title"

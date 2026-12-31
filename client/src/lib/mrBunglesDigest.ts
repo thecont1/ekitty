@@ -1,13 +1,15 @@
 import { mrBunglesDigestSchema, buildMrBunglesDirectives, MR_BUNGLES_MAX_BYTES, type MrBunglesDigest, type MrBunglesFacts, type MrBunglesTarget } from "@shared/mrBungles";
 import { DEFAULT_MARKET_PROFILE, type MarketProfile } from "@shared/marketProfiles";
-import type { PortfolioPoint } from "./portfolio";
+import type { InstrumentFilter, PortfolioPoint } from "./portfolio";
 import { hasCompleteDayChange, portfolioShare, type PortfolioView } from "./portfolioCostumes";
 import type { VisualLens } from "./portfolioVisuals";
 
-export type MrBunglesScope = { includesEtfs: boolean; taxFilter: "all" | "highlight" | "isolate"; query: string };
+export type MrBunglesScope = { instrumentFilter: InstrumentFilter; taxFilter: "all" | "highlight" | "isolate"; query: string };
 
 export function buildMrBunglesDigest(points: readonly PortfolioPoint[], view: PortfolioView, lens: VisualLens, scope: MrBunglesScope, marketProfile: MarketProfile = DEFAULT_MARKET_PROFILE): MrBunglesDigest | null {
-  const population = scope.includesEtfs ? [...points] : points.filter(point => !point.isETF);
+  const population = scope.instrumentFilter === "all"
+    ? [...points]
+    : points.filter(point => scope.instrumentFilter === "etfs" ? point.isETF : !point.isETF);
   const query = scope.query.trim().toLocaleLowerCase();
   const visible = population.filter(point => (scope.taxFilter !== "isolate" || point.taxSensitive) && (!query || point.company.toLocaleLowerCase().includes(query)));
   const byId = (a: PortfolioPoint, b: PortfolioPoint) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
@@ -58,7 +60,7 @@ export function buildMrBunglesDigest(points: readonly PortfolioPoint[], view: Po
     view,
     lens,
     market: marketProfile,
-    scope: { includesEtfs: scope.includesEtfs, taxFilter: scope.taxFilter, searchFiltered: !!query },
+    scope: { instrumentFilter: scope.instrumentFilter, taxFilter: scope.taxFilter, searchFiltered: !!query },
     population: population.length,
     visibleCount: visible.length,
     totals,

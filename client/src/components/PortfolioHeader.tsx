@@ -1,5 +1,5 @@
 import { useState, type RefObject } from "react";
-import { ChevronDown, ChevronUp, X } from "lucide-react";
+import { Check, ChevronDown, ChevronUp, X } from "lucide-react";
 import { formatCurrency, type PortfolioStats } from "@/lib/portfolio";
 import type {
   GuidedQuestion,
@@ -29,7 +29,13 @@ type PortfolioHeaderProps = {
   questions: GuidedQuestion[];
   activeQuestion: GuidedQuestionId | null;
   onQuestionToggle: (question: GuidedQuestionId) => void;
-  costumeOptions: Array<{ id: CostumeId; label: string; count: number; present: boolean; description: string }>;
+  costumeOptions: Array<{
+    id: CostumeId;
+    label: string;
+    count: number;
+    present: boolean;
+    description: string;
+  }>;
   activeCostumes: CostumeId[];
   onCostumeToggle: (id: CostumeId) => void;
   filterStatus: string;
@@ -95,15 +101,17 @@ export default function PortfolioHeader({
     <header
       id="ekitty-header"
       inert={inert}
+      tabIndex={0}
+      aria-label="Portfolio summary"
       data-summary-collapsed={summaryCollapsed || undefined}
-      className={`portfolio-header fixed left-3 top-[max(12px,env(safe-area-inset-top))] z-[60] max-h-[calc(100dvh-24px)] w-[min(360px,calc(100vw-24px))] overflow-y-auto rounded-2xl border shadow-[0_18px_46px_-32px_rgba(41,37,36,.55)] ${summaryCollapsed ? "px-3 py-2" : "px-4 py-3"} ${darkMode ? "dark " : ""}${panelClass}`}
+      className={`portfolio-header fixed left-3 top-[max(12px,env(safe-area-inset-top))] z-[60] max-h-[calc(100dvh-24px)] w-[min(360px,calc(100vw-24px))] overflow-y-auto rounded-2xl border shadow-[0_18px_46px_-32px_rgba(41,37,36,.55)] ${summaryCollapsed ? "px-3 py-2" : "px-5 py-4"} ${darkMode ? "dark " : ""}${panelClass}`}
     >
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0">
-          <p className="font-serif text-[18px] font-medium leading-none tracking-tight">
+          <p className="font-serif text-[30px] font-medium leading-none tracking-[-0.02em]">
             ekitty purrrtfolio
           </p>
-          <p className={`mt-1 font-mono text-[12px] leading-4 ${mutedClass}`}>
+          <p className={`mt-2 font-mono text-[12px] leading-4 ${mutedClass}`}>
             {sourceLabel}
           </p>
         </div>
@@ -118,7 +126,7 @@ export default function PortfolioHeader({
             }
             aria-expanded={!summaryCollapsed}
             aria-controls="portfolio-summary"
-            className="grid min-h-11 min-w-11 place-items-center rounded-lg border border-current transition active:scale-[.98]"
+            className="grid min-h-11 min-w-11 shrink-0 place-items-center rounded-full border border-stone-300 bg-white text-stone-700 transition active:scale-[.98] dark:border-[#49636a] dark:bg-[#142022] dark:text-stone-200"
           >
             {summaryCollapsed ? (
               <ChevronDown aria-hidden="true" size={18} />
@@ -135,14 +143,18 @@ export default function PortfolioHeader({
         className={
           summaryCollapsed
             ? "sr-only"
-            : "mt-2 font-serif text-[clamp(28px,3vw,36px)] font-medium leading-[1.05] tracking-[-0.03em] md:mt-3"
+            : "mt-5 font-serif text-[30px] font-medium leading-[1.08] tracking-[-0.03em]"
         }
       >
         <span className="block">
           {hasPortfolio ? headline : "Portfolio field"}
         </span>{" "}
         {hasPortfolio && (
-          <span className="block">{gainCount} in the green.</span>
+          <span
+            className={`block text-[20px] leading-snug tracking-[-0.01em] ${mutedClass}`}
+          >
+            {gainCount} in the green.
+          </span>
         )}
       </h1>
       <p className="sr-only" role="status" aria-atomic="true">
@@ -154,17 +166,22 @@ export default function PortfolioHeader({
       <div id="portfolio-summary" hidden={summaryCollapsed}>
         {hasPortfolio && (
           <>
-            <dl className="mt-1 flex flex-col gap-1 font-mono text-[13px] leading-5 tabular-nums md:mt-2">
-              <div>
-                <dt className="sr-only">Invested</dt>
-                <dd>
-                  {formatCurrency(stats.totalInvestedValue, marketProfile)}{" "}
-                  invested
+            <dl className="mt-4 grid grid-cols-2 gap-3 rounded-xl border border-stone-300 bg-white p-3 font-mono tabular-nums dark:border-[#49636a] dark:bg-[#142022]">
+              <div className="min-w-0">
+                <dt className={`text-[12px] leading-4 ${mutedClass}`}>
+                  Invested
+                </dt>
+                <dd className="mt-1 break-words text-[16px] font-semibold leading-5">
+                  {formatCurrency(stats.totalInvestedValue, marketProfile)}
                 </dd>
               </div>
-              <div>
-                <dt className="sr-only">Unrealized profit or loss</dt>
-                <dd className={pnlClass}>
+              <div className="min-w-0">
+                <dt className={`text-[12px] leading-4 ${mutedClass}`}>
+                  Unrealized
+                </dt>
+                <dd
+                  className={`mt-1 break-words text-[16px] font-semibold leading-5 ${pnlClass}`}
+                >
                   {sign}
                   {formatCurrency(
                     Math.abs(stats.totalUnrealizedPnl),
@@ -178,7 +195,7 @@ export default function PortfolioHeader({
             <div
               role="group"
               aria-label="Portfolio view"
-              className="mt-2 grid grid-cols-2 gap-1 rounded-xl border border-stone-300 bg-white p-1 dark:border-[#49636a] dark:bg-[#142022] md:mt-3"
+              className="mt-4 grid grid-cols-2 gap-1 rounded-xl border border-stone-300 bg-white p-1 dark:border-[#49636a] dark:bg-[#142022]"
             >
               {(
                 [
@@ -191,32 +208,59 @@ export default function PortfolioHeader({
                   type="button"
                   aria-pressed={viewMode === mode}
                   onClick={() => onViewModeChange(mode)}
-                  className={`min-h-11 rounded-lg px-2 py-2 font-mono text-[12px] font-semibold transition ${
+                  className={`flex min-h-11 items-center justify-center gap-1.5 rounded-lg px-2 py-2 font-mono text-[12px] font-semibold transition ${
                     viewMode === mode
                       ? "bg-stone-900 text-white dark:bg-stone-100 dark:text-stone-900"
                       : mutedClass
                   }`}
                 >
+                  {viewMode === mode && (
+                    <Check aria-hidden="true" size={14} className="shrink-0" />
+                  )}
                   {label}
                 </button>
               ))}
             </div>
 
-            <p
-              className={`mt-1 font-mono text-[12px] leading-4 ${mutedClass} md:mt-2`}
-            >
+            <p className={`mt-3 font-mono text-[12px] leading-4 ${mutedClass}`}>
               {freshness}
             </p>
 
+            <div className="mt-4 grid grid-cols-2 gap-2 md:hidden">
+              <button
+                type="button"
+                onClick={() => setReviewOpen(current => !current)}
+                aria-expanded={reviewOpen}
+                aria-controls="portfolio-review"
+                className="min-h-11 rounded-xl border border-stone-300 bg-white px-3 font-mono text-[12px] font-semibold text-stone-700 transition active:scale-[.98] dark:border-[#49636a] dark:bg-[#142022] dark:text-stone-200"
+              >
+                {reviewOpen ? "Hide review" : "Review"}
+              </button>
+              <button
+                ref={findButtonRef}
+                type="button"
+                onClick={onFind}
+                aria-label="Find"
+                aria-expanded={findOpen}
+                aria-controls="holding-search"
+                className="min-h-11 rounded-xl border border-stone-300 bg-white px-3 font-mono text-[12px] font-semibold text-stone-700 transition active:scale-[.98] dark:border-[#49636a] dark:bg-[#142022] dark:text-stone-200"
+              >
+                Find
+              </button>
+            </div>
+
             <div
               id="portfolio-review"
-              className={`${reviewOpen ? "block" : "hidden"} md:block`}
+              className={`${reviewOpen ? "block" : "hidden"} mt-4 md:mt-5 md:block`}
             >
+              <h2 id="portfolio-review-title" className="control-label">
+                Review
+              </h2>
               {questions.length > 0 && (
                 <div
                   role="group"
                   aria-label="Portfolio questions"
-                  className="mt-3 flex flex-wrap gap-2"
+                  className="mt-3 grid grid-cols-2 gap-2"
                 >
                   {questions.map(question => (
                     <button
@@ -224,15 +268,20 @@ export default function PortfolioHeader({
                       type="button"
                       aria-pressed={activeQuestion === question.id}
                       onClick={() => onQuestionToggle(question.id)}
-                      className={`min-h-11 rounded-full border px-3 py-2 font-mono text-[12px]! leading-4! transition active:scale-[.98] ${
+                      className={`flex min-h-11 items-center justify-between gap-2 rounded-xl border px-3 py-2 text-left font-mono text-[12px] leading-4 transition active:scale-[.98] ${
                         activeQuestion === question.id
-                          ? "border-stone-900 bg-stone-900 text-white dark:border-stone-100 dark:bg-stone-100 dark:text-stone-900"
-                          : darkMode
-                            ? "border-[#607d85] text-stone-100"
-                            : "border-stone-400 text-stone-800"
+                          ? "border-[#D8AE37] bg-[#f3ead0] text-stone-900 dark:bg-[#3b3522] dark:text-[#f7e7ad]"
+                          : "border-stone-300 bg-white text-stone-700 dark:border-[#49636a] dark:bg-[#142022] dark:text-stone-200"
                       }`}
                     >
-                      {question.label}{" "}
+                      {activeQuestion === question.id && (
+                        <Check
+                          aria-hidden="true"
+                          size={14}
+                          className="shrink-0"
+                        />
+                      )}
+                      <span>{question.label}</span>
                       <span className="tabular-nums">{question.count}</span>
                     </button>
                   ))}
@@ -241,26 +290,23 @@ export default function PortfolioHeader({
 
               <p
                 data-filter-status
-                className={`mt-2 font-mono text-[12px] leading-4 ${mutedClass}`}
+                className={`mt-3 font-mono text-[12px] leading-5 ${mutedClass}`}
               >
                 {filterStatus}
               </p>
 
               {costumeOptions.length > 0 && (
-                <section
-                  aria-labelledby="portfolio-costume-filters-title"
-                  className="mt-3"
-                >
+                <div className="mt-5">
                   <h3
                     id="portfolio-costume-filters-title"
-                    className={`font-mono text-[12px] uppercase tracking-[.12em] ${mutedClass}`}
+                    className="control-label"
                   >
                     Costume filters
                   </h3>
                   <div
                     role="group"
-                    aria-label="Costume filters"
-                    className="mt-1 flex flex-wrap justify-center gap-x-1 gap-y-2"
+                    aria-labelledby="portfolio-costume-filters-title"
+                    className="mt-3 grid grid-cols-3 gap-1"
                   >
                     {costumeOptions.map(option => {
                       const active = activeCostumes.includes(option.id);
@@ -273,16 +319,21 @@ export default function PortfolioHeader({
                           title={option.description}
                           disabled={!option.present}
                           onClick={() => onCostumeToggle(option.id)}
-                          className={`flex w-[88px] flex-col items-center justify-center gap-1 rounded-2xl px-1 py-2 font-mono text-[10px]! leading-3! transition active:scale-[.98] ${
+                          className={`relative flex min-h-[92px] min-w-0 flex-col items-center justify-center gap-1 rounded-xl border px-1 py-2 font-mono text-[12px] leading-4 transition active:scale-[.98] ${
                             active
-                              ? "bg-[#D8AE37]/20 text-stone-900 shadow-[0_2px_0_0_#D8AE37] dark:bg-[#D8AE37]/20 dark:text-[#f7e7ad]"
+                              ? "border-[#D8AE37] bg-[#f3ead0] text-stone-900 dark:bg-[#3b3522] dark:text-[#f7e7ad]"
                               : option.present
-                                ? darkMode
-                                  ? "text-stone-300"
-                                  : "text-stone-700"
-                                : "opacity-40 grayscale"
+                                ? "border-stone-300 bg-white text-stone-700 dark:border-[#49636a] dark:bg-[#142022] dark:text-stone-200"
+                                : "border-stone-300 bg-white opacity-40 grayscale dark:border-[#49636a] dark:bg-[#142022]"
                           }`}
                         >
+                          {active && (
+                            <Check
+                              aria-hidden="true"
+                              size={14}
+                              className="absolute right-1 top-1"
+                            />
+                          )}
                           <PortfolioKittySvg
                             stroke={darkMode ? "#d8e1df" : "#353b38"}
                             fill="transparent"
@@ -297,14 +348,14 @@ export default function PortfolioHeader({
                       );
                     })}
                   </div>
-                </section>
+                </div>
               )}
 
               {guideVisible && (
                 <div
                   role="note"
                   aria-label="How to explore the field"
-                  className={`mt-3 flex items-start gap-2 border-t pt-3 font-mono text-[12px] leading-5 ${mutedClass} ${darkMode ? "border-[#49636a]" : "border-stone-300"}`}
+                  className={`mt-5 flex items-start gap-2 rounded-xl border border-stone-300 bg-white p-3 font-mono text-[12px] leading-5 dark:border-[#49636a] dark:bg-[#142022] ${mutedClass}`}
                 >
                   <p className="min-w-0 flex-1">
                     Bigger means more money. Green is up, red is down. Scroll
@@ -320,29 +371,6 @@ export default function PortfolioHeader({
                   </button>
                 </div>
               )}
-            </div>
-
-            <div className="mt-2 grid grid-cols-2 gap-2 md:hidden">
-              <button
-                type="button"
-                onClick={() => setReviewOpen(current => !current)}
-                aria-expanded={reviewOpen}
-                aria-controls="portfolio-review"
-                className="min-h-11 rounded-lg border border-current px-3 font-mono text-[12px] font-semibold transition active:scale-[.98]"
-              >
-                {reviewOpen ? "Hide review" : "Review"}
-              </button>
-              <button
-                ref={findButtonRef}
-                type="button"
-                onClick={onFind}
-                aria-label="Find"
-                aria-expanded={findOpen}
-                aria-controls="holding-search"
-                className="min-h-11 rounded-lg border border-current px-3 font-mono text-[12px] font-semibold transition active:scale-[.98]"
-              >
-                Find
-              </button>
             </div>
           </>
         )}

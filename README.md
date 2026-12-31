@@ -27,7 +27,7 @@ No dashboards, no tickers, no logins. Just cats that mean something.
 
 ## Mr. Bungles
 
-Mr. Bungles, the Glass Kitty, points rather than chats. Open **Settings → Mr. Bungles** to choose an OpenAI-compatible base URL and model, and enter your API key. Setup is saved only in this browser's local storage; **Clear setup** removes it. Clicking Mr. Bungles sends one blunt, digest-grounded request, and **Show me** focuses the exact holding or purchase. He follows the active view and filters, speaks only supplied facts, and never accepts replies. The raw CSV is never sent, and cached replies last one minute.
+Mr. Bungles, the Glass Kitty, points rather than chats. Open **Settings → Mr. Bungles (AI)** to choose an OpenAI-compatible base URL and model, and enter your API key. Setup is saved only in this browser's local storage; **Clear setup** removes it. Clicking Mr. Bungles sends one blunt, digest-grounded request, and **Show me** focuses the exact holding or purchase. He follows the active view, instrument mode, and search, speaks only supplied facts, and never accepts replies. The raw CSV is never sent, and cached replies last one minute.
 
 ## Bring your own data
 
@@ -57,8 +57,7 @@ The demo CSV is fetched with `cache: "no-cache"` and paired with `client/public/
 The four labelled controls sit in a compact bar at the top right on desktop and across the bottom on phones:
 
 - **Settings** opens the drawer, where you can:
-  - Switch between Holdings and Transactions views
-  - Turn ETFs on/off
+  - Show both instruments, only ETFs, or only shares
   - Turn costumes on/off (on by default)
   - Toggle Freeze (stops bobbing)
   - Change what drives each cat's size and colour (the "lenses")
@@ -70,7 +69,7 @@ There's also a Find field, mouse drag-to-pan, and full keyboard access. Every ca
 
 The header also offers four data-backed questions when they have matches: **Deep losses** (25% or more below cost), **Bangers** (return above 30%), **±5% today** (verified previous-close move of at least 5% in one trading day), and **Tax review** (the active market's aged-loss flag). On phones, **Review** opens these questions and the opening guidance without crowding the field. Selecting a question fits the whole field and fades non-matches; selecting it again restores the prior scroll position.
 
-A persistent line under the filters names the active question and costume filters and reports how many kitties match. **Costume filters** show the costumes present in the current view; toggle several at once to keep any of those costumes highlighted. On desktop in Transactions **See all**, hovering or keyboard-focusing a kitty opens its details preview without leaving the overview.
+A persistent line under the filters names the active question and costume filters and reports how many kitties match. **Costume filters** show every costume available in the current view; costumes not present in the portfolio are disabled. Toggle several at once to keep any of those costumes highlighted. On desktop in Transactions **See all**, hovering or keyboard-focusing a kitty opens its details preview without leaving the overview.
 
 Each lot in the details panel shows its purchase total alongside quantity, average buy, date, and P&amp;L.
 

@@ -69,7 +69,7 @@ export const mrBunglesFactsSchema = z.object({
   view: z.enum(["holdings", "transactions"]),
   lens: z.enum(["portfolio-impact", "trade-quality", "capital-at-risk"]),
   market: marketSchema,
-  scope: z.object({ includesEtfs: z.boolean(), taxFilter: z.enum(["all", "highlight", "isolate"]), searchFiltered: z.boolean() }).strict(),
+  scope: z.object({ instrumentFilter: z.enum(["all", "etfs", "shares"]), taxFilter: z.enum(["all", "highlight", "isolate"]), searchFiltered: z.boolean() }).strict(),
   population: z.number().int().nonnegative(),
   visibleCount: z.number().int().nonnegative(),
   quietTargetId: id.optional(),
@@ -135,7 +135,8 @@ export const mrBunglesDigestSchema = mrBunglesFactsSchema.extend({ directives: z
     if (target.taxFlag !== isTaxReviewLoss(target.pnl, target.ageDays, digest.market)) fail("Inconsistent tax-review flag");
     if (digest.view === "transactions" && (target.lotCount !== 1 || target.sharePercent !== undefined)) fail("Transaction scope mismatch");
     if (digest.view === "holdings" && (target.purchaseDate !== undefined || target.investedSharePercent !== undefined)) fail("Holding scope mismatch");
-    if (!digest.scope.includesEtfs && target.etf) fail("Hidden ETF target");
+    if (digest.scope.instrumentFilter === "shares" && target.etf) fail("Hidden ETF target");
+    if (digest.scope.instrumentFilter === "etfs" && !target.etf) fail("Hidden share target");
     if (digest.scope.taxFilter === "isolate" && !target.taxFlag) fail("Hidden tax target");
   }
   for (const list of Object.values(digest.leaders)) {

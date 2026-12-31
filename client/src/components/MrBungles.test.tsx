@@ -41,7 +41,7 @@ const lots: PortfolioLot[] = [
   },
 ];
 const scope: MrBunglesScope = {
-  includesEtfs: true,
+  instrumentFilter: "all",
   taxFilter: "all",
   query: "",
 };

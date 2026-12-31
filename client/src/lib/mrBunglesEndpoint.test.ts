@@ -14,7 +14,7 @@ const lots: PortfolioLot[] = [
   { id: "a2", company: "Alpha", buy_qty: 1, avg_price: 100, current_price: 60, buy_date: "2020-01-01" },
   { id: "b1", company: "Beta", buy_qty: 1, avg_price: 50, current_price: 50, prev_close_price: 50 },
 ];
-const scope: MrBunglesScope = { includesEtfs: true, taxFilter: "all", query: "" };
+const scope: MrBunglesScope = { instrumentFilter: "all", taxFilter: "all", query: "" };
 const digest = () => buildMrBunglesDigest(asHoldingPoints(lots), "holdings", "portfolio-impact", scope)!;
 const okProvider: MrBunglesProvider = async d => d.directives[0].text;
 

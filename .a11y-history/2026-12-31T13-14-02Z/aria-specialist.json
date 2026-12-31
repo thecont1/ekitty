@@ -1,0 +1,17 @@
+{
+  "skill": "aria-specialist",
+  "scope": [
+    "client/src/components/PortfolioDrawer.tsx"
+  ],
+  "findings": [],
+  "passed": [
+    "Instruments, Visual lens, and Markets expose programmatically associated group names through aria-labelledby.",
+    "Selected controls expose dynamic aria-pressed states.",
+    "The dialog title is h2 and its subsection headings are h3, preserving a logical heading hierarchy.",
+    "Native buttons, links, switches, and the file input retain their native semantics and accessible names.",
+    "Decorative checkmarks and icons are hidden from assistive technology."
+  ],
+  "notes": [
+    "Browser checks confirmed the expected section order and zero axe WCAG A/AA violations in light, dark, and phone layouts."
+  ]
+}

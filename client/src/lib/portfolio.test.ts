@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   asHoldingPoints,
   computePortfolioStats,
+  filterPortfolioLots,
   parsePortfolioCsv,
   pointScaleValue,
   type PortfolioLot,
@@ -205,6 +206,29 @@ describe("computePortfolioStats", () => {
     });
     expect(stats.companyDeltas[0].dayChangePercent).toBeCloseTo((-5 / 455) * 100);
     expect(stats.companyDeltas[1].dayChange).toBeUndefined();
+  });
+});
+
+describe("filterPortfolioLots", () => {
+  const mixed: PortfolioLot[] = [
+    { ...lots[0], id: "share", isETF: false },
+    { ...lots[1], id: "etf", isETF: true },
+    { ...lots[2], id: "unclassified" },
+  ];
+
+  it("keeps every lot in both mode", () => {
+    expect(filterPortfolioLots(mixed, "all")).toEqual(mixed);
+  });
+
+  it("keeps only classified ETFs in ETFs-only mode", () => {
+    expect(filterPortfolioLots(mixed, "etfs").map(lot => lot.id)).toEqual(["etf"]);
+  });
+
+  it("treats unclassified lots as shares in shares-only mode", () => {
+    expect(filterPortfolioLots(mixed, "shares").map(lot => lot.id)).toEqual([
+      "share",
+      "unclassified",
+    ]);
   });
 });
 

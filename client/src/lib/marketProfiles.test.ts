@@ -64,7 +64,7 @@ describe("market profiles", () => {
     const lots: PortfolioLot[] = [
       { id: "a1", company: "Alpha", buy_qty: 2, avg_price: 100, current_price: 60, buy_date: "2020-01-01" },
     ];
-    const digest = buildMrBunglesDigest(asHoldingPoints(lots, us), "holdings", "portfolio-impact", { includesEtfs: true, taxFilter: "all", query: "" }, us);
+    const digest = buildMrBunglesDigest(asHoldingPoints(lots, us), "holdings", "portfolio-impact", { instrumentFilter: "all", taxFilter: "all", query: "" }, us);
     expect(digest?.market.id).toBe("us");
     expect(digest?.market.currency).toBe("USD");
     expect(digest?.directives.some(directive => directive.text.includes("$"))).toBe(true);

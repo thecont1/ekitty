@@ -17,7 +17,7 @@ documented in `TECH-SPEC.md` (run them with `pnpm`).
 - The Glass Kitty is a regal, click-only commentator: it returns one
   precomputed, digest-grounded directive per click. One bounded provider
   retry is allowed after HTTP 429; freeform model text is never accepted.
-- Provider controls live in **Settings → Mr. Bungles**. Provider URL, model,
+- Provider controls live in **Settings → Mr. Bungles (AI)**. Provider URL, model,
   and API key persist only in this browser's local storage; `Clear setup`
   removes them. Clicking the perch asks for commentary directly. The relay
   accepts the configuration per request, never logs it, and falls back to
@@ -53,8 +53,9 @@ documented in `TECH-SPEC.md` (run them with `pnpm`).
   They fit the field and fade non-matches without moving or removing cats;
   selecting the same question restores the prior See all state and scroll.
   A persistent header line names the active question/costume filters and the
-  combined match count. Costume filters are multi-select, show only costumes
-  present in the active view, and use the same fade-without-removing behavior.
+  combined match count. Costume filters are multi-select, show every costume
+  available in the active view, disable absent ones, and use the same
+  fade-without-removing behavior.
 - The entrance runs once per tab session, largest first, with opacity and a
   12px rise within 900ms. Reduced motion and Freeze apply final states; the
   factual headline is immediate.
