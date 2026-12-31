@@ -261,6 +261,7 @@ function PortfolioDetailsContent({
         </h3>
         {point.lots.map(lot => {
           const lotPnl = lot.buy_qty * (lot.current_price - lot.avg_price);
+          const lotPurchaseValue = lot.buy_qty * lot.avg_price;
           const days = ageInDays(lot.buy_date);
           const completedYears = Math.floor((days ?? 0) / 365);
           return (
@@ -271,6 +272,10 @@ function PortfolioDetailsContent({
               <div>
                 <p className={`font-mono text-[12px] ${overlayTheme.lotText}`}>
                   {lot.buy_qty} × {formatPrice(lot.avg_price, marketProfile)}
+                </p>
+                <p className={`font-mono text-[12px] ${overlayTheme.muted}`}>
+                  Purchase total ·{" "}
+                  {formatCurrency(lotPurchaseValue, marketProfile)}
                 </p>
                 <p className={`font-mono text-[12px] ${overlayTheme.muted}`}>
                   {lot.buy_date

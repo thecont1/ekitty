@@ -96,10 +96,17 @@ describe("Mr. Bungles trigger", () => {
 
   it("sizes the trigger responsively above the phone control bar", () => {
     const markup = render();
-    expect(markup).toContain("h-20 w-16");
-    expect(markup).toContain("md:h-32 md:w-24");
-    expect(markup).toContain("h-16 w-14");
-    expect(markup).toContain("md:h-[104px] md:w-[88px]");
+    expect(markup).toContain("h-20 w-20");
+    expect(markup).toContain("md:h-24 md:w-24");
+    expect(markup).toContain("lg:h-32 lg:w-32");
+    expect(markup).toContain("h-12 w-11");
+    expect(markup).toContain("md:h-20 md:w-16");
+    expect(markup).toContain("lg:h-[104px] lg:w-[88px]");
+    expect(markup).toContain("rounded-full");
+    expect(markup).toContain("bg-white/85");
+    expect(markup).toContain(
+      "shadow-[0_0_0_1px_rgba(84,113,122,0.12),0_0_24px_12px_rgba(255,255,255,0.9)]"
+    );
     expect(markup).toContain("text-[12px]");
     expect(markup).not.toContain("text-[10px]");
     expect(markup).toContain('data-ornament="glass-halo"');

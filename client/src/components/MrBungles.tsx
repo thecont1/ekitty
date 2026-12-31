@@ -416,24 +416,24 @@ export default function MrBungles({
           if (!displayed && !suppressNoticeRevealRef.current) revealNotice();
         }}
         onClick={handleClick}
-        className="grid h-20 w-16 place-items-center content-center gap-0.5 rounded-lg outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] md:h-32 md:w-24"
+        className="grid h-20 w-20 place-items-center content-center gap-0.5 rounded-full border border-[#9aa5aa]/50 bg-white/85 shadow-[0_0_0_1px_rgba(84,113,122,0.12),0_0_24px_12px_rgba(255,255,255,0.9)] backdrop-blur-md outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1f1a15] md:h-24 md:w-24 lg:h-32 lg:w-32 dark:bg-white/90"
       >
         <span
           aria-hidden="true"
-          className="relative block h-16 w-14 md:h-[104px] md:w-[88px]"
+          className="relative block h-12 w-11 md:h-20 md:w-16 lg:h-[104px] lg:w-[88px]"
         >
-          <MrBunglesMirror darkMode={darkMode} />
+          <MrBunglesMirror darkMode={false} />
           <span
             data-art-mirrored="true"
             className="relative block h-full w-full"
             style={{ transform: "scaleX(-1)" }}
           >
-            <MrBunglesGlass darkMode={darkMode} />
+            <MrBunglesGlass darkMode={false} />
           </span>
         </span>
         <span
           aria-hidden="true"
-          className={`font-mono text-[12px] leading-tight tracking-[.04em] ${darkMode ? "text-stone-300" : "text-stone-700"}`}
+          className="font-mono text-[12px] leading-tight tracking-[.04em] text-stone-700"
         >
           Mr. Bungles
         </span>
