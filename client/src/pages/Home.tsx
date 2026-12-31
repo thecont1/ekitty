@@ -446,11 +446,12 @@ export default function Home() {
       layers.forEach(id => counts.set(id, (counts.get(id) ?? 0) + 1));
     });
     return COSTUME_ORDER.filter(
-      id => COSTUME_LEGEND[id][viewMode] != null && (counts.get(id) ?? 0) > 0
+      id => COSTUME_LEGEND[id][viewMode] != null
     ).map(id => ({
       id,
       label: COSTUME_LEGEND[id].label,
       count: counts.get(id) ?? 0,
+      present: (counts.get(id) ?? 0) > 0,
     }));
   }, [costumeLayersById, viewMode]);
   const presentCostumes = useMemo(() => {

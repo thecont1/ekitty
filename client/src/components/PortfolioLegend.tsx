@@ -4,7 +4,6 @@ import { VISUAL_LENS_COPY, type VisualLens } from "@/lib/portfolioVisuals";
 import {
   COSTUME_LEGEND,
   COSTUME_ORDER,
-  type CostumeId,
   type PortfolioView,
 } from "@/lib/portfolioCostumes";
 import {
@@ -44,7 +43,6 @@ export default function PortfolioLegend({
   showCostumes?: boolean;
   onShowCostumesChange: (show: boolean) => void;
   marketProfile?: MarketProfile;
-  presentCostumes?: Set<CostumeId>;
 }) {
   const copy = VISUAL_LENS_COPY[visualLens];
   const panel = darkMode
@@ -52,7 +50,6 @@ export default function PortfolioLegend({
     : "border-stone-500 bg-[#fcfcfb] text-stone-800";
   const muted = darkMode ? "text-stone-300" : "text-stone-700";
   const sectionBorder = darkMode ? "border-[#607d85]" : "border-stone-500";
-  const sectionDivider = darkMode ? "divide-[#607d85]" : "divide-stone-500";
   const sectionTitleClass =
     "font-serif text-[19px] font-medium leading-tight text-current";
   const [panelTop, setPanelTop] = useState(140);
@@ -155,12 +152,12 @@ export default function PortfolioLegend({
 
         <section
           aria-labelledby="help-marks-title"
-          className={`border-t pt-5 ${sectionBorder}`}
+          className={`mt-6 border-t pt-5 ${sectionBorder}`}
         >
           <h3 id="help-marks-title" className={sectionTitleClass}>
             Marks &amp; signals
           </h3>
-          <ul className={`mt-2 divide-y ${sectionDivider}`}>
+          <ul className="mt-2">
             <li className="flex items-start gap-3 py-3 first:pt-0 last:pb-0">
               <span
                 aria-hidden="true"
@@ -216,7 +213,7 @@ export default function PortfolioLegend({
 
         <section
           aria-labelledby="help-filters-title"
-          className={`border-t pt-5 ${sectionBorder}`}
+          className={`mt-6 border-t pt-5 ${sectionBorder}`}
         >
           <h3 id="help-filters-title" className={sectionTitleClass}>
             Review filters
@@ -244,7 +241,7 @@ export default function PortfolioLegend({
         </section>
         <section
           aria-labelledby="help-expressions-title"
-          className={`border-t pt-5 ${sectionBorder}`}
+          className={`mt-6 border-t pt-5 ${sectionBorder}`}
         >
           <h3 id="help-expressions-title" className={sectionTitleClass}>
             Expressions
@@ -290,7 +287,7 @@ export default function PortfolioLegend({
         </section>
         <section
           aria-labelledby="help-costumes-title"
-          className={`border-t pt-5 ${sectionBorder}`}
+          className={`mt-6 border-t pt-5 ${sectionBorder}`}
         >
           <div className="flex min-h-11 items-center justify-between gap-3">
             <h3 id="help-costumes-title" className={sectionTitleClass}>
@@ -334,46 +331,43 @@ export default function PortfolioLegend({
             it. Gold collars remain tax flags.
           </p>
           <ul className="mt-3 grid gap-3">
-            {COSTUME_ORDER.map(id => {
-              const applicable = COSTUME_LEGEND[id][viewMode] != null;
-              const present = presentCostumes?.has(id) ?? false;
-              const active = applicable && present;
-              return (
-                <li
-                  key={id}
-                  className={`grid grid-cols-[96px_minmax(0,1fr)] items-center gap-3 ${active ? "" : "opacity-40 grayscale"}`}
+            {COSTUME_ORDER.filter(
+              id => COSTUME_LEGEND[id][viewMode] != null
+            ).map(id => (
+              <li
+                key={id}
+                className="grid grid-cols-[64px_minmax(0,1fr)] items-center gap-3"
+              >
+                <span
+                  aria-hidden="true"
+                  className="grid h-[64px] w-[64px] place-items-center"
                 >
-                  <span
-                    aria-hidden="true"
-                    className="grid h-[96px] w-[96px] place-items-center"
-                  >
-                    <PortfolioKittySvg
-                      stroke={darkMode ? "#d8e1df" : "#353b38"}
-                      fill="transparent"
-                      fillOpacity={0}
-                      strokeWidth={2.4}
-                      costumes={[id]}
-                      darkMode={darkMode}
-                      className="h-[96px] w-[96px] overflow-visible"
-                    />
+                  <PortfolioKittySvg
+                    stroke={darkMode ? "#d8e1df" : "#353b38"}
+                    fill="transparent"
+                    fillOpacity={0}
+                    strokeWidth={2.4}
+                    costumes={[id]}
+                    darkMode={darkMode}
+                    className="h-[64px] w-[64px] overflow-visible"
+                  />
+                </span>
+                <span className="min-w-0 break-words">
+                  <span className="text-[14px] font-semibold leading-5 text-current">
+                    {COSTUME_LEGEND[id].label}
                   </span>
-                  <span className="min-w-0 break-words">
-                    <span className="text-[14px] font-semibold leading-5 text-current">
-                      {COSTUME_LEGEND[id].label}
-                    </span>
-                    <span className="mt-0.5 block text-[13px] leading-5">
-                      {applicable ? COSTUME_LEGEND[id][viewMode] : "Not available in this view"}
-                    </span>
+                  <span className="mt-0.5 block text-[13px] leading-5">
+                    {COSTUME_LEGEND[id][viewMode]}
                   </span>
-                </li>
-              );
-            })}
+                </span>
+              </li>
+            ))}
           </ul>
         </section>
 
         <section
           aria-labelledby="help-privacy-title"
-          className={`border-t pt-5 ${sectionBorder}`}
+          className={`mt-6 border-t pt-5 ${sectionBorder}`}
         >
           <h3 id="help-privacy-title" className={sectionTitleClass}>
             Privacy &amp; advice

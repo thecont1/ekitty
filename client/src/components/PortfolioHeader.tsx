@@ -29,7 +29,7 @@ type PortfolioHeaderProps = {
   questions: GuidedQuestion[];
   activeQuestion: GuidedQuestionId | null;
   onQuestionToggle: (question: GuidedQuestionId) => void;
-  costumeOptions: Array<{ id: CostumeId; label: string; count: number }>;
+  costumeOptions: Array<{ id: CostumeId; label: string; count: number; present: boolean }>;
   activeCostumes: CostumeId[];
   onCostumeToggle: (id: CostumeId) => void;
   filterStatus: string;
@@ -271,12 +271,14 @@ export default function PortfolioHeader({
                           aria-pressed={active}
                           aria-label={`${option.label}, ${option.count} ${option.count === 1 ? "kitty" : "kitties"}`}
                           onClick={() => onCostumeToggle(option.id)}
-                          className={`flex w-[76px] flex-col items-center justify-center gap-1 rounded-2xl px-1 py-2 font-mono text-[10px]! leading-3! transition active:scale-[.98] ${
+                          className={`flex w-[88px] flex-col items-center justify-center gap-1 rounded-2xl px-1 py-2 font-mono text-[10px]! leading-3! transition active:scale-[.98] ${
                             active
                               ? "bg-[#D8AE37]/20 text-stone-900 shadow-[0_2px_0_0_#D8AE37] dark:bg-[#D8AE37]/20 dark:text-[#f7e7ad]"
-                              : darkMode
-                                ? "text-stone-300"
-                                : "text-stone-700"
+                              : option.present
+                                ? darkMode
+                                  ? "text-stone-300"
+                                  : "text-stone-700"
+                                : "opacity-40 grayscale"
                           }`}
                         >
                           <PortfolioKittySvg
@@ -286,7 +288,7 @@ export default function PortfolioHeader({
                             strokeWidth={2.4}
                             costumes={[option.id]}
                             darkMode={darkMode}
-                            className="h-14 w-14"
+                            className="h-16 w-16"
                           />
                           <span className="text-center">{option.label}</span>
                         </button>

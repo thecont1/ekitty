@@ -103,7 +103,7 @@ describe("portfolio header", () => {
     expect(markup).toContain('aria-pressed="true"');
     expect(markup).toContain('aria-pressed="false"');
     expect(markup).toContain("flex flex-wrap");
-    expect(markup).toContain("h-14 w-14");
+    expect(markup).toContain("h-16 w-16");
     expect(markup).toContain("text-[10px]!");
     expect(markup).toContain("bg-[#D8AE37]/20");
     const costumeFilters =
