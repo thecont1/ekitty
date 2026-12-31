@@ -1,11 +1,11 @@
-# Inkfield Spotlight
+# Rally Rumble
 
-The social card treats the portfolio field as a quiet gallery wall: warm white space, charcoal ink, and two cats suspended like the only subjects in a room. The composition is asymmetrical but balanced, with the headline holding the left edge and the cats gathering on the right like a small constellation.
+Rally Rumble treats the social card as a frozen frame from a premium animated fighting game: a dark arena, two unmistakable contenders, and one impossible upward surge caught at the instant before launch. The composition is diagonal and theatrical, with the market arrow cutting across the scene like a charged energy beam. Every shape is placed with the precision of a master key artist.
 
-Color carries the story before words do. A green cat suggests gain, a red cat suggests loss, and a dashed violet orbit hints at daily movement without turning the card into a market terminal. Catkin Gold appears only as a tiny point of emphasis, never as decoration.
+The existing red and green cat illustrations remain the heroes. Their linework is not redrawn or simplified; scale, rotation, rim light, and a hard cartoon shadow give them the squash-and-stretch confidence of animated characters. The red contender leans into the chaos while the green contender struts through it, creating a clear visual counterpoint without changing either character’s identity.
 
-The cats are the product. Their hand-drawn silhouettes remain oversized and legible at thumbnail size, while small plus and minus badges echo the information system used inside ekitty. Nothing competes with them: no screenshots, no dense UI, no invented portfolio figures.
+Color works as stage lighting. Charcoal and midnight navy hold the arena, coral and emerald pools separate the fighters, and the arrow burns through a tightly controlled orange-to-gold gradient. Catkin Gold appears only as the arrow’s white-hot core and the smallest HUD emphasis, never as costume decoration. Halftone dots, pixel sparks, and speed lines add texture without competing with the silhouettes.
 
-Typography is editorial and spare. Fraunces gives the headline a warm, considered voice; DM Mono keeps the supporting line and URL precise. Text sits on a strict left rail with generous margins, leaving the right side as a stage for the ink marks.
+Space is competitive but legible. A compact left rail carries the ekitty mark, a three-word title, and one supporting line; the right two-thirds belong to the characters and the arrow. Player tags and restrained HUD brackets suggest a game screen while leaving generous margins and clear separation. Nothing overlaps the cats’ faces, costume details, or the arrowhead.
 
-Every edge, gap, and stroke is treated with painstaking attention. The result should feel meticulously crafted, as though the composition were refined over many passes by a master illustrator, with nothing arbitrary and nothing added merely to fill space.
+Typography is bold, geometric, and sparse. Unbounded supplies the arcade voice, DM Mono supplies the quiet interface labels, and the words remain short enough to read at thumbnail size. The final image should feel meticulously crafted, as though refined over countless passes by an elite illustration team, with crisp edges, deliberate motion, and no ornamental noise.
