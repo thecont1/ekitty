@@ -5,6 +5,17 @@ export const MR_BUNGLES_CACHE_MS = 60_000;
 export const MR_BUNGLES_MAX_BYTES = 32_768;
 export const MR_BUNGLES_PROVIDER_TIMEOUT_MS = 40_000;
 export const MR_BUNGLES_CLIENT_TIMEOUT_MS = 45_000;
+export const MR_BUNGLES_PROVIDERS = ["openai", "morph"] as const;
+export type MrBunglesProviderId = (typeof MR_BUNGLES_PROVIDERS)[number];
+export const mrBunglesSettingsSchema = z.object({
+  provider: z.enum(MR_BUNGLES_PROVIDERS),
+  baseUrl: z.string().min(1).max(2048),
+  model: z.string().min(1).max(160).regex(/^[^\u0000-\u001f\u007f]+$/),
+  apiKey: z.string().max(512).regex(/^[^\u0000-\u001f\u007f]*$/),
+}).strict();
+export const mrBunglesProviderConfigSchema = mrBunglesSettingsSchema;
+export type MrBunglesSettings = z.infer<typeof mrBunglesSettingsSchema>;
+export type MrBunglesProviderConfig = z.infer<typeof mrBunglesProviderConfigSchema>;
 export const MR_BUNGLES_ERRORS = {
   not_configured: { status: 503, message: "Mr. Bungles is not configured on this server." },
   provider_auth: { status: 502, message: "The AI provider rejected this server's credentials or model access. The site owner needs to check the API key and permissions." },
@@ -138,6 +149,26 @@ export const mrBunglesDigestSchema = mrBunglesFactsSchema.extend({ directives: z
 });
 export type MrBunglesDigest = z.infer<typeof mrBunglesDigestSchema>;
 export type MrBunglesReply = { targetId: string; utterance: string };
+export const mrBunglesRequestSchema = z.union([
+  mrBunglesDigestSchema,
+  z.object({ digest: mrBunglesDigestSchema, config: mrBunglesProviderConfigSchema.optional() }).strict(),
+]);
+
+export function isSafeMrBunglesBaseUrl(value: string) {
+  let url: URL;
+  try {
+    url = new URL(value);
+  } catch {
+    return false;
+  }
+  if (url.username || url.password || url.search || url.hash) return false;
+  const hostname = url.hostname.toLowerCase();
+  const loopback = ["localhost", "127.0.0.1", "[::1]", "::1"].includes(hostname);
+  if (url.protocol !== "https:" && !(url.protocol === "http:" && loopback)) return false;
+  if (!loopback && /^(?:0\.|10\.|127\.|169\.254\.|172\.(?:1[6-9]|2\d|3[01])\.|192\.168\.)/.test(hostname)) return false;
+  if (!loopback && /^\[(?:fc|fd|fe80)/i.test(hostname)) return false;
+  return true;
+}
 
 export function validateMrBunglesReply(value: unknown, digest: MrBunglesDigest): MrBunglesReply | null {
   const parsed = z.object({ targetId: id, utterance: z.string().max(800) }).strict().safeParse(value);

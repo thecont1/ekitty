@@ -1,17 +1,17 @@
-import { MR_BUNGLES_CACHE_MS, MR_BUNGLES_ERRORS, validateMrBunglesReply, type MrBunglesDigest, type MrBunglesErrorCode, type MrBunglesReply } from "@shared/mrBungles";
+import { MR_BUNGLES_CACHE_MS, MR_BUNGLES_ERRORS, validateMrBunglesReply, type MrBunglesDigest, type MrBunglesErrorCode, type MrBunglesProviderConfig, type MrBunglesReply } from "@shared/mrBungles";
 
 export class MrBunglesClientError extends Error {}
 
 export function createMrBunglesClient(fetcher: typeof fetch = fetch, now = Date.now) {
   const cache = new Map<string, { expires: number; reply: MrBunglesReply }>();
-  return async (digest: MrBunglesDigest, signal: AbortSignal): Promise<MrBunglesReply> => {
+  return async (digest: MrBunglesDigest, signal: AbortSignal, config?: MrBunglesProviderConfig): Promise<MrBunglesReply> => {
     if (signal.aborted) throw new DOMException("Aborted", "AbortError");
     const key = JSON.stringify(digest);
     const time = now();
     cache.forEach((entry, entryKey) => { if (entry.expires <= time) cache.delete(entryKey); });
     const hit = cache.get(key);
     if (hit) return hit.reply;
-    const response = await fetcher("/api/mr-bungles", { method: "POST", headers: { "Content-Type": "application/json" }, body: key, signal });
+    const response = await fetcher("/api/mr-bungles", { method: "POST", headers: { "Content-Type": "application/json" }, body: config ? JSON.stringify({ digest, config }) : key, signal });
     if (!response.ok) {
       let message: string | undefined;
       try {

@@ -1,9 +1,9 @@
 import { setTimeout as delay } from "node:timers/promises";
 import { z } from "zod";
 import { MR_BUNGLES_SYSTEM_PROMPT, MR_BUNGLES_WIRE_PROMPT } from "./mr-bungles-prompt";
-import { MR_BUNGLES_ERRORS, MR_BUNGLES_PROVIDER_TIMEOUT_MS, type MrBunglesDigest, type MrBunglesErrorCode } from "../shared/mrBungles";
+import { isSafeMrBunglesBaseUrl, MR_BUNGLES_ERRORS, MR_BUNGLES_PROVIDER_TIMEOUT_MS, type MrBunglesDigest, type MrBunglesErrorCode, type MrBunglesProviderConfig } from "../shared/mrBungles";
 
-export type MrBunglesProvider = (digest: MrBunglesDigest) => Promise<string>;
+export type MrBunglesProvider = (digest: MrBunglesDigest, config?: MrBunglesProviderConfig) => Promise<string>;
 export class MrBunglesUnavailableError extends Error {}
 export class MrBunglesProviderError extends Error {
   constructor(public readonly code: MrBunglesErrorCode) {
@@ -17,18 +17,14 @@ const completionSchema = z.object({
 }).passthrough();
 
 export function createMrBunglesProvider(env: NodeJS.ProcessEnv = process.env, fetcher: typeof fetch = fetch): MrBunglesProvider {
-  return async digest => {
-    const morph = (env.LLM_PROVIDER ?? "morph") === "morph";
-    const key = morph ? env.MORPH_API_KEY : env.MR_BUNGLES_API_KEY;
-    const model = morph ? env.MORPH_MODEL || "morph-kimik3" : env.MR_BUNGLES_MODEL;
+  return async (digest, config) => {
+    const morph = config ? config.provider === "morph" : (env.LLM_PROVIDER ?? "morph") === "morph";
+    const key = config ? config.apiKey || (morph ? env.MORPH_API_KEY : env.MR_BUNGLES_API_KEY) : morph ? env.MORPH_API_KEY : env.MR_BUNGLES_API_KEY;
+    const model = config?.model ?? (morph ? env.MORPH_MODEL || "morph-kimik3" : env.MR_BUNGLES_MODEL);
     if (!key || !model) throw new MrBunglesUnavailableError("Mr. Bungles provider is not configured.");
-    let base: URL;
-    try {
-      base = new URL((morph ? env.MORPH_BASE_URL : env.MR_BUNGLES_BASE_URL) || (morph ? "https://api.morphllm.com/v1" : "https://api.openai.com/v1"));
-    } catch {
-      throw new MrBunglesUnavailableError("Mr. Bungles provider URL is invalid.");
-    }
-    if (base.username || base.password || base.search || base.hash || (base.protocol !== "https:" && !(base.protocol === "http:" && ["localhost", "127.0.0.1", "[::1]"].includes(base.hostname)))) throw new MrBunglesUnavailableError("Mr. Bungles provider URL is invalid.");
+    const baseUrl = config?.baseUrl ?? (morph ? env.MORPH_BASE_URL || "https://api.morphllm.com/v1" : env.MR_BUNGLES_BASE_URL || "https://api.openai.com/v1");
+    if (!isSafeMrBunglesBaseUrl(baseUrl)) throw new MrBunglesUnavailableError("Mr. Bungles provider URL is invalid.");
+    const base = new URL(baseUrl);
     const signal = AbortSignal.timeout(MR_BUNGLES_PROVIDER_TIMEOUT_MS);
     const send = () => fetcher(`${base.href.replace(/\/$/, "")}/chat/completions`, {
       method: "POST",

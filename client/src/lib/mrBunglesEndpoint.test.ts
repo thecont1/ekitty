@@ -56,6 +56,27 @@ describe("Mr. Bungles endpoint", () => {
     expect(provider).toHaveBeenCalledTimes(2);
   });
 
+  it("accepts local provider configuration and passes it to the provider", async () => {
+    const provider = vi.fn(okProvider);
+    const url = await start(createMrBunglesRouter({ provider }));
+    const config = { provider: "openai" as const, baseUrl: "https://api.openai.com/v1", model: "gpt-test", apiKey: "local-secret" };
+    const res = await post(url, { digest: digest(), config });
+    expect(res.status).toBe(200);
+    expect(provider).toHaveBeenCalledWith(digest(), config);
+  });
+
+  it("rejects malformed provider configuration without calling the provider", async () => {
+    const provider = vi.fn(okProvider);
+    const url = await start(createMrBunglesRouter({ provider }));
+    const invalid = [
+      { provider: "other", baseUrl: "https://x.test", model: "m", apiKey: "k" },
+      { provider: "openai", baseUrl: "https://x.test", model: "", apiKey: "k" },
+      { provider: "openai", baseUrl: "https://x.test", model: "m", apiKey: "bad\nkey" },
+    ];
+    for (const config of invalid) expect((await post(url, { digest: digest(), config })).status).toBe(400);
+    expect(provider).not.toHaveBeenCalled();
+  });
+
   it("rejects non-POST methods with 405 and Allow: POST", async () => {
     const url = await start(createMrBunglesRouter({ provider: vi.fn(okProvider) }));
     for (const method of ["GET", "PUT", "DELETE", "OPTIONS"]) {
@@ -252,6 +273,24 @@ describe("Mr. Bungles provider transport", () => {
       { role: "system", content: MR_BUNGLES_WIRE_PROMPT },
       { role: "user", content: JSON.stringify(d) },
     ]);
+  });
+
+  it("uses per-request provider configuration ahead of server defaults", async () => {
+    const fetcher = vi.fn(async () => okResponse("grounded text"));
+    const provider = createMrBunglesProvider(env, fetcher as unknown as typeof fetch);
+    await provider(digest(), { provider: "openai", baseUrl: "https://api.example.com/v1", model: "custom-model", apiKey: "custom-key" });
+    const [url, init] = fetcher.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toBe("https://api.example.com/v1/chat/completions");
+    expect((init.headers as Record<string, string>).Authorization).toBe("Bearer custom-key");
+    expect(JSON.parse(init.body as string).model).toBe("custom-model");
+  });
+
+  it("falls back to the server key when the local key is blank", async () => {
+    const fetcher = vi.fn(async () => okResponse("grounded text"));
+    const provider = createMrBunglesProvider(env, fetcher as unknown as typeof fetch);
+    await provider(digest(), { provider: "openai", baseUrl: "https://api.example.com/v1", model: "custom-model", apiKey: "" });
+    const [, init] = fetcher.mock.calls[0] as unknown as [string, RequestInit];
+    expect((init.headers as Record<string, string>).Authorization).toBe("Bearer k-test");
   });
 
   it("rejects missing configuration without calling fetch", async () => {

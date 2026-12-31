@@ -38,6 +38,16 @@ describe("Mr. Bungles client", () => {
     expect(init.signal).toBe(controller.signal);
   });
 
+  it("wraps the digest with local provider configuration when supplied", async () => {
+    const fetcher = vi.fn(async () => okJson(replyFor()));
+    const request = createMrBunglesClient(fetcher as unknown as typeof fetch);
+    const d = digest();
+    const config = { provider: "openai" as const, baseUrl: "https://api.openai.com/v1", model: "gpt-test", apiKey: "local-secret" };
+    await request(d, idle(), config);
+    const [, init] = fetcher.mock.calls[0] as unknown as [string, RequestInit];
+    expect(JSON.parse(init.body as string)).toEqual({ digest: d, config });
+  });
+
   it("serves repeat requests from memory for 60 seconds and refetches after expiry", async () => {
     let now = 1_000_000;
     const fetcher = vi.fn(async () => okJson(replyFor()));

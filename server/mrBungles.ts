@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import express from "express";
-import { MR_BUNGLES_CACHE_MS, MR_BUNGLES_ERRORS, MR_BUNGLES_MAX_BYTES, mrBunglesDigestSchema, type MrBunglesErrorCode, type MrBunglesReply } from "../shared/mrBungles";
+import { MR_BUNGLES_CACHE_MS, MR_BUNGLES_ERRORS, MR_BUNGLES_MAX_BYTES, mrBunglesRequestSchema, type MrBunglesErrorCode, type MrBunglesReply } from "../shared/mrBungles";
 import { MrBunglesProviderError, MrBunglesUnavailableError, createMrBunglesProvider, type MrBunglesProvider } from "./mrBunglesProvider";
 
 const MR_BUNGLES_CACHE_ENTRIES = 64;
@@ -55,12 +55,13 @@ export function createMrBunglesRouter({ provider = createMrBunglesProvider(), no
   router.use(express.json({ limit: MR_BUNGLES_MAX_BYTES, strict: true }));
 
   router.post("/", async (req, res) => {
-    const parsed = mrBunglesDigestSchema.safeParse(req.body);
+    const parsed = mrBunglesRequestSchema.safeParse(req.body);
     if (!parsed.success) {
       res.status(400).json({ error: "Malformed Mr. Bungles digest." });
       return;
     }
-    const digest = parsed.data;
+    const digest = "digest" in parsed.data ? parsed.data.digest : parsed.data;
+    const config = "digest" in parsed.data ? parsed.data.config : undefined;
     if (!digest.targets.length || !digest.directives.length) {
       res.status(422).json({ error: "Mr. Bungles digest has no actionable directives." });
       return;
@@ -98,7 +99,7 @@ export function createMrBunglesRouter({ provider = createMrBunglesProvider(), no
     }
     callTimestamps.push(nowMs);
     const task = (async (): Promise<MrBunglesReply> => {
-      const utterance = await provider(digest);
+      const utterance = await provider(digest, config);
       let targetId: string | undefined;
       for (const directive of digest.directives) {
         if (directive.text === utterance && (targetId === undefined || directive.targetId < targetId)) targetId = directive.targetId;
