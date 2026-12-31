@@ -87,6 +87,7 @@ export default function PortfolioLegend({
   return (
     <aside
       ref={panelRef}
+      id="portfolio-legend"
       aria-labelledby="portfolio-legend-title"
       tabIndex={0}
       className={`portfolio-overlay-column fixed z-50 overflow-y-auto rounded-xl border p-0 shadow-[0_18px_46px_-28px_rgba(41,37,36,.55)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] ${panel}`}

@@ -166,8 +166,7 @@ export default function Home() {
         ? null
         : loadMrBunglesSettings(window.localStorage)
     );
-  const [mrBunglesProviderDirty, setMrBunglesProviderDirty] =
-    useState(false);
+  const [mrBunglesProviderDirty, setMrBunglesProviderDirty] = useState(false);
   const [legendOpen, setLegendOpen] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [focusedCompany, setFocusedCompany] = useState<string | null>(null);
@@ -970,27 +969,43 @@ export default function Home() {
             : "relative min-h-[100dvh] w-screen bg-white text-stone-900"
         }
       >
-        <PortfolioFieldControls
-          darkMode={darkMode}
-          drawerOpen={drawerOpen}
-          isWorldFit={isWorldFit}
-          legendOpen={legendOpen}
-          litterboxRef={litterboxRef}
-          helpButtonRef={helpButtonRef}
-          onToggleDrawer={() => {
-            if (drawerOpen) closeDrawer();
-            else openDrawer();
-          }}
-          onToggleSeeAll={toggleWorldFit}
-          onToggleTheme={() => setDarkMode(current => !current)}
-          onToggleHelp={() => {
-            if (legendOpen) closeLegend();
-            else {
+        <div className="field-control-cluster">
+          <MrBungles
+            digest={mrBunglesDigest}
+            viewMode={viewMode}
+            darkMode={darkMode}
+            frozen={effectiveFrozen}
+            suspended={drawerOpen || legendOpen || Boolean(selectedId)}
+            settings={mrBunglesSettings}
+            onShowMe={focusMrBunglesTarget}
+            onSpeak={() => {
               setSelectedId(null);
-              setLegendOpen(true);
-            }
-          }}
-        />
+              setFocusedCompany(null);
+              setLegendOpen(false);
+            }}
+          />
+          <PortfolioFieldControls
+            darkMode={darkMode}
+            drawerOpen={drawerOpen}
+            isWorldFit={isWorldFit}
+            legendOpen={legendOpen}
+            litterboxRef={litterboxRef}
+            helpButtonRef={helpButtonRef}
+            onToggleDrawer={() => {
+              if (drawerOpen) closeDrawer();
+              else openDrawer();
+            }}
+            onToggleSeeAll={toggleWorldFit}
+            onToggleTheme={() => setDarkMode(current => !current)}
+            onToggleHelp={() => {
+              if (legendOpen) closeLegend();
+              else {
+                setSelectedId(null);
+                setLegendOpen(true);
+              }
+            }}
+          />
+        </div>
         {legendOpen && (
           <PortfolioLegend
             darkMode={darkMode}
@@ -1272,20 +1287,6 @@ export default function Home() {
           onSaveMrBunglesSettings={saveMrBunglesProvider}
           onClearMrBunglesSettings={clearMrBunglesProvider}
           onMrBunglesSettingsDirtyChange={setMrBunglesProviderDirty}
-        />
-        <MrBungles
-          digest={mrBunglesDigest}
-          viewMode={viewMode}
-          darkMode={darkMode}
-          frozen={effectiveFrozen}
-          suspended={drawerOpen || legendOpen || Boolean(selectedId)}
-          settings={mrBunglesSettings}
-          onShowMe={focusMrBunglesTarget}
-          onSpeak={() => {
-            setSelectedId(null);
-            setFocusedCompany(null);
-            setLegendOpen(false);
-          }}
         />
       </main>
     </>

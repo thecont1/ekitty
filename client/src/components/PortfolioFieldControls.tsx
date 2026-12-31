@@ -38,11 +38,7 @@ export default function PortfolioFieldControls({
       role="group"
       id="ekitty-field-controls"
       aria-label="Field controls"
-      className={`field-controls ${
-        darkMode
-          ? "border-[#607d85] bg-[#101617] text-stone-100"
-          : "border-[#76706a] bg-[#faf9f5] text-stone-900"
-      }`}
+      className="field-controls"
     >
       <button
         ref={litterboxRef}
@@ -95,6 +91,7 @@ export default function PortfolioFieldControls({
         ref={helpButtonRef}
         type="button"
         aria-expanded={legendOpen}
+        aria-controls={legendOpen ? "portfolio-legend" : undefined}
         onClick={onToggleHelp}
         className={buttonClass}
       >

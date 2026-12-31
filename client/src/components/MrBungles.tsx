@@ -166,7 +166,7 @@ export default function MrBungles({
   const [noticeOpen, setNoticeOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement | null>(null);
   const triggerRef = useRef<HTMLButtonElement | null>(null);
-  const noticeRef = useRef<HTMLElement | null>(null);
+  const noticeRef = useRef<HTMLDivElement | null>(null);
   const suppressNoticeRevealRef = useRef(false);
   const noticeKeyboardRef = useRef(false);
   const noticeHideTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -262,10 +262,7 @@ export default function MrBungles({
     if (!displayed || suspended) return;
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
-      if (
-        rootRef.current &&
-        !rootRef.current.contains(document.activeElement)
-      )
+      if (rootRef.current && !rootRef.current.contains(document.activeElement))
         return;
       event.preventDefault();
       event.stopImmediatePropagation();
@@ -392,8 +389,10 @@ export default function MrBungles({
       data-ignored={ignored && !frozen}
       data-empty={empty}
       onBlurCapture={event => {
-        if (!event.currentTarget.contains(event.relatedTarget as Node | null))
+        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
           hideNotice(Boolean(event.relatedTarget));
+          if (displayed) dismiss(false);
+        }
       }}
     >
       <button
@@ -420,15 +419,15 @@ export default function MrBungles({
           if (!displayed && !suppressNoticeRevealRef.current) revealNotice();
         }}
         onClick={activate}
-        className="relative grid h-20 w-20 place-items-center content-center gap-0.5 overflow-hidden rounded-full border-0 bg-transparent shadow-[0_0_30px_18px_rgba(255,255,255,0.88)] outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] md:h-24 md:w-24 lg:h-32 lg:w-32 dark:shadow-[0_0_30px_18px_rgba(255,255,255,0.32)]"
+        className="mr-bungles-trigger relative grid h-20 w-20 place-items-center content-center gap-0.5 overflow-hidden rounded-full border-0 bg-transparent outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] md:h-[88px] md:w-[88px] lg:h-24 lg:w-24"
       >
         <span
           aria-hidden="true"
-          className="absolute inset-0 rounded-full bg-gradient-to-br from-white/70 via-white/40 to-white/10 backdrop-blur-md border border-white/50 dark:from-white/25 dark:via-white/10 dark:to-transparent dark:border-white/25"
+          className="mr-bungles-glass-surface absolute inset-0 rounded-full bg-gradient-to-br from-white/55 via-white/25 to-white/5 backdrop-blur-lg border border-white/40 shadow-[inset_0_1px_0_rgba(255,255,255,0.65)] dark:from-white/15 dark:via-white/5 dark:to-transparent dark:border-white/15"
         />
         <span
           aria-hidden="true"
-          className="relative block h-12 w-11 md:h-20 md:w-16 lg:h-[104px] lg:w-[88px]"
+          className="relative block h-12 w-11 md:h-16 md:w-14 lg:h-[72px] lg:w-[62px]"
         >
           <MrBunglesMirror darkMode={false} />
           <span
@@ -450,15 +449,14 @@ export default function MrBungles({
         Sends a small portfolio digest to the configured AI provider only after
         confirmation.
       </span>
-      <aside
+      <div
         ref={noticeRef}
         id="mr-bungles-privacy-notice"
         data-mr-bungles-notice
         hidden={!noticeOpen}
-        aria-label="Mr. Bungles privacy notice"
         onPointerEnter={clearNoticeHideTimer}
         onPointerLeave={scheduleNoticeHide}
-        className={`absolute bottom-0 right-full w-[min(264px,calc(100vw-132px))] rounded-md border px-3 py-2 font-mono text-[12px] leading-5 backdrop-blur ${theme.panel}`}
+        className={`mr-bungles-notice absolute top-[calc(100%+12px)] right-full w-[min(264px,calc(100vw-132px))] rounded-md border px-3 py-2 font-mono text-[12px] leading-5 backdrop-blur ${theme.panel}`}
       >
         <div className="flex items-start gap-2">
           <p className="min-w-0 flex-1">
@@ -480,11 +478,11 @@ export default function MrBungles({
             <X aria-hidden="true" size={14} />
           </button>
         </div>
-      </aside>
-      <aside
+      </div>
+      <div
         id="mr-bungles-utterance"
         hidden={!displayed}
-        className={`absolute bottom-0 right-[calc(100%+12px)] max-h-[min(60dvh,420px)] w-[min(336px,calc(100vw-132px))] overflow-auto rounded-lg border p-3 backdrop-blur ${theme.panel}`}
+        className={`mr-bungles-utterance absolute top-[calc(100%+12px)] right-[calc(100%+12px)] max-h-[min(60dvh,420px)] w-[min(336px,calc(100vw-132px))] overflow-auto rounded-lg border p-3 backdrop-blur ${theme.panel}`}
       >
         <div className="flex items-start justify-between gap-2">
           <p
@@ -537,7 +535,7 @@ export default function MrBungles({
             Show me
           </button>
         )}
-      </aside>
+      </div>
       <div
         className="sr-only"
         role="status"
