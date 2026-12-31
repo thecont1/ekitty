@@ -30,7 +30,6 @@ function render(
       dataSource: "demo",
       pricesAsOf: "2026-12-30",
       importedAt: null,
-      onImportFile: () => undefined,
       questions: [
         { id: "deep-losses", label: "Deep losses", count: 1 },
         { id: "bangers", label: "Bangers", count: 2 },
@@ -58,8 +57,8 @@ describe("portfolio header", () => {
     expect(markup).toContain("−₹100 (−10.00%)");
     expect(markup).toContain("Demo portfolio");
     expect(markup).toContain("Prices as of 30 Dec 2026");
-    expect(markup).toContain("Use my CSV");
-    expect(markup).toContain("Stays in this browser");
+    expect(markup).not.toContain("Use my CSV");
+    expect(markup).not.toContain("Stays in this browser");
     expect(markup).toContain('aria-label="Portfolio view"');
     expect(markup).toContain('aria-pressed="true"');
     expect(markup).toContain("Transactions");
@@ -107,7 +106,7 @@ describe("portfolio header", () => {
     expect(markup).toContain("<h1");
     expect(markup).toContain("Portfolio field");
     expect(markup).not.toContain('aria-label="Portfolio view"');
-    expect(markup).toContain("Use my CSV");
-    expect(markup).toContain('tabindex="-1" aria-hidden="true"');
+    expect(markup).not.toContain("Use my CSV");
+    expect(markup).not.toContain('type="file"');
   });
 });

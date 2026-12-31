@@ -1,4 +1,4 @@
-import { useRef, useState, type RefObject } from "react";
+import { useState, type RefObject } from "react";
 import { ChevronDown, ChevronUp, X } from "lucide-react";
 import { formatCurrency, type PortfolioStats } from "@/lib/portfolio";
 import type {
@@ -24,7 +24,6 @@ type PortfolioHeaderProps = {
   dataSource: "demo" | "imported" | null;
   pricesAsOf: string | null;
   importedAt: string | null;
-  onImportFile: (file?: File) => void;
   questions: GuidedQuestion[];
   activeQuestion: GuidedQuestionId | null;
   onQuestionToggle: (question: GuidedQuestionId) => void;
@@ -48,7 +47,6 @@ export default function PortfolioHeader({
   dataSource,
   pricesAsOf,
   importedAt,
-  onImportFile,
   questions,
   activeQuestion,
   onQuestionToggle,
@@ -59,7 +57,6 @@ export default function PortfolioHeader({
   findButtonRef,
   inert = false,
 }: PortfolioHeaderProps) {
-  const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [reviewOpen, setReviewOpen] = useState(false);
   const [summaryCollapsed, setSummaryCollapsed] = useState(false);
   const positive = stats.totalUnrealizedPnl >= 0;
@@ -103,14 +100,6 @@ export default function PortfolioHeader({
         <div className="flex shrink-0 items-center gap-2">
           <button
             type="button"
-            onClick={() => fileInputRef.current?.click()}
-            aria-describedby="csv-privacy-note"
-            className="min-h-11 rounded-lg border border-current px-3 font-mono text-[12px] font-semibold transition active:scale-[.98]"
-          >
-            Use my CSV
-          </button>
-          <button
-            type="button"
             onClick={() => setSummaryCollapsed(current => !current)}
             aria-label={
               summaryCollapsed
@@ -129,28 +118,6 @@ export default function PortfolioHeader({
           </button>
         </div>
       </div>
-      <span
-        id="csv-privacy-note"
-        className={
-          summaryCollapsed
-            ? "sr-only"
-            : `mt-1 block font-mono text-[12px] leading-4 ${mutedClass}`
-        }
-      >
-        Stays in this browser
-      </span>
-      <input
-        ref={fileInputRef}
-        type="file"
-        accept=".csv,text/csv"
-        tabIndex={-1}
-        aria-hidden="true"
-        className="sr-only"
-        onChange={event => {
-          onImportFile(event.target.files?.[0]);
-          event.currentTarget.value = "";
-        }}
-      />
 
       <h1
         id="portfolio-headline"

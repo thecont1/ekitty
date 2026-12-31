@@ -487,6 +487,7 @@ export default function PortfolioDrawer({
               Portfolio CSV
             </h3>
             <label
+              htmlFor="portfolio-csv-file"
               className="mt-3 flex cursor-pointer items-center justify-between rounded-xl border border-dashed border-stone-400 bg-white px-4 py-4 transition hover:border-stone-600 hover:bg-stone-50 focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--focus-ring)]"
               onDragOver={event => event.preventDefault()}
               onDrop={event => {
@@ -495,10 +496,13 @@ export default function PortfolioDrawer({
               }}
             >
               <span>
-                <span className="block font-mono text-[12px] uppercase tracking-[.12em] text-stone-700">
-                  Import or drop a file
+                <span className="block font-mono text-[12px] font-semibold text-stone-900">
+                  Use my CSV
                 </span>
-                <span className="mt-1 block font-mono text-[12px] text-stone-700">
+                <span
+                  id="csv-format-help"
+                  className="mt-1 block font-mono text-[12px] text-stone-700"
+                >
                   company · buy_qty · avg_price · current_price · optional
                   prev_close_price · txn_date
                 </span>
@@ -510,10 +514,16 @@ export default function PortfolioDrawer({
                 className="text-stone-600"
               />
               <input
+                id="portfolio-csv-file"
                 type="file"
                 accept=".csv,text/csv"
+                aria-label="Use my CSV"
+                aria-describedby="csv-format-help"
                 className="sr-only"
-                onChange={event => onImportFile(event.target.files?.[0])}
+                onChange={event => {
+                  onImportFile(event.target.files?.[0]);
+                  event.currentTarget.value = "";
+                }}
               />
             </label>
             {uploadNotice && (

@@ -811,7 +811,6 @@ export default function Home() {
         dataSource={dataSource}
         pricesAsOf={pricesAsOf}
         importedAt={importedAt}
-        onImportFile={importFile}
         questions={opening.questions}
         activeQuestion={guidedQuestion}
         onQuestionToggle={toggleGuidedQuestion}
