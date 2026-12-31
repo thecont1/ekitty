@@ -20,8 +20,8 @@ documented in `TECH-SPEC.md` (run them with `pnpm`).
 - Provider controls live in **Settings → Mr. Bungles (AI)**. Provider URL, model,
   and API key persist only in this browser's local storage; `Clear setup`
   removes them. Clicking the perch asks for commentary directly. The relay
-  accepts the configuration per request, never logs it, and falls back to
-  server env defaults when the local key is blank.
+  accepts the configuration per request and never logs it. Browser-supplied
+  providers require their own key; server env defaults apply only without setup.
 - Error surface is an allowlist (`MR_BUNGLES_ERRORS` in `shared/mrBungles.ts`).
   The server never logs or reflects upstream provider bodies; the client maps
   only allowlisted `code` values and falls back to fixed status messages.

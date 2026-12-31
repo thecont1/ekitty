@@ -6,7 +6,7 @@ Effective 31 December 2026 · applies to every ekitty deployment, including self
 
 ## The short version
 
-ekitty keeps your portfolio to itself. Everything you see is computed inside your own browser, from a spreadsheet you supply. There are no accounts, no brokerage links, no sync. One feature — Mr. Bungles, our resident glass cat — can send a small numerical digest to the AI provider you choose. Your provider URL, model, and API key are saved only in this browser's local storage; there is no central settings repository. That happens only when you click **Save & ask Mr. Bungles**. Nothing else ever leaves this page.
+ekitty keeps your portfolio to itself. Everything you see is computed inside your own browser, from a spreadsheet you supply. There are no accounts, no brokerage links, no sync. One feature — Mr. Bungles, our resident glass cat — can send a small numerical digest to the AI provider you choose. Saving the provider setup stores your provider URL, model, and API key only in this browser's local storage; there is no central settings repository. Clicking Mr. Bungles sends that configuration and the numerical digest to the chosen AI provider. Nothing else ever leaves this page.
 
 If you stop reading here, you have not missed anything we would rather you not know.
 
@@ -36,7 +36,7 @@ The digest consists entirely of _numbers ekitty has already computed_. It contai
 
 If you enter an API key, ekitty stores it unencrypted in this browser's local storage alongside the provider URL and model. It is not written to any central repository or server database, and the relay does not log it. The key is sent only when you ask Mr. Bungles to contact your provider. **Clear setup** removes the saved configuration and key from this browser. Anyone or any script with access to this browser profile may be able to read local storage, so use a trusted device and clear setup when finished.
 
-Self-hosters may optionally configure a server-side fallback key through environment variables. If your browser setup leaves the key blank, the relay uses that server default; server defaults never enter the client bundle.
+Self-hosters may optionally configure a server-side provider through environment variables. Those defaults are used only when no browser provider setup is saved; server defaults never enter the client bundle. A browser-supplied provider always requires its own API key.
 
 ## Third parties
 
