@@ -97,7 +97,9 @@ pnpm start        # serves it on http://localhost:3000
 
 That's it. The app remains a static page, with one optional server endpoint for Mr. Bungles.
 
-Mr. Bungles uses the provider details saved by the user in this browser. Self-hosters may optionally provide server defaults in `.env`: `LLM_PROVIDER=morph` uses `MORPH_API_KEY` / `MORPH_MODEL` (default `morph-kimik3`) / `MORPH_BASE_URL` (default `https://api.morphllm.com/v1`); any other value uses the generic `MR_BUNGLES_API_KEY` / `MR_BUNGLES_MODEL` / `MR_BUNGLES_BASE_URL` OpenAI-compatible path. These server defaults are never `VITE_` variables. Both `pnpm dev` and the built Express server provide `/api/mr-bungles`; a static-only host or `pnpm preview` cannot supply the AI relay. Use `pnpm start` for a production preview of the AI endpoint.
+Mr. Bungles uses the provider details saved by the user in this browser. Self-hosters may optionally provide server defaults in `.env`: `LLM_PROVIDER=morph` uses `MORPH_API_KEY` / `MORPH_MODEL` (default `morph-kimik3`) / `MORPH_BASE_URL` (default `https://api.morphllm.com/v1`); any other value uses the generic `MR_BUNGLES_API_KEY` / `MR_BUNGLES_MODEL` / `MR_BUNGLES_BASE_URL` OpenAI-compatible path. These server defaults are never `VITE_` variables. Both `pnpm dev` and the built Express server provide `/api/mr-bungles`; a static-only host without the Pages Function or `pnpm preview` cannot supply the AI relay. Use `pnpm start` for a production preview of the AI endpoint.
+
+Cloudflare Pages deployments use [`functions/api/mr-bungles.ts`](functions/api/mr-bungles.ts) with the build output `dist/public`. The Pages Function shares the Express relay's validation, grounding, cache, rate limits, and safe error mapping; [`wrangler.toml`](wrangler.toml) enables the Node compatibility it needs. After changing the function, redeploy the Pages project and confirm `POST /api/mr-bungles` returns JSON rather than an empty 405.
 
 ---
 
