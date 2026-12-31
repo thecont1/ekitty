@@ -474,6 +474,7 @@ const PortfolioField = forwardRef<PortfolioFieldHandle, PortfolioFieldProps>(
     );
     const [keepPhoneDetailsOpen, setKeepPhoneDetailsOpen] = useState(false);
     const [previewPointId, setPreviewPointId] = useState<string | null>(null);
+    const [previewAnnouncement, setPreviewAnnouncement] = useState("");
     const scrollerRef = useRef<HTMLElement | null>(null);
     const scrollFrameRef = useRef<number | null>(null);
     const worldRef = useRef<HTMLDivElement | null>(null);
@@ -1469,6 +1470,18 @@ const PortfolioField = forwardRef<PortfolioFieldHandle, PortfolioFieldProps>(
       searchTerm,
       taxFilter,
     ]);
+
+    useEffect(() => {
+      if (previewPointId && mutedIds.has(previewPointId)) dismissPreview(true);
+    }, [dismissPreview, mutedIds, previewPointId]);
+
+    const previewFilterActive =
+      guidedQuestion !== null ||
+      activeCostumes.length > 0 ||
+      taxFilter === "highlight" ||
+      Boolean(searchTerm) ||
+      (mode === "transactions" && focusedCompany !== null);
+
     const catRenderData = useMemo(() => {
       if (!layout) return [];
       return layout.cats.flatMap(cat => {
@@ -1812,6 +1825,14 @@ const PortfolioField = forwardRef<PortfolioFieldHandle, PortfolioFieldProps>(
             ? `${companyMatches.length} purchases of ${focusedCompany} focused.`
             : ""}
         </div>
+        <div
+          className="sr-only"
+          role="status"
+          aria-live="polite"
+          aria-atomic="true"
+        >
+          {previewAnnouncement}
+        </div>
         <section
           ref={scrollerRef}
           id="kitty-field"
@@ -1998,12 +2019,30 @@ const PortfolioField = forwardRef<PortfolioFieldHandle, PortfolioFieldProps>(
                       detailsCapability
                       muted={muted}
                       tabIndexOverride={
-                        searchTerm ? (cat.id === activeMatchId ? 0 : -1) : 0
+                        searchTerm
+                          ? cat.id === activeMatchId
+                            ? 0
+                            : -1
+                          : isWorldFit && previewFilterActive && muted
+                            ? -1
+                            : 0
                       }
                       layout={catLayout}
-                      onHover={() => showPreview(cat.id)}
+                      onHover={() => {
+                        if (!muted) showPreview(cat.id);
+                      }}
                       onLeave={schedulePreviewHide}
-                      onFocused={revealFocusedCat}
+                      onFocused={(id, keyboard) => {
+                        revealFocusedCat(id);
+                        if (keyboard && !muted && isWorldFit) {
+                          setPreviewAnnouncement("");
+                          requestAnimationFrame(() =>
+                            setPreviewAnnouncement(
+                              `${point.company} details preview opened.`
+                            )
+                          );
+                        }
+                      }}
                       guidedFilterActive={guidedQuestion !== null}
                       guidedMatch={
                         guidedQuestion === null ||

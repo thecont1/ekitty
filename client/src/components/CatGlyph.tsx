@@ -59,7 +59,7 @@ export type CatGlyphProps = VisiblePoint & {
   marketProfile?: MarketProfile;
   onHover: () => void;
   onLeave: (relatedTarget?: Node | null) => void;
-  onFocused?: (id: string) => void;
+  onFocused?: (id: string, keyboard: boolean) => void;
   onClick: (id: string) => void;
   guidedFilterActive?: boolean;
   guidedMatch?: boolean;
@@ -244,9 +244,10 @@ export const CatGlyph = memo(function CatGlyph({
         triggerReaction();
       }}
       onMouseLeave={event => onLeave(event.relatedTarget as Node | null)}
-      onFocus={() => {
+      onFocus={event => {
+        const keyboard = event.currentTarget.matches(":focus-visible");
         onHover();
-        onFocused?.(point.id);
+        onFocused?.(point.id, keyboard);
         triggerReaction();
       }}
       onBlur={event => onLeave(event.relatedTarget as Node | null)}
