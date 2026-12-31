@@ -1,6 +1,7 @@
 import fs from "node:fs";
 
-const csvPath = "/home/ubuntu/projects/ekitty-221c7e62/Portfolio Holdings Transactions.csv";
+const csvPath =
+  "/home/ubuntu/projects/ekitty-221c7e62/Portfolio Holdings Transactions.csv";
 const rows = fs
   .readFileSync(csvPath, "utf8")
   .trim()
