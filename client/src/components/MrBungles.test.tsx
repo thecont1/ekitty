@@ -41,7 +41,7 @@ const lots: PortfolioLot[] = [
   },
 ];
 const scope: MrBunglesScope = {
-  includesEtfs: true,
+  instrumentFilter: "all",
   taxFilter: "all",
   query: "",
 };
@@ -58,6 +58,7 @@ const render = (viewMode: PortfolioView = "holdings", empty = false) => {
       viewMode,
       darkMode: false,
       frozen: false,
+      settings: null,
       onShowMe: () => undefined,
       onSpeak: () => undefined,
     })
@@ -70,12 +71,17 @@ describe("Mr. Bungles trigger", () => {
     expect(holdings).toContain("<button");
     expect(holdings).toContain('type="button"');
     expect(holdings).toContain(
-      "Mr. Bungles, the Glass Kitty. Point to one holding. Sends a small portfolio digest to the configured AI provider."
+      "Ask Mr. Bungles, the Glass Kitty, to point to one holding."
     );
-    expect(render("transactions")).toContain("Point to one purchase.");
-    expect(holdings).not.toContain(" disabled");
+    expect(render("transactions")).toContain(
+      "Ask Mr. Bungles, the Glass Kitty, to point to one purchase."
+    );
+    expect(holdings).toContain('aria-disabled="false"');
+    expect(holdings).not.toMatch(/<button[^>]*\sdisabled=/);
     expect(holdings).toContain('aria-controls="mr-bungles-utterance"');
     expect(holdings).toContain('aria-expanded="false"');
+    expect(holdings).not.toContain('aria-haspopup="dialog"');
+    expect(holdings).not.toContain('id="mr-bungles-setup"');
   });
 
   it("stays findable and operable when there is nothing to point to", () => {
@@ -96,10 +102,19 @@ describe("Mr. Bungles trigger", () => {
 
   it("sizes the trigger responsively above the phone control bar", () => {
     const markup = render();
-    expect(markup).toContain("h-20 w-16");
-    expect(markup).toContain("md:h-32 md:w-24");
-    expect(markup).toContain("h-16 w-14");
-    expect(markup).toContain("md:h-[104px] md:w-[88px]");
+    expect(markup).toContain("h-20 w-20");
+    expect(markup).toContain("md:h-[88px] md:w-[88px]");
+    expect(markup).toContain("lg:h-24 lg:w-24");
+    expect(markup).toContain("h-12 w-11");
+    expect(markup).toContain("md:h-16 md:w-14");
+    expect(markup).toContain("lg:h-[72px] lg:w-[62px]");
+    expect(markup).toContain("rounded-full");
+    expect(markup).toContain("border-0 bg-transparent");
+    expect(markup).toContain("mr-bungles-trigger");
+    expect(markup).not.toContain(
+      "shadow-[0_0_30px_18px_rgba(255,255,255,0.88)]"
+    );
+    expect(markup).not.toContain("0_0_0_1px_rgba(84,113,122,0.12)");
     expect(markup).toContain("text-[12px]");
     expect(markup).not.toContain("text-[10px]");
     expect(markup).toContain('data-ornament="glass-halo"');
@@ -124,21 +139,21 @@ describe("Mr. Bungles trigger", () => {
     expect(label).not.toContain("scaleX");
   });
 
-  it("mounts exactly one polite live region outside the hidden utterance panel", () => {
+  it("keeps persistent polite status regions outside the hidden utterance panel", () => {
     const markup = render();
     expect(markup.match(/role="status"/g)).toHaveLength(1);
     expect(markup).toContain(
       'class="sr-only" role="status" aria-live="polite" aria-atomic="true"'
     );
-    const aside = markup.slice(
-      markup.indexOf("<aside"),
-      markup.indexOf("</aside>") + "</aside>".length
+    const utterance = markup.slice(
+      markup.indexOf('id="mr-bungles-utterance"'),
+      markup.indexOf("</div>", markup.indexOf('id="mr-bungles-utterance"'))
     );
-    expect(aside).not.toContain('role="status"');
-    expect(markup).not.toContain("<input");
-    expect(markup).not.toContain("<textarea");
-    expect(markup).not.toContain('role="textbox"');
-    expect(markup).not.toContain("contenteditable");
+    expect(utterance).not.toContain('role="status"');
+    expect(markup).not.toContain('id="mr-bungles-base-url"');
+    expect(markup).not.toContain('id="mr-bungles-model"');
+    expect(markup).not.toContain('id="mr-bungles-api-key"');
+    expect(markup).not.toContain('type="password"');
   });
 
   it("keeps the privacy notice hidden until interaction and requires confirmation", () => {
@@ -147,12 +162,10 @@ describe("Mr. Bungles trigger", () => {
     expect(markup).toContain('id="mr-bungles-privacy-notice"');
     expect(markup).toContain('aria-describedby="mr-bungles-privacy-summary"');
     expect(markup).toContain('id="mr-bungles-privacy-summary"');
-    expect(markup).toContain(
-      "only after you confirm. Click him again to send."
-    );
+    expect(markup).toContain("only after you confirm. Click him to ask.");
     expect(markup).toContain('href="/privacy"');
     const noticeTag = markup.match(
-      /<aside[^>]*id="mr-bungles-privacy-notice"[^>]*>/
+      /<div[^>]*id="mr-bungles-privacy-notice"[^>]*>/
     )?.[0];
     expect(noticeTag).toContain('hidden=""');
   });

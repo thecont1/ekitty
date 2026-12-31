@@ -1,0 +1,19 @@
+{
+  "skill": "contrast-master",
+  "scope": [
+    "client/src/components/PortfolioFieldControls.tsx",
+    "client/src/components/MrBungles.tsx",
+    "client/src/index.css"
+  ],
+  "findings": [],
+  "passed": [
+    "Selected and expanded field controls use 2px state rings exceeding 3:1 in light and dark modes.",
+    "Forced-colors mode preserves a visible 2px Highlight outline for selected and expanded controls.",
+    "Normal text and focus indicators meet WCAG AA contrast in both themes.",
+    "Reduced transparency removes backdrop blur from the control bar, Mr. Bungles glass surface, privacy notice, and utterance.",
+    "Mr. Bungles uses its visible utterance panel as a non-color expanded-state cue."
+  ],
+  "notes": [
+    "Chrome emulation covered light, dark, forced-colors, and reduced-transparency modes; native OS contrast themes remain a manual follow-up."
+  ]
+}

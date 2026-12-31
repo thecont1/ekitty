@@ -34,7 +34,7 @@ shared/const.ts           # constants shared between client and server
 shared/mrBungles.ts       # Mr. Bungles digest schema + grounded directive builders (client and server)
 server/index.ts           # production static file server (Express) + /api/mr-bungles mount
 server/mrBungles.ts       # validated, rate-limited, cached router for /api/mr-bungles
-server/mrBunglesProvider.ts # OpenAI-compatible provider call (server env only)
+server/mrBunglesProvider.ts # OpenAI-compatible provider call (local config + server defaults)
 server/mr-bungles-prompt.ts # Mr. Bungles system/wire contract
 scripts/                  # one-off data verification scripts (.mts)
 pnpm-workspace.yaml       # pnpm 12 patches, overrides, build allowances, and release-age exclusions
@@ -80,7 +80,7 @@ Pipeline:
    - Normalisation uses linear or √ scaling with clamped percentiles so one whale holding doesn't flatten the entire palette.
 4. **Opening** — `portfolioOpening.ts` derives the headline and guided-question counts from the active view's points. Deep losses are at least 25% below cost; Bangers exceed 30% return; movers require a verified previous close and an absolute move of at least 5% in one trading day; tax review uses the active market profile.
 5. **Expression** — `kittyExpressions.ts` derives content above +1%, neutral within ±1%, and worried below −1%; zero-cost or invalid returns stay neutral.
-6. **Layout** — deterministic overlap-free packing for Holdings and Transactions (`packField.ts`). Both views share measured labels, native scrolling, selection, search, Start, and See all.
+6. **Layout** — deterministic overlap-free packing for Holdings and Transactions (`packField.ts`). Both views share measured labels, native scrolling, selection, search, reset, and See all.
 7. **Animate** — see §4.
 
 The portfolio summary header is retractable: the wordmark, provenance, CSV action, and expand/collapse control remain available while the headline, totals, view switch, freshness, and questions are hidden.
@@ -99,11 +99,11 @@ These are enforced in code, not convention:
 
 **Holdings layout** — `packField()` sorts by the active lens weight, scales cat area proportionally with a legible minimum, and places each reserved cat-plus-label box on a deterministic outward search. The app and tests share `getHoldingsFieldOptions()`. Labels are measured with canvas after `document.fonts.ready`; portfolios above 120 items run in a Web Worker and the previous layout stays visible until the replacement arrives.
 
-**Holdings scrolling** — one fixed native `overflow:auto` region provides touch, trackpad, scrollbar, and keyboard scrolling. Mouse drag-to-pan is additive and suppresses clicks after a 6px threshold. Start, See all, search, and Mr. Bungles targeting all scroll this same container. GSAP animates the world transform for See all; reduced motion applies the final state instantly.
+**Holdings scrolling** — one fixed native `overflow:auto` region provides touch, trackpad, scrollbar, and keyboard scrolling. Mouse drag-to-pan is additive and suppresses clicks after a 6px threshold. Reset, See all, search, and Mr. Bungles targeting all scroll this same container. GSAP animates the world transform for See all; reduced motion applies the final state instantly.
 
 **Transactions layout** — `packTimeline()` creates one column per literal month from the first dated purchase through the last. Busy months widen; empty months remain narrow tracks. Gains stack above a shared zero line and losses below it, ordered by absolute money P&L. Undated purchases append to a distinct `No date` column. The app and tests share `getTimelineFieldOptions()`.
 
-**Transactions navigation** — the same native two-axis scroller used by Holdings carries the timeline. Start opens the latest purchase month with the zero line in view. Month labels sit on the line and duplicate into a pinned row below the header whenever the line leaves the viewport; the active month is announced after scrolling settles. Same-company focus fades other companies without moving cats, and Previous/Next purchases move focus to off-screen matches.
+**Transactions navigation** — the same native two-axis scroller used by Holdings carries the timeline. Reset opens the latest purchase month with the zero line in view. Month labels sit on the line and duplicate into a pinned row below the header whenever the line leaves the viewport; the active month is announced after scrolling settles. Same-company focus fades other companies without moving cats, and Previous/Next purchases move focus to off-screen matches.
 
 **Field choreography** — `useFieldChoreography.ts` uses GSAP only for compositor-friendly `opacity`/`transform` work: a staggered opening reveal of visible cats ordered largest first, a left-to-right zero-line draw, month-label entrance, See all zoom, pinned-month row slide, same-company fade stagger, and a subtle selected-focus ring bloom. Native scrolling remains the only user-driven pan/zoom mechanism. Freeze and reduced motion skip movement and apply final states immediately; no animation changes layout or financial data.
 
@@ -111,9 +111,15 @@ These are enforced in code, not convention:
 
 **Guided questions** — selecting a question saves the current See all state, fits the field, and fades non-matches to 20% without removing or moving them. Selecting the same question again restores the prior See all state and scroll position. Questions with no matches, no verified day-change coverage, or no market tax rule are omitted.
 
-**Readable See all** — the fit scale never drops below the point where the smallest packed target would be under 45px. If that minimum readable scale makes the field larger than the viewport, See all remains scrollable instead of overlapping expanded hit areas.
+**Filter feedback and costumes** — the header always shows a persistent status line. When filters are active it names the active question and costume labels and reports the combined matching count. Costume options include every costume available in the active view, render as icon-and-name toggle buttons, and disable costumes not present in the current portfolio. They support multiple simultaneous selections. Question and costume filters combine with AND; selections within the costume group combine with OR.
 
-**Details placement** — desktop placement tests right, left, above, and below candidates against the selected cat and header, then uses the first clear fit. Widths below 768px use a native modal `<dialog>` in the top layer, with focus trapping, inert background, Escape dismissal, and a scrollable body above the persistent controls. The sheet may cover the header and sizes itself from the viewport minus the controls. Same-company purchase navigation renders inside the modal on phones. Metric values stay on one line.
+**Readable See all** — Holdings keeps a 45px minimum packed target, so its overview remains scrollable when that minimum makes the field larger than the viewport. Transactions uses the pure viewport fit, compressing the whole timeline into the viewport even when targets become smaller. Toggling See all off zooms back in and centres the scrollable field rather than restoring the previous scroll position.
+
+**Details placement** — desktop placement tests right, left, above, and below candidates against the selected cat-plus-label box and header, then uses the first clear fit. The close action is pinned to the panel's top-right and an outside pointer press dismisses the panel; clicking the selected cat again also closes it. Widths below 768px use a native modal `<dialog>` in the top layer, with focus trapping, inert background, Escape and backdrop dismissal, and a scrollable body above the persistent controls. The sheet may cover the header and sizes itself from the viewport minus the controls. Same-company purchase navigation renders inside the modal on phones. Metric values stay on one line.
+
+**Overview preview** — on desktop in Transactions See all, hovering or focusing a cat opens the same details section beside the compressed cat without changing selection or moving focus. A short hide delay keeps the panel open while the pointer or focus crosses from cat to panel; Escape, outside press, or the close action dismisses it. Clicking a cat still exits See all and zooms to that purchase.
+
+**Lot totals and medallions** — every lot row shows `buy_qty × avg_price` plus the computed purchase total. The gold tax medallion is centred on the cat's circular holder rather than offset to the chest.
 
 **Expressions and reaction** — `PortfolioKittySvg` changes only the eyes and mouth for content, neutral, and worried states. `CatGlyph` triggers one 220ms blink/paw-dip reaction on hover, focus, or tap, guarded by Freeze and reduced motion. The accessible cat name includes the expression label.
 
@@ -128,13 +134,13 @@ These are enforced in code, not convention:
 - Cat accessible names include the derived expression; the legend provides text equivalents for all three faces.
 - The shared scroll region is focusable, named, and padded so focused cats clear the fixed header and control bar. Search exposes one debounced polite status and Enter cycles matches without moving focus.
 - Controls meet a 44px minimum hit area; primary field controls are 56px high. Hover affordances have focus equivalents.
-- A skip link bypasses the cat list. Phone headers disclose secondary review content, Help uses a bottom sheet, and view changes announce the resulting headline.
-- Mr. Bungles reveals a privacy notice on first mouse hover, keyboard focus, or tap. The first activation only confirms the notice; a later activation sends the digest. The notice auto-dismisses and never remains over the field after sending.
-- Persistent field, drawer, legend, and detail text is at least 12px. Privacy and credit links live in Help and Settings rather than a low-contrast fixed footer.
+- A skip link bypasses the cat list. Phone headers disclose secondary review content, Guide uses a bottom sheet, and view changes announce the resulting headline.
+- Mr. Bungles provider controls live inline in **Settings → Mr. Bungles (AI)**. The form stores provider URL, model, and API key only in browser local storage and validates fields independently. Clicking the perch sends the digest directly with the saved configuration.
+- Persistent field, drawer, legend, and detail text is at least 12px. Privacy and credit links live in Guide and Settings rather than a low-contrast fixed footer.
 
 ### Costume semantics
 
-Each kitty may wear one main costume (plus an ETF basket). `deriveCostumeStates()` in `client/src/lib/portfolioCostumes.ts` computes the eligible states per record; `COSTUME_ORDER` decides priority, the first non-`basket` eligible state is drawn, and any remaining eligible states are not drawn. Share denominators are the ETF-filtered portfolio _before_ search or tax-isolate filters; a share is unavailable when denominator inputs are negative or non-finite. The costume palette uses brass `#9b5939`/`#d79b79` — never Catkin Gold — and adds no animation beyond the base bob; costumes freeze under reduced motion and the Freeze control.
+Each kitty may wear one main costume (plus an ETF basket). `deriveCostumeStates()` in `client/src/lib/portfolioCostumes.ts` computes the eligible states per record; `COSTUME_ORDER` decides priority, the first non-`basket` eligible state is drawn, and any remaining eligible states are not drawn. Share denominators use the instrument-filtered portfolio _before_ search or guided-question filters; a share is unavailable when denominator inputs are negative or non-finite. The costume palette uses brass `#9b5939`/`#d79b79` — never Catkin Gold — and adds no animation beyond the base bob; costumes freeze under reduced motion and the Freeze control.
 
 | Costume     | Field view                                                        | Transactions view                                                  |
 | ----------- | ----------------------------------------------------------------- | ------------------------------------------------------------------ |
@@ -155,7 +161,7 @@ Each kitty may wear one main costume (plus an ETF basket). `deriveCostumeStates(
 
 The design language ("Inkfield Menagerie", documented in `ideas.md`) drives several technical choices:
 
-- **White canvas sovereignty.** The field remains primary; the factual header stays compact, five labelled controls persist in a solid adaptive bar, and accounting stays behind Settings. Overlays are temporary and subordinate to the cats.
+- **White canvas sovereignty.** The field remains primary; the factual header stays compact, four labelled controls persist in a solid adaptive bar, and accounting stays behind Settings. Overlays are temporary and subordinate to the cats.
 - **Typography:** DM Mono for everything numeric/control, Fraunces reserved for the drawer title and focus label (editorial contrast), loaded via Google Fonts with `display=swap`.
 - **Catkin Gold `#D8AE37` is semantically reserved** for tax-loss collars and key emphasis, and is the dark-theme focus colour — never decoration. The light-theme focus token uses high-contrast charcoal so the ring remains visible on white.
 - **Colour direction:** gains use alpine-to-emerald greens, losses clay-to-rose reds (`#17885b`/`#ff3b3b`, dark-mode variants `#4ade80`/`#ff6b6b`). Dark mode is a full token set in `index.css` toggled through `ThemeContext`, not a filter.
@@ -178,11 +184,11 @@ The design language ("Inkfield Menagerie", documented in `ideas.md`) drives seve
 
 ### Mr. Bungles
 
-Mr. Bungles is an optional, click-only AI commentary feature: the Glass Kitty perch speaks one grounded directive per click.
+Mr. Bungles is an optional, request-only AI commentary feature: provider setup lives in Settings, and clicking the Glass Kitty returns one grounded directive.
 
-- **Digest construction is client-side and validated twice.** `shared/mrBungles.ts` defines a strict Zod schema for the digest and the reply; the client and endpoint separately enforce a 32 KiB request limit. The digest carries at most 13 targets: the union of the top 3 by concentration, worst losers, best gainers (by absolute P&L), and day movers (by absolute percent), plus one quiet curiosity. Holdings use company totals; transactions use the exact lot. Totals cover the full ETF-filtered portfolio, while targets respect the active search and tax-isolate filters.
+- **Digest construction is client-side and validated twice.** `shared/mrBungles.ts` defines a strict Zod schema for the digest and the reply; the client and endpoint separately enforce a 32 KiB request limit. The digest carries at most 13 targets: the union of the top 3 by concentration, worst losers, best gainers (by absolute P&L), and day movers (by absolute percent), plus one quiet curiosity. Holdings use company totals; transactions use the exact lot. Totals cover the full instrument-filtered portfolio, while targets respect the active search.
 - **The model selects, never writes.** The system/wire contract in `server/mr-bungles-prompt.ts` instructs the model to return exactly one of the digest's precomputed, grounded utterances — not a freeform financial forecast. The response is validated verbatim against the digest on the server _and_ again in the client. The persona has no chat channel, signature, or disclaimer; the single app-level disclaimer lives in the portfolio legend.
-- **Provider wiring:** the server provider (`server/mrBunglesProvider.ts`) calls an OpenAI-compatible Chat Completions endpoint over native `fetch`. `LLM_PROVIDER=morph` (the default) reads `MORPH_API_KEY` / `MORPH_MODEL` (default `morph-kimik3`) / `MORPH_BASE_URL` (default `https://api.morphllm.com/v1`); any other `LLM_PROVIDER` falls back to the generic `MR_BUNGLES_BASE_URL` / `MR_BUNGLES_MODEL` / `MR_BUNGLES_API_KEY` path, which defaults to OpenAI. All are server-only env (read from `.env` through `process.loadEnvFile`); the API key never reaches the client bundle.
+- **Provider wiring:** the server provider (`server/mrBunglesProvider.ts`) calls an OpenAI-compatible Chat Completions endpoint. Browser setup is validated by `shared/mrBungles.ts`, persisted by `client/src/lib/mrBunglesSettings.ts` in local storage, and sent per request with its own API key. Request-supplied endpoints must be public HTTPS addresses; the relay resolves and pins the validated address before connecting. Trusted server-environment endpoints retain localhost support. `LLM_PROVIDER=morph` (the default) reads `MORPH_API_KEY` / `MORPH_MODEL` (default `morph-kimik3`) / `MORPH_BASE_URL` (default `https://api.morphllm.com/v1`); any other `LLM_PROVIDER` falls back to the generic `MR_BUNGLES_BASE_URL` / `MR_BUNGLES_MODEL` / `MR_BUNGLES_API_KEY` path, which defaults to OpenAI. Server defaults are read from `.env` through `process.loadEnvFile`, used only without browser setup, and never enter the client bundle. Deployment egress rules are defense in depth, not a replacement for address validation.
 - **Operation bounds:** server reply cache 64 entries / 60 s, client cache 8 entries / 60 s (memory only); identical in-flight requests deduplicate, at most 4 concurrent distinct calls, and at most 30 new provider calls per rolling minute per process. The provider deadline is 40 s, the client deadline is 45 s, and the provider body is capped at 64 KiB. Failure map: malformed JSON/schema → 400, oversized body → 413, wrong content type → 415, non-POST → 405, foreign origin → 403, schema-valid digest without actionable targets → 422, busy or rate-limited → 429, unconfigured → 503, ungrounded or upstream failure → 502.
 - This is **not** distributed rate control or auth; public deployments that need additional abuse resistance should add edge controls rather than new infrastructure here. Static-only hosting or `pnpm preview` cannot supply the endpoint — the field still works and Mr. Bungles reports himself unavailable.
 
@@ -203,7 +209,7 @@ This split is deliberate: financial math and both packing modes are exact and re
 
 - **Market profiles.** `shared/marketProfiles.ts` is the single source of currency code/symbol, digit grouping, date style, and the age-based loss-review threshold per market (India default; US, Singapore, UK companions — SG/UK set `taxReviewAgeDays: null` rather than inventing a threshold). The drawer switch re-dresses the field live; the digest carries `market` so Mr. Bungles speaks the same units, and the schema validates `taxFlag` against the profile's threshold.
 - **Single-page scope.** wouter routes exist for `/`, `/privacy`, and a 404 fallback; there is no deep-linkable state (drawer open, selected cat, zoom). State is intentionally ephemeral except the imported CSV.
-- **localStorage as the only persistence.** Clearing site data loses an uploaded portfolio. The canonical `portfolio.csv` in-repo is the durable record.
+- **localStorage as the only persistence.** Clearing site data loses an uploaded portfolio and saved Mr. Bungles provider setup, including the local API key. The canonical `portfolio.csv` in-repo is the durable portfolio record.
 - **Prices are manual.** `current_price` comes from whatever produced the CSV. Nothing fetches live quotes — a privacy choice, not an oversight. The demo date comes only from committed metadata; imports do not claim a price date.
 - **Daily-move text uses verified prior-close data.** The canonical `client/public/data/portfolio.csv` was refreshed from Yahoo Finance NSE chart data on 30 December 2026 and every lot has a positive `prev_close_price`. A violet line appears only for moves of at least 2%; missing coverage suppresses it for the affected holding. Never synthesize it.
 - **Transactions has no month cap or zoom window.** Every month between the first and last dated purchase renders, empty months included. Native scrolling replaces the old camera, month zoom, and older/newer buttons.

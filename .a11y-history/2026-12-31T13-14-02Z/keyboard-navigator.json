@@ -1,0 +1,23 @@
+{
+  "skill": "keyboard-navigator",
+  "scope": [
+    "client/src/components/PortfolioDrawer.tsx",
+    "client/src/components/ui/sheet.tsx",
+    "client/src/index.css"
+  ],
+  "findings": [],
+  "passed": [
+    "Close is the first element rendered inside SheetContent when closeFirst is enabled.",
+    "onOpenAutoFocus explicitly skips Close and focuses the first instrument control, Both.",
+    "The entry-focused Both control receives a visible outline.",
+    "Footer links receive a 2px focus-visible outline with a 3px offset from the global anchor rule.",
+    "Native buttons, links, inputs, and switches provide keyboard operability without positive tabindex values.",
+    "The Radix Dialog Content supplies modal focus containment and Escape dismissal.",
+    "DOM control order follows the visual section order, with footer links last.",
+    "Close is 44 by 44 pixels; drawer buttons use at least 44px minimum height; switch hit areas are expanded to 44 by 44 pixels.",
+    "The visually hidden CSV input retains keyboard access, with a visible focus-within outline on its label."
+  ],
+  "notes": [
+    "Static review was supplemented by browser checks at 1440x900, 390x844, and 320x568: autofocus landed on Both, Shift+Tab reached Close, and the footer Privacy policy link showed a visible keyboard focus ring."
+  ]
+}

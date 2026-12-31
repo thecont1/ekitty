@@ -113,6 +113,7 @@ a {
 }
 
 button:focus-visible,
+a:focus-visible,
 select:focus-visible,
 input:focus-visible {
   outline: 2px solid var(--focus-ring);
@@ -141,16 +142,12 @@ input:focus-visible {
 }
 
 .control-label {
-  font-family: "DM Mono", ui-monospace, monospace;
-  font-size: 12px;
+  font-family: "Fraunces", Georgia, serif;
+  font-size: 1.25rem;
   font-weight: 500;
-  letter-spacing: 0.19em;
-  text-transform: uppercase;
-  color: #57534e;
-}
-
-.dark .control-label {
-  color: #a6a09b;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  color: inherit;
 }
 
 .field-label {
@@ -266,6 +263,20 @@ input:focus-visible {
   cursor: none !important;
 }
 
+.portfolio-header {
+  scrollbar-gutter: stable;
+  overscroll-behavior: contain;
+}
+
+.portfolio-header[data-summary-collapsed="true"] {
+  scrollbar-gutter: auto;
+}
+
+.portfolio-header:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 3px;
+}
+
 @media (max-width: 767px) {
   .portfolio-header {
     max-height: calc(
@@ -276,22 +287,59 @@ input:focus-visible {
 
 @media (max-width: 767px) and (max-height: 640px) {
   .portfolio-header {
-    max-height: 30dvh;
+    max-height: 52dvh;
   }
 }
 
-.field-controls {
+.field-control-cluster {
   position: fixed;
   top: max(12px, env(safe-area-inset-top));
   right: 12px;
+  z-index: 65;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  pointer-events: none;
+}
+
+.field-control-cluster > * {
+  pointer-events: auto;
+}
+
+.field-controls {
+  --control-surface: #faf9f5;
+  --control-border: #76706a;
+  --control-ink: #292524;
+  --control-hover: rgb(41 37 36 / 0.06);
+  --control-selected: rgb(41 37 36 / 0.1);
+  --control-selected-ring: #76706a;
+  position: static;
   z-index: 50;
   display: flex;
-  gap: 4px;
-  padding: 6px;
+  gap: 2px;
+  padding: 5px;
   border-width: 1px;
   border-style: solid;
-  border-radius: 14px;
-  box-shadow: 0 8px 24px -18px rgb(41 37 36 / 0.45);
+  border-radius: 16px;
+  background-color: color-mix(in srgb, var(--control-surface) 94%, transparent);
+  border-color: color-mix(in srgb, var(--control-border) 78%, transparent);
+  color: var(--control-ink);
+  box-shadow:
+    0 12px 32px -24px rgb(41 37 36 / 0.55),
+    inset 0 1px 0 rgb(255 255 255 / 0.55);
+  backdrop-filter: blur(14px);
+}
+
+.dark .field-controls {
+  --control-surface: #101617;
+  --control-border: #607d85;
+  --control-ink: #f5f5f4;
+  --control-hover: rgb(245 245 244 / 0.08);
+  --control-selected: rgb(245 245 244 / 0.12);
+  --control-selected-ring: #a6a09b;
+  box-shadow:
+    0 12px 32px -24px rgb(0 0 0 / 0.7),
+    inset 0 1px 0 rgb(255 255 255 / 0.08);
 }
 
 .field-control-button {
@@ -306,14 +354,36 @@ input:focus-visible {
   font-family: "DM Mono", ui-monospace, monospace;
   font-size: 12px;
   line-height: 1;
+  color: inherit;
   transition:
     transform 150ms var(--ease-out),
     background-color 150ms ease;
 }
 
-.field-control-button:hover {
-  background-color: rgb(127 127 127 / 0.08);
+.field-control-button[aria-pressed="true"],
+.field-control-button[aria-expanded="true"] {
+  background-color: var(--control-selected);
+  box-shadow: inset 0 0 0 2px var(--control-selected-ring);
 }
+
+@media (forced-colors: active) {
+  .field-control-button[aria-pressed="true"],
+  .field-control-button[aria-expanded="true"] {
+    outline: 2px solid Highlight;
+    outline-offset: -3px;
+    background-color: ButtonFace;
+    color: ButtonText;
+  }
+}
+
+@media (hover: hover) {
+  .field-control-button:not([aria-pressed="true"]):not(
+      [aria-expanded="true"]
+    ):hover {
+    background-color: var(--control-hover);
+  }
+}
+
 .field-control-button:active {
   transform: scale(0.97);
 }
@@ -331,14 +401,53 @@ input:focus-visible {
   overscroll-behavior: contain;
 }
 
-.mr-bungles {
-  position: fixed;
-  right: 8px;
-  bottom: 12px;
+.field-control-cluster .mr-bungles {
+  position: relative;
+  inset: auto;
   z-index: 40;
 }
+
 .mr-bungles[data-empty="true"] {
   z-index: 56;
+}
+
+.mr-bungles-trigger {
+  box-shadow:
+    0 10px 28px -14px rgb(41 37 36 / 0.32),
+    inset 0 1px 0 rgb(255 255 255 / 0.65);
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .field-controls {
+    background-color: var(--control-surface);
+    backdrop-filter: none;
+  }
+
+  .mr-bungles-glass-surface {
+    background: #eef8f9;
+    backdrop-filter: none;
+  }
+
+  .dark .mr-bungles-glass-surface {
+    background: #142022;
+  }
+
+  .mr-bungles-notice,
+  .mr-bungles-utterance {
+    background-color: #fcfcfb;
+    backdrop-filter: none;
+  }
+
+  .dark .mr-bungles-notice,
+  .dark .mr-bungles-utterance {
+    background-color: #142022;
+  }
+}
+
+.dark .mr-bungles-trigger {
+  box-shadow:
+    0 10px 28px -14px rgb(0 0 0 / 0.55),
+    inset 0 1px 0 rgb(255 255 255 / 0.14);
 }
 .mr-bungles-glass {
   display: block;
@@ -389,6 +498,7 @@ input:focus-visible {
 .portfolio-overlay-column {
   right: 16px;
   width: min(360px, calc(100vw - 32px));
+  z-index: 66;
 }
 
 @media (max-width: 767px) {
@@ -416,27 +526,39 @@ input:focus-visible {
 .portfolio-details-dialog::backdrop {
   background: rgb(0 0 0 / 0.38);
 }
-.portfolio-costume-row {
-  display: grid;
-  grid-template-columns: 72px minmax(0, 1fr);
-  align-items: center;
-  gap: 12px;
-}
-@media (max-width: 480px) {
-  .portfolio-costume-row {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 6px;
+@media (max-width: 767px) {
+  .field-control-cluster {
+    display: contents;
   }
-}
 
-@media (max-width: 661px) {
+  .field-control-cluster .field-controls {
+    position: fixed;
+  }
+
+  .field-control-cluster .mr-bungles {
+    position: fixed;
+    inset: auto 8px calc(80px + env(safe-area-inset-bottom)) auto;
+    z-index: 70;
+  }
+
+  .mr-bungles-notice,
+  .mr-bungles-utterance {
+    position: fixed;
+    inset: auto 12px calc(172px + env(safe-area-inset-bottom)) 12px;
+    z-index: 80;
+    width: auto;
+    max-height: calc(
+      100dvh - 196px - env(safe-area-inset-top) - env(safe-area-inset-bottom)
+    );
+  }
+
   .field-controls {
     left: 0;
     right: 0;
     bottom: 0;
     top: auto;
     display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 0;
     padding: 6px max(6px, env(safe-area-inset-right))
       max(6px, env(safe-area-inset-bottom)) max(6px, env(safe-area-inset-left));
@@ -454,6 +576,7 @@ input:focus-visible {
     scroll-padding: 150px 24px 92px;
   }
   .mr-bungles {
+    right: 8px;
     bottom: calc(80px + env(safe-area-inset-bottom));
   }
 }

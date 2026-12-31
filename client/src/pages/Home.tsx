@@ -15,7 +15,9 @@ import { usePortfolioStats } from "@/hooks/usePortfolioStats";
 import {
   asHoldingPoints,
   asTransactionPoints,
+  filterPortfolioLots,
   parsePortfolioCsv,
+  type InstrumentFilter,
   type PortfolioLot,
 } from "@/lib/portfolio";
 import { deriveHoldingVisuals, type VisualLens } from "@/lib/portfolioVisuals";
@@ -24,8 +26,19 @@ import {
   readShowHalos,
   writeShowHalos,
 } from "@/lib/portfolioOverlays";
-import { deriveCostumeStates, type CostumeId } from "@/lib/portfolioCostumes";
+import {
+  COSTUME_LEGEND,
+  COSTUME_ORDER,
+  deriveCostumeStates,
+  type CostumeId,
+} from "@/lib/portfolioCostumes";
 import { buildMrBunglesDigest } from "@/lib/mrBunglesDigest";
+import {
+  clearMrBunglesSettings,
+  loadMrBunglesSettings,
+  saveMrBunglesSettings,
+} from "@/lib/mrBunglesSettings";
+import type { MrBunglesSettings } from "@shared/mrBungles";
 import {
   getMarketProfile,
   type MarketProfile,
@@ -36,6 +49,7 @@ import { loadDemoPortfolio } from "@/lib/portfolioLoader";
 import { shouldShowOpeningGuide, writeOpeningGuideSeen } from "@/lib/uiState";
 import {
   getPortfolioOpening,
+  matchesGuidedQuestion,
   type GuidedQuestionId,
 } from "@/lib/portfolioOpening";
 import type { PortfolioPictureScope } from "@/lib/exportPortfolioPicture";
@@ -51,7 +65,6 @@ import {
 import { toast } from "sonner";
 
 type ViewMode = "holdings" | "transactions";
-type TaxFilter = "all" | "highlight" | "isolate";
 
 const PORTFOLIO_CSV_URL = "/data/portfolio.csv";
 const PORTFOLIO_META_URL = "/data/portfolio-meta.json";
@@ -108,8 +121,8 @@ export default function Home() {
   const [records, setRecords] = useState<PortfolioLot[]>([]);
   const [viewMode, setViewMode] = useState<ViewMode>("holdings");
   const [visualLens, setVisualLens] = useState<VisualLens>("portfolio-impact");
-  const [taxFilter, setTaxFilter] = useState<TaxFilter>("all");
-  const [showEtfs, setShowEtfs] = useState(true);
+  const [instrumentFilter, setInstrumentFilter] =
+    useState<InstrumentFilter>("all");
   const [darkMode, setDarkMode] = useState(false);
   const [frozen, setFrozen] = useState(false);
   const [showPnlBadges, setShowPnlBadges] = useState(() => {
@@ -147,6 +160,13 @@ export default function Home() {
   });
   const marketProfile = getMarketProfile(marketId);
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [mrBunglesSettings, setMrBunglesSettings] =
+    useState<MrBunglesSettings | null>(() =>
+      typeof window === "undefined"
+        ? null
+        : loadMrBunglesSettings(window.localStorage)
+    );
+  const [mrBunglesProviderDirty, setMrBunglesProviderDirty] = useState(false);
   const [legendOpen, setLegendOpen] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [focusedCompany, setFocusedCompany] = useState<string | null>(null);
@@ -181,11 +201,11 @@ export default function Home() {
   const [guidedQuestion, setGuidedQuestion] = useState<GuidedQuestionId | null>(
     null
   );
-  const [guidedStatus, setGuidedStatus] = useState("");
+  const [activeCostumes, setActiveCostumes] = useState<CostumeId[]>([]);
   const [guideVisible, setGuideVisible] = useState(() =>
     shouldShowOpeningGuide(window.localStorage)
   );
-  const questionPreviousFitRef = useRef(false);
+  const filterPreviousFitRef = useRef(false);
   const litterboxRef = useRef<HTMLButtonElement | null>(null);
   const drawerInvokerRef = useRef<HTMLElement | null>(null);
   const helpButtonRef = useRef<HTMLButtonElement | null>(null);
@@ -288,6 +308,7 @@ export default function Home() {
   }, []);
 
   const openDrawer = useCallback(() => {
+    setMrBunglesProviderDirty(false);
     drawerInvokerRef.current =
       litterboxRef.current ??
       (document.activeElement instanceof HTMLElement &&
@@ -298,12 +319,32 @@ export default function Home() {
   }, []);
 
   const closeDrawer = useCallback(() => {
+    if (
+      mrBunglesProviderDirty &&
+      !window.confirm("Discard unsaved provider setup changes?")
+    )
+      return;
+    setMrBunglesProviderDirty(false);
     setDrawerOpen(false);
     requestAnimationFrame(() =>
       (drawerInvokerRef.current ?? litterboxRef.current)?.focus({
         preventScroll: true,
       })
     );
+  }, [mrBunglesProviderDirty]);
+
+  const saveMrBunglesProvider = useCallback(
+    (next: Omit<MrBunglesSettings, "apiKey">, apiKey: string) => {
+      const stored = { ...next, apiKey: apiKey.trim() };
+      setMrBunglesSettings(stored);
+      return saveMrBunglesSettings(window.localStorage, stored);
+    },
+    []
+  );
+
+  const clearMrBunglesProvider = useCallback(() => {
+    setMrBunglesSettings(null);
+    return clearMrBunglesSettings(window.localStorage);
   }, []);
 
   const toggleFind = useCallback(() => {
@@ -349,8 +390,8 @@ export default function Home() {
   ]);
 
   const eligibleRecords = useMemo(
-    () => (showEtfs ? records : records.filter(record => !record.isETF)),
-    [records, showEtfs]
+    () => filterPortfolioLots(records, instrumentFilter),
+    [records, instrumentFilter]
   );
   const etfLotCount = useMemo(
     () => records.filter(record => record.isETF).length,
@@ -369,8 +410,8 @@ export default function Home() {
     [eligibleRecords, transactionPoints, viewMode, marketProfile]
   );
   const opening = useMemo(
-    () => getPortfolioOpening(points, viewMode, marketProfile),
-    [points, viewMode, marketProfile]
+    () => getPortfolioOpening(points, marketProfile),
+    [points, marketProfile]
   );
   const changeViewMode = useCallback(
     (mode: ViewMode) => {
@@ -380,15 +421,8 @@ export default function Home() {
         mode === "holdings"
           ? asHoldingPoints(eligibleRecords, marketProfile)
           : transactionPoints;
-      const nextOpening = getPortfolioOpening(nextPoints, mode, marketProfile);
-      const noun =
-        nextPoints.length === 1
-          ? mode === "holdings"
-            ? "kitty"
-            : "purchase"
-          : mode === "holdings"
-            ? "kitties"
-            : "purchases";
+      const nextOpening = getPortfolioOpening(nextPoints, marketProfile);
+      const noun = nextPoints.length === 1 ? "kitty" : "kitties";
       setViewStatus({
         text: `${mode === "holdings" ? "Holdings" : "Transactions"} view. ${nextPoints.length} ${noun}. ${nextOpening.gainCount} in the green.`,
         sequence: ++viewStatusSequence.current,
@@ -406,33 +440,73 @@ export default function Home() {
       ),
     [points, viewMode]
   );
+  const costumeOptions = useMemo(() => {
+    const counts = new Map<CostumeId, number>();
+    costumeLayersById.forEach(layers => {
+      layers.forEach(id => counts.set(id, (counts.get(id) ?? 0) + 1));
+    });
+    return COSTUME_ORDER.flatMap(id => {
+      const description = COSTUME_LEGEND[id][viewMode];
+      return description === null
+        ? []
+        : [
+            {
+              id,
+              label: COSTUME_LEGEND[id].label,
+              count: counts.get(id) ?? 0,
+              present: (counts.get(id) ?? 0) > 0,
+              description,
+            },
+          ];
+    });
+  }, [costumeLayersById, viewMode]);
+  const filterStatus = useMemo(() => {
+    const activeQuestion = opening.questions.find(
+      question => question.id === guidedQuestion
+    );
+    if (!activeQuestion && activeCostumes.length === 0)
+      return `Showing all ${points.length} kitties.`;
+    const matchingCount = points.filter(point => {
+      const questionMatch =
+        !activeQuestion || matchesGuidedQuestion(point, activeQuestion.id);
+      const costumeMatch =
+        activeCostumes.length === 0 ||
+        activeCostumes.some(id =>
+          costumeLayersById.get(point.id)?.includes(id)
+        );
+      return questionMatch && costumeMatch;
+    }).length;
+    const labels = [
+      activeQuestion?.label,
+      ...activeCostumes.map(id => COSTUME_LEGEND[id].label),
+    ].filter((label): label is string => Boolean(label));
+    return `${labels.join(" + ")} · ${matchingCount} of ${points.length} kitties highlighted; all remain in the field.`;
+  }, [
+    activeCostumes,
+    costumeLayersById,
+    guidedQuestion,
+    opening.questions,
+    points,
+  ]);
   const mrBunglesDigest = useMemo(
     () =>
       buildMrBunglesDigest(
         points,
         viewMode,
         visualLens,
-        { includesEtfs: showEtfs, taxFilter, query: companyQuery },
+        { instrumentFilter, taxFilter: "all", query: companyQuery },
         marketProfile
       ),
     [
       points,
       viewMode,
       visualLens,
-      showEtfs,
-      taxFilter,
+      instrumentFilter,
       companyQuery,
       marketProfile,
     ]
   );
-  const filteredPoints = useMemo(
-    () =>
-      taxFilter === "isolate"
-        ? points.filter(point => point.taxSensitive)
-        : points,
-    [points, taxFilter]
-  );
-  const fieldPoints = useMemo(() => filteredPoints, [filteredPoints]);
+  const fieldPoints = points;
   const preparedFieldPoints = useMemo(
     () => deriveHoldingVisuals(fieldPoints, visualLens),
     [fieldPoints, visualLens]
@@ -529,23 +603,17 @@ export default function Home() {
       `Match ${nextIndex + 1} of ${searchMatches.length}: ${match.company}.`
     );
   };
-  const resetViewport = useCallback(
-    (count = points.length) => {
-      setFocusedCompany(null);
-      setCompanyQuery("");
-      setTaxFilter("all");
-      setSelectedId(null);
-      setFrozen(false);
-      setFindOpen(false);
-      setGuidedQuestion(null);
-      setGuidedStatus(
-        `Showing all ${count} ${viewMode === "holdings" ? "kitties" : "purchases"}.`
-      );
-      setIsWorldFit(false);
-      requestAnimationFrame(() => fieldRef.current?.start());
-    },
-    [points.length, viewMode]
-  );
+  const resetViewport = useCallback(() => {
+    setFocusedCompany(null);
+    setCompanyQuery("");
+    setSelectedId(null);
+    setFrozen(false);
+    setFindOpen(false);
+    setGuidedQuestion(null);
+    setActiveCostumes([]);
+    setIsWorldFit(false);
+    requestAnimationFrame(() => fieldRef.current?.start());
+  }, []);
 
   const toggleWorldFit = useCallback(() => {
     fieldRef.current?.toggleSeeAll();
@@ -553,40 +621,61 @@ export default function Home() {
 
   const toggleGuidedQuestion = useCallback(
     (question: GuidedQuestionId) => {
-      if (guidedQuestion === question) {
-        setGuidedQuestion(null);
-        setGuidedStatus(
-          `Showing all ${points.length} ${viewMode === "holdings" ? "kitties" : "purchases"}.`
-        );
-        fieldRef.current?.restoreSeeAll(questionPreviousFitRef.current);
-        return;
+      const nextQuestion = guidedQuestion === question ? null : question;
+      const hadFilters = guidedQuestion !== null || activeCostumes.length > 0;
+      const willHaveFilters =
+        nextQuestion !== null || activeCostumes.length > 0;
+      if (!hadFilters && willHaveFilters)
+        filterPreviousFitRef.current = isWorldFit;
+      setGuidedQuestion(nextQuestion);
+      if (nextQuestion) {
+        setCompanyQuery("");
+        setSelectedId(null);
+        setFocusedCompany(null);
       }
-      if (guidedQuestion === null) questionPreviousFitRef.current = isWorldFit;
-      const selectedQuestion = opening.questions.find(
-        candidate => candidate.id === question
-      );
-      if (selectedQuestion) {
-        setGuidedStatus(
-          `${selectedQuestion.label}: ${selectedQuestion.count} of ${points.length} ${viewMode === "holdings" ? "kitties" : "purchases"} highlighted; all remain in the field.`
-        );
-      }
-      setCompanyQuery("");
-      setTaxFilter("all");
-      setSelectedId(null);
-      setFocusedCompany(null);
-      setGuidedQuestion(question);
-      setIsWorldFit(true);
+      if (willHaveFilters) setIsWorldFit(true);
+      else fieldRef.current?.restoreSeeAll(filterPreviousFitRef.current);
     },
-    [guidedQuestion, isWorldFit, opening.questions, points.length, viewMode]
+    [activeCostumes.length, guidedQuestion, isWorldFit]
+  );
+
+  const toggleCostumeFilter = useCallback(
+    (id: CostumeId) => {
+      const nextCostumes = activeCostumes.includes(id)
+        ? activeCostumes.filter(costume => costume !== id)
+        : [...activeCostumes, id];
+      const hadFilters = guidedQuestion !== null || activeCostumes.length > 0;
+      const willHaveFilters =
+        guidedQuestion !== null || nextCostumes.length > 0;
+      if (!hadFilters && willHaveFilters)
+        filterPreviousFitRef.current = isWorldFit;
+      setActiveCostumes(nextCostumes);
+      if (willHaveFilters) {
+        setCompanyQuery("");
+        setSelectedId(null);
+        setFocusedCompany(null);
+        setIsWorldFit(true);
+      } else {
+        fieldRef.current?.restoreSeeAll(filterPreviousFitRef.current);
+      }
+    },
+    [activeCostumes, guidedQuestion, isWorldFit]
   );
 
   useEffect(() => {
     setSelectedId(null);
     setFocusedCompany(null);
     setGuidedQuestion(null);
-    setGuidedStatus("");
+    setActiveCostumes([]);
     setIsWorldFit(false);
-  }, [showEtfs, viewMode]);
+  }, [instrumentFilter, viewMode]);
+
+  useEffect(() => {
+    if (showCostumes || activeCostumes.length === 0) return;
+    setActiveCostumes([]);
+    if (guidedQuestion === null)
+      fieldRef.current?.restoreSeeAll(filterPreviousFitRef.current);
+  }, [activeCostumes.length, guidedQuestion, showCostumes]);
 
   const loadPortfolioCsv = useCallback(async () => {
     try {
@@ -719,9 +808,8 @@ export default function Home() {
         });
         setSelectedId(null);
         setFocusedCompany(null);
-        setTaxFilter("all");
         setGuidedQuestion(null);
-        setGuidedStatus("");
+        setActiveCostumes([]);
         if (!invoker?.isConnected) {
           window.setTimeout(() => {
             document
@@ -809,6 +897,7 @@ export default function Home() {
       <PortfolioHeader
         stats={portfolioStats}
         headline={opening.headline}
+        gainCount={opening.gainCount}
         hasPortfolio={records.length > 0}
         darkMode={darkMode}
         marketProfile={marketProfile}
@@ -817,10 +906,13 @@ export default function Home() {
         dataSource={dataSource}
         pricesAsOf={pricesAsOf}
         importedAt={importedAt}
-        onImportFile={importFile}
         questions={opening.questions}
         activeQuestion={guidedQuestion}
         onQuestionToggle={toggleGuidedQuestion}
+        costumeOptions={showCostumes ? costumeOptions : []}
+        activeCostumes={activeCostumes}
+        onCostumeToggle={toggleCostumeFilter}
+        filterStatus={filterStatus}
         guideVisible={guideVisible}
         onDismissGuide={() => {
           setGuideVisible(false);
@@ -880,28 +972,43 @@ export default function Home() {
             : "relative min-h-[100dvh] w-screen bg-white text-stone-900"
         }
       >
-        <PortfolioFieldControls
-          darkMode={darkMode}
-          drawerOpen={drawerOpen}
-          isWorldFit={isWorldFit}
-          legendOpen={legendOpen}
-          litterboxRef={litterboxRef}
-          helpButtonRef={helpButtonRef}
-          onToggleDrawer={() => {
-            if (drawerOpen) closeDrawer();
-            else openDrawer();
-          }}
-          onStart={() => resetViewport()}
-          onToggleSeeAll={toggleWorldFit}
-          onToggleTheme={() => setDarkMode(current => !current)}
-          onToggleHelp={() => {
-            if (legendOpen) closeLegend();
-            else {
+        <div className="field-control-cluster">
+          <MrBungles
+            digest={mrBunglesDigest}
+            viewMode={viewMode}
+            darkMode={darkMode}
+            frozen={effectiveFrozen}
+            suspended={drawerOpen || legendOpen || Boolean(selectedId)}
+            settings={mrBunglesSettings}
+            onShowMe={focusMrBunglesTarget}
+            onSpeak={() => {
               setSelectedId(null);
-              setLegendOpen(true);
-            }
-          }}
-        />
+              setFocusedCompany(null);
+              setLegendOpen(false);
+            }}
+          />
+          <PortfolioFieldControls
+            darkMode={darkMode}
+            drawerOpen={drawerOpen}
+            isWorldFit={isWorldFit}
+            legendOpen={legendOpen}
+            litterboxRef={litterboxRef}
+            helpButtonRef={helpButtonRef}
+            onToggleDrawer={() => {
+              if (drawerOpen) closeDrawer();
+              else openDrawer();
+            }}
+            onToggleSeeAll={toggleWorldFit}
+            onToggleTheme={() => setDarkMode(current => !current)}
+            onToggleHelp={() => {
+              if (legendOpen) closeLegend();
+              else {
+                setSelectedId(null);
+                setLegendOpen(true);
+              }
+            }}
+          />
+        </div>
         {legendOpen && (
           <PortfolioLegend
             darkMode={darkMode}
@@ -924,7 +1031,7 @@ export default function Home() {
           {uploadNotice?.message ?? ""}
         </div>
         <div className="sr-only" role="status" aria-atomic="true">
-          {guidedStatus}
+          {filterStatus}
         </div>
         <div className="sr-only" role="status" aria-atomic="true">
           {pictureNotice?.message ?? ""}
@@ -1059,7 +1166,6 @@ export default function Home() {
           visualsById={fieldPointsById}
           costumesById={costumeLayersById}
           visualLens={visualLens}
-          taxFilter={taxFilter}
           marketProfile={marketProfile}
           darkMode={darkMode}
           showBadges={showPnlBadges}
@@ -1076,6 +1182,7 @@ export default function Home() {
           searchTerm={searchTerm}
           activeMatchId={searchMatches[safeActiveMatchIndex]?.id}
           guidedQuestion={guidedQuestion}
+          activeCostumes={activeCostumes}
           isWorldFit={isWorldFit}
           onWorldFitChange={setIsWorldFit}
           frozen={effectiveFrozen}
@@ -1115,28 +1222,18 @@ export default function Home() {
         <PortfolioDrawer
           open={drawerOpen}
           onOpenChange={closeDrawer}
-          viewMode={viewMode}
-          setViewMode={changeViewMode}
           visualLens={visualLens}
           setVisualLens={setVisualLens}
-          taxFilter={taxFilter}
-          setTaxFilter={filter => {
-            setTaxFilter(filter);
-            setSelectedId(null);
-            setGuidedQuestion(null);
-            setGuidedStatus("");
-          }}
-          showEtfs={showEtfs}
-          setShowEtfs={setShowEtfs}
+          instrumentFilter={instrumentFilter}
+          setInstrumentFilter={setInstrumentFilter}
           darkMode={darkMode}
           etfLotCount={etfLotCount}
           marketId={marketId}
           setMarketId={id => {
             setMarketId(id);
             setGuidedQuestion(null);
-            setGuidedStatus("");
+            setActiveCostumes([]);
           }}
-          marketProfile={marketProfile}
           frozen={frozen}
           setFrozen={setFrozen}
           reducedMotion={reducedMotion}
@@ -1173,17 +1270,9 @@ export default function Home() {
                   kind: "success",
                   message: `${nextRecords.length} lots reloaded from portfolio.csv.`,
                 });
-                const nextEligibleRecords = showEtfs
-                  ? nextRecords
-                  : nextRecords.filter(record => !record.isETF);
-                const restoredPointCount = (
-                  viewMode === "holdings"
-                    ? asHoldingPoints(nextEligibleRecords, marketProfile)
-                    : asTransactionPoints(nextEligibleRecords, marketProfile)
-                ).length;
                 setSelectedId(null);
                 setFocusedCompany(null);
-                resetViewport(restoredPointCount);
+                resetViewport();
               })
               .catch((error: unknown) => {
                 setUploadNotice({
@@ -1196,20 +1285,11 @@ export default function Home() {
               });
           }}
           visibleKittyCount={fieldPoints.length}
-          loadedLotCount={eligibleRecords.length}
-        />
-        <MrBungles
-          digest={mrBunglesDigest}
-          viewMode={viewMode}
-          darkMode={darkMode}
-          frozen={effectiveFrozen}
-          suspended={drawerOpen || legendOpen || Boolean(selectedId)}
-          onShowMe={focusMrBunglesTarget}
-          onSpeak={() => {
-            setSelectedId(null);
-            setFocusedCompany(null);
-            setLegendOpen(false);
-          }}
+          loadedLotCount={records.length}
+          mrBunglesSettings={mrBunglesSettings}
+          onSaveMrBunglesSettings={saveMrBunglesProvider}
+          onClearMrBunglesSettings={clearMrBunglesProvider}
+          onMrBunglesSettingsDirtyChange={setMrBunglesProviderDirty}
         />
       </main>
     </>

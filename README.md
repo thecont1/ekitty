@@ -27,7 +27,7 @@ No dashboards, no tickers, no logins. Just cats that mean something.
 
 ## Mr. Bungles
 
-Mr. Bungles, the Glass Kitty, points rather than chats. Focus, hover, or tap his perch to see the privacy notice; the first click only confirms that notice, and the next click requests one blunt, digest-grounded directive. **Show me** focuses that exact holding or purchase. He follows the active view and filters, speaks only supplied facts, and never accepts replies. Only the confirmed click sends a small portfolio digest to your configured AI provider; there is no raw CSV upload. His notice and label dismiss with Escape, a click outside, or their close buttons, and cached replies last one minute.
+Mr. Bungles, the Glass Kitty, points rather than chats. Open **Settings → Mr. Bungles (AI)** to choose an OpenAI-compatible base URL and model, and enter your API key. Setup is saved only in this browser's local storage; **Clear setup** removes it. Clicking Mr. Bungles sends one blunt, digest-grounded request, and **Show me** focuses the exact holding or purchase. He follows the active view, instrument mode, and search, speaks only supplied facts, and never accepts replies. The raw CSV is never sent, and cached replies last one minute.
 
 ## Bring your own data
 
@@ -46,7 +46,7 @@ Two ways to load it:
 
 When replacing `portfolio.csv`, also update or remove `client/public/data/portfolio-meta.json`. Its `pricesAsOf` date must describe the replacement CSV; otherwise the header will show a stale price date.
 
-Your CSV stays in your browser. There is no account, server database, or sync. The app remembers imports locally; only an explicit Mr. Bungles click sends the limited digest described above.
+Your CSV stays in your browser. There is no account, server database, or sync. The app remembers imports and Mr. Bungles provider setup locally; only an explicit click on Mr. Bungles sends the limited digest described above.
 
 ## Price freshness
 
@@ -54,25 +54,28 @@ The demo CSV is fetched with `cache: "no-cache"` and paired with `client/public/
 
 ## Things you can tweak
 
-The five labelled controls sit in a compact bar at the top right on desktop and across the bottom on phones:
+The four labelled controls sit in a compact bar at the top right on desktop and across the bottom on phones:
 
 - **Settings** opens the drawer, where you can:
-  - Switch between Holdings and Transactions views
-  - Turn ETFs on/off
+  - Show both instruments, only ETFs, or only shares
   - Turn costumes on/off (on by default)
   - Toggle Freeze (stops bobbing)
   - Change what drives each cat's size and colour (the "lenses")
   - Import a different CSV anytime
   - Save the current view or whole field as a PNG
 
-**Start** clears search and tax filters and returns to the opening position: the largest holding or the latest purchase month. **See all** fits the field at a readable scale and toggles back; it scrolls when 44px targets require more room. **Dark / Light** changes theme. **Help** opens the legend.
+**See all** keeps Holdings targets readable and compresses the whole Transactions timeline into the viewport; toggling back zooms in and recentres the field. **Dark / Light** changes theme. **Guide** opens the legend beneath the control bar on desktop.
 There's also a Find field, mouse drag-to-pan, and full keyboard access. Every cat is reachable with Tab and announces its numbers to screen readers. Openings and focus changes have a restrained ink-like choreography; if your system asks for reduced motion, the cats politely hold still.
 
-The header also offers four data-backed questions when they have matches: **Deep losses** (25% or more below cost), **Bangers** (return above 30%), **Moved ±5% day** (verified previous-close move of at least 5% in one trading day), and **Tax review** (the active market's aged-loss flag). On phones, **Review** opens these questions and the opening guidance without crowding the field. Selecting a question fits the whole field and fades non-matches; selecting it again restores the prior scroll position.
+The header also offers four data-backed questions when they have matches: **Deep losses** (25% or more below cost), **Bangers** (return above 30%), **±5% today** (verified previous-close move of at least 5% in one trading day), and **Tax review** (the active market's aged-loss flag). On phones, **Review** opens these questions and the opening guidance without crowding the field. Selecting a question fits the whole field and fades non-matches; selecting it again restores the prior scroll position.
+
+A persistent line under the filters names the active question and costume filters and reports how many kitties match. **Costume filters** show every costume available in the current view; costumes not present in the portfolio are disabled. Toggle several at once to keep any of those costumes highlighted. On desktop in Transactions **See all**, hovering or keyboard-focusing a kitty opens its details preview without leaving the overview.
+
+Each lot in the details panel shows its purchase total alongside quantity, average buy, date, and P&amp;L.
 
 Use the chevron in the **ekitty purrrtfolio** box to collapse or expand the summary and enjoy an unobstructed field.
 
-**Help** opens as a bottom sheet on phones. Keyboard users can use the **Skip past kitty field** link to bypass the long cat list.
+**Guide** opens as a bottom sheet on phones. Keyboard users can use the **Skip past kitty field** link to bypass the long cat list.
 
 **Save picture** lives in Settings. Company names, amounts, and percentages are hidden by default; amounts are never included. You can opt in to company names and returns before exporting the current view or whole field.
 
@@ -94,13 +97,13 @@ pnpm start        # serves it on http://localhost:3000
 
 That's it. The app remains a static page, with one optional server endpoint for Mr. Bungles.
 
-To enable Mr. Bungles, copy `.env.example` to `.env` and set `MORPH_API_KEY` — the default provider (`LLM_PROVIDER=morph`) calls Morph's OpenAI-compatible endpoint with `MORPH_MODEL` (default `morph-kimik3`). Set `LLM_PROVIDER` to any other value to fall back to the generic `MR_BUNGLES_API_KEY` / `MR_BUNGLES_MODEL` / `MR_BUNGLES_BASE_URL` OpenAI-compatible path. These are server-only settings, never `VITE_` variables. Both `pnpm dev` and the built Express server provide `/api/mr-bungles`; a static-only host or `pnpm preview` cannot supply the AI endpoint. Without configuration the field still works and Mr. Bungles reports that he is unavailable. Use `pnpm start` for a production preview of the AI endpoint.
+Mr. Bungles uses the provider details saved by the user in this browser. Self-hosters may optionally provide server defaults in `.env`: `LLM_PROVIDER=morph` uses `MORPH_API_KEY` / `MORPH_MODEL` (default `morph-kimik3`) / `MORPH_BASE_URL` (default `https://api.morphllm.com/v1`); any other value uses the generic `MR_BUNGLES_API_KEY` / `MR_BUNGLES_MODEL` / `MR_BUNGLES_BASE_URL` OpenAI-compatible path. These server defaults are never `VITE_` variables. Both `pnpm dev` and the built Express server provide `/api/mr-bungles`; a static-only host or `pnpm preview` cannot supply the AI relay. Use `pnpm start` for a production preview of the AI endpoint.
 
 ---
 
 ## Privacy
 
-Portfolio parsing, calculations, costumes, and storage run locally. Clicking Mr. Bungles sends company labels, selected holding/purchase facts, totals, view/lens and scope flags to the app server and configured model provider; the raw CSV and lot arrays are not sent. The server keeps a bounded, in-memory reply cache for one minute and does not log digests. Provider retention is governed by that provider. Font requests and optional self-hosted analytics remain separate — see `.env.example`.
+Portfolio parsing, calculations, costumes, and storage run locally. Provider URL, model, and API key are stored only in this browser's local storage; there is no central settings repository. Clicking Mr. Bungles sends that configuration plus company labels, selected holding/purchase facts, totals, view/lens and scope flags to the app relay and configured model provider; the raw CSV and lot arrays are not sent. The relay keeps a bounded, in-memory reply cache for one minute and does not log digests or keys. Provider retention is governed by that provider. Font requests and optional self-hosted analytics remain separate — see `.env.example`.
 
 ## Credits & license
 

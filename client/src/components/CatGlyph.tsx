@@ -58,8 +58,9 @@ export type CatGlyphProps = VisiblePoint & {
   costumes?: readonly CostumeId[];
   marketProfile?: MarketProfile;
   onHover: () => void;
-  onLeave: () => void;
-  onFocused?: (id: string) => void;
+  onLeave: (relatedTarget?: Node | null) => void;
+  onFocused?: (id: string, keyboard: boolean) => void;
+  onPreviewActivate?: (id: string) => void;
   onClick: (id: string) => void;
   guidedFilterActive?: boolean;
   guidedMatch?: boolean;
@@ -109,6 +110,7 @@ export const CatGlyph = memo(function CatGlyph({
   onHover,
   onLeave,
   onFocused,
+  onPreviewActivate,
   onClick,
   guidedFilterActive = false,
   guidedMatch = false,
@@ -179,7 +181,7 @@ export const CatGlyph = memo(function CatGlyph({
   const expression = deriveKittyExpression(point);
   const labelId = useId();
   const descriptionId = useId();
-  const accessibleDescription = `${pnlDescription}${transactionDescription}; active ${visualLens.replaceAll("-", " ")} lens${dayMoveLabel}${point.isETF ? ", ETF" : ""}${point.taxSensitive ? ", loss-review flag" : ""}${guidedFilterActive ? (guidedMatch ? ", matches active question" : ", does not match active question") : ""}${costumes.length ? `; costumes: ${costumes.map(id => COSTUME_LEGEND[id].label).join(", ")}` : ""}; ${KITTY_EXPRESSION_LEGEND[expression].label.toLowerCase()} expression`;
+  const accessibleDescription = `${pnlDescription}${transactionDescription}; active ${visualLens.replaceAll("-", " ")} lens${dayMoveLabel}${point.isETF ? ", ETF" : ""}${point.taxSensitive ? ", loss-review flag" : ""}${guidedFilterActive ? (guidedMatch ? ", matches active question" : ", does not match active question") : ""}${costumes.length ? `; costumes: ${costumes.map(id => COSTUME_LEGEND[id].label).join(", ")}` : ""}; ${KITTY_EXPRESSION_LEGEND[expression].label.toLowerCase()} expression${onPreviewActivate ? "; press Enter or Space to open the details preview" : ""}`;
   const [reacting, setReacting] = useState(false);
   const reactionTimerRef = useRef<number | null>(null);
   const triggerReaction = useCallback(() => {
@@ -243,14 +245,22 @@ export const CatGlyph = memo(function CatGlyph({
         onHover();
         triggerReaction();
       }}
-      onMouseLeave={onLeave}
-      onFocus={() => {
+      onMouseLeave={event => onLeave(event.relatedTarget as Node | null)}
+      onFocus={event => {
+        const keyboard = event.currentTarget.matches(":focus-visible");
         onHover();
-        onFocused?.(point.id);
+        onFocused?.(point.id, keyboard);
         triggerReaction();
       }}
-      onBlur={onLeave}
+      onBlur={event => onLeave(event.relatedTarget as Node | null)}
       onPointerDown={event => event.stopPropagation()}
+      onKeyDown={event => {
+        if (onPreviewActivate && (event.key === "Enter" || event.key === " ")) {
+          event.preventDefault();
+          triggerReaction();
+          onPreviewActivate(point.id);
+        }
+      }}
       onClick={() => {
         triggerReaction();
         onClick(point.id);
@@ -346,7 +356,8 @@ export const CatGlyph = memo(function CatGlyph({
           {point.taxSensitive && (
             <span
               aria-hidden="true"
-              className="absolute left-[calc(44%-8px)] top-[54%] h-[10%] min-h-[12px] w-[10%] min-w-[12px] rounded-full border-[1.25px] border-black bg-[#D8AE37] shadow-[0_0_0_1px_rgba(255,255,255,.65)]"
+              data-tax-medallion
+              className={`absolute left-[47.77%] top-[58.25%] h-[10%] min-h-[12px] w-[10%] min-w-[12px] -translate-x-1/2 -translate-y-1/2 rounded-full border-[1.25px] border-black bg-[#D8AE37] shadow-[0_0_0_1px_rgba(255,255,255,.65)] ${muted ? "opacity-40" : ""}`}
             />
           )}
           {(showBadges || (layout && !layout.showLabel)) && (

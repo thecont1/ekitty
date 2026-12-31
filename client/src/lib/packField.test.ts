@@ -12,6 +12,7 @@ import { deriveHoldingVisuals } from "./portfolioVisuals";
 import {
   catSize,
   centerCatScroll,
+  fitFieldScale,
   getHoldingsFieldOptions,
   getTimelineFieldOptions,
   packField,
@@ -101,6 +102,26 @@ function expectFiniteCats(cats: PackedCat[]) {
 }
 
 describe("packField Holdings", () => {
+  it("fits the whole field or preserves the requested minimum target size", () => {
+    const field = packField(realItems(1440), getHoldingsFieldOptions(1440));
+    const readable = fitFieldScale(field, 1440, 900, 24, 45);
+    const smallestBox = Math.min(
+      ...field.cats.map(cat =>
+        Math.min(cat.box.right - cat.box.left, cat.box.bottom - cat.box.top)
+      )
+    );
+    expect(readable * smallestBox).toBeGreaterThanOrEqual(45);
+
+    const timelineItems = realTimelineItems(1440);
+    const timeline = packTimeline(
+      timelineItems,
+      realTimelineOptions(timelineItems, 1440)
+    );
+    const overview = fitFieldScale(timeline, 1440, 900);
+    expect(timeline.width * overview).toBeLessThanOrEqual(1440 - 48);
+    expect(timeline.height * overview).toBeLessThanOrEqual(900 - 48);
+  });
+
   it("uses the agreed desktop and phone options", () => {
     expect(getHoldingsFieldOptions(1440)).toEqual({
       minSize: 64,

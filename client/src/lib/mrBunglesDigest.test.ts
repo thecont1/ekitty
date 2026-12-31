@@ -8,7 +8,7 @@ const lots: PortfolioLot[] = [
   { id: "a2", company: "Alpha", buy_qty: 1, avg_price: 100, current_price: 60, buy_date: "2020-01-01" },
   { id: "b1", company: "Beta", buy_qty: 1, avg_price: 50, current_price: 50, prev_close_price: 50 },
 ];
-const scope: MrBunglesScope = { includesEtfs: true, taxFilter: "all", query: "" };
+const scope: MrBunglesScope = { instrumentFilter: "all", taxFilter: "all", query: "" };
 const holdings = () => buildMrBunglesDigest(asHoldingPoints(lots), "holdings", "portfolio-impact", scope)!;
 const transactions = () => buildMrBunglesDigest(asTransactionPoints(lots), "transactions", "portfolio-impact", scope)!;
 const target = (digest: MrBunglesDigest, id: string) => digest.targets.find(t => t.id === id)!;
@@ -19,7 +19,7 @@ describe("Mr. Bungles digest facts", () => {
     expect(digest).not.toBeNull();
     expect(digest.view).toBe("holdings");
     expect(digest.lens).toBe("portfolio-impact");
-    expect(digest.scope).toEqual({ includesEtfs: true, taxFilter: "all", searchFiltered: false });
+    expect(digest.scope).toEqual({ instrumentFilter: "all", taxFilter: "all", searchFiltered: false });
     expect(digest.population).toBe(2);
     expect(digest.visibleCount).toBe(2);
     expect(digest.totals).toEqual({ invested: 350, current: 350, pnl: 0, pnlPercent: 0 });
@@ -101,16 +101,28 @@ describe("Mr. Bungles digest facts", () => {
     expect(target(queried, "holding-Alpha").sharePercent).toBeCloseTo(300 / 350 * 100, 10);
   });
 
-  it("excluding ETFs shrinks population and totals before any selection", () => {
+  it("shares-only shrinks population and totals before any selection", () => {
     const withEtf: PortfolioLot[] = [
       lots[0],
       lots[1],
       { id: "b1", company: "Beta ETF", buy_qty: 1, avg_price: 50, current_price: 50, prev_close_price: 50, isETF: true },
     ];
-    const digest = buildMrBunglesDigest(asHoldingPoints(withEtf), "holdings", "portfolio-impact", { ...scope, includesEtfs: false })!;
+    const digest = buildMrBunglesDigest(asHoldingPoints(withEtf), "holdings", "portfolio-impact", { ...scope, instrumentFilter: "shares" })!;
     expect(digest.population).toBe(1);
     expect(digest.totals).toMatchObject({ invested: 300, current: 300, pnl: 0 });
     expect(digest.targets.every(t => !t.etf)).toBe(true);
+  });
+
+  it("ETFs-only keeps the ETF population and excludes shares", () => {
+    const withEtf: PortfolioLot[] = [
+      lots[0],
+      lots[1],
+      { id: "b1", company: "Beta ETF", buy_qty: 1, avg_price: 50, current_price: 50, prev_close_price: 50, isETF: true },
+    ];
+    const digest = buildMrBunglesDigest(asHoldingPoints(withEtf), "holdings", "portfolio-impact", { ...scope, instrumentFilter: "etfs" })!;
+    expect(digest.population).toBe(1);
+    expect(digest.totals).toMatchObject({ invested: 50, current: 50, pnl: 0 });
+    expect(digest.targets.every(t => t.etf)).toBe(true);
   });
 
   it("unmatched queries yield an empty but valid digest; an empty field yields zeroed totals", () => {
@@ -250,5 +262,17 @@ describe("Mr. Bungles digest schema hardening", () => {
     expect(mrBunglesDigestSchema.safeParse(nan).success).toBe(false);
     const inf = { ...digest, totals: { ...digest.totals, invested: Number.POSITIVE_INFINITY } };
     expect(mrBunglesDigestSchema.safeParse(inf).success).toBe(false);
+  });
+
+  it("rejects targets hidden by the instrument scope", () => {
+    const withEtf: PortfolioLot[] = [
+      lots[0],
+      { id: "b1", company: "Beta ETF", buy_qty: 1, avg_price: 50, current_price: 50, prev_close_price: 50, isETF: true },
+    ];
+    const all = clone(buildMrBunglesDigest(asHoldingPoints(withEtf), "holdings", "portfolio-impact", scope)!);
+    all.scope.instrumentFilter = "shares";
+    expect(mrBunglesDigestSchema.safeParse(all).success).toBe(false);
+    all.scope.instrumentFilter = "etfs";
+    expect(mrBunglesDigestSchema.safeParse(all).success).toBe(false);
   });
 });

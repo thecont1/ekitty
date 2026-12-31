@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="faviconBg" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#176b4b"/>
+      <stop offset=".55" stop-color="#0b3d2e"/>
+      <stop offset="1" stop-color="#061e18"/>
+    </linearGradient>
+    <linearGradient id="faviconCatFill" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#fffdf7"/>
+      <stop offset=".6" stop-color="#e9fff3"/>
+      <stop offset="1" stop-color="#bff7d8"/>
+    </linearGradient>
+    <radialGradient id="faviconLight" cx="50%" cy="42%" r="65%">
+      <stop stop-color="#4ade80" stop-opacity=".24"/>
+      <stop offset="1" stop-color="#4ade80" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#faviconBg)"/>
+  <rect width="512" height="512" rx="112" fill="url(#faviconLight)"/>
+  <rect x="14" y="14" width="484" height="484" rx="100" fill="none" stroke="#ffffff" stroke-opacity=".14" stroke-width="4"/>
+  <g transform="translate(41 86) rotate(-3 215 169)"><svg width="430" height="339" xmlns="http://www.w3.org/2000/svg" viewBox="44 12 104 82" style="filter:drop-shadow(0 10px 0 rgba(0,0,0,.28));--cat-stroke-color:#0b3d2e;--cat-stroke-width:5.8;--cat-fill-color:url(#faviconCatFill);--cat-face-color:#292524" data-expression="content" aria-hidden="true" focusable="false"><defs><style>.cat-path { fill: none; stroke: var(--cat-stroke-color, #000); stroke-width: var(--cat-stroke-width, 1.5); stroke-linecap: round; stroke-linejoin: round; } .cat-face { fill: none; stroke: var(--cat-face-color, #292524); stroke-width: var(--cat-stroke-width, 1.5); stroke-linecap: round; stroke-linejoin: round; } .cat-fill { fill: var(--cat-fill-color, #000); }</style></defs><path d="M64 50 C72 36 92 31 110 39 C126 47 132 64 127 82 C122 98 130 116 133 137 C136 158 120 174 102 169 C94 178 78 176 73 166 C61 165 55 154 58 137 C61 119 55 106 53 89 C49 71 53 58 64 50 Z" fill="url(#faviconCatFill)" opacity="0.96"></path><path class="cat-path" d="M121.48,93.28a54.4,54.4,0,0,0,12-33.48A36.64,36.64,0,0,0,120,32.96S118.92,20,114.8,18.24s-16.4,8-16.4,8-20,.84-27.72,5.96c0,0-17.76-4.24-20-1.16s1.04,16.56,1.04,16.56a36.4,36.4,0,0,0-5.8,20.68c0,13,19.64,31.32,19.64,31.32a84.84,84.84,0,0,0-12.48,41.72c0,17.08,8.32,21.2,8.32,21.2"></path><path class="cat-path" data-paw="raised" d="M69,118.44,80.6,164s-4.96,10.08,10.28,10.08,12-12.64,7.68-14.36l-7.52-28.88"></path><path class="cat-path" d="M116.52,152.28c-8,3.24-10.96,15.72,3.24,15.72s19.68-16,19.68-27a116.28,116.28,0,0,0-4.96-27,17,17,0,0,0,4.96-7.36c.68-3.6,4.44-40,4.76-41.56a17.08,17.08,0,0,0,1.88-5.96,10.6,10.6,0,0,0-13.96-8"></path><path class="cat-path" d="M100.92,161.76a76,76,0,0,1,9-1.08"></path><path class="cat-path" d="M80,166.28a26.72,26.72,0,0,1-11.28,1.72c-4.28,0-14-7.08-.6-15.64"></path><circle class="cat-path" cx="91.72" cy="111.84" r="10.04"></circle><path class="cat-path" d="M95.56,102.48a148.56,148.56,0,0,0,23.52-2.84"></path><path class="cat-path" d="M65.56,99.64a118.84,118.84,0,0,0,22.44,2.88"></path><path class="cat-path" d="M99.04,50.52a11.64,11.64,0,0,1,15.04-2.88"></path><path class="cat-path" d="M61.48,57.44a11.64,11.64,0,0,1,15.04-2.84"></path><g data-face="content"><path class="cat-face" d="M75,58q4,-5 8,0"></path><path class="cat-face" d="M97,58q4,-5 8,0"></path><path class="cat-face" d="M81,69q9,10 18,-1"></path></g><path class="cat-path" d="M115.08,56a15.16,15.16,0,0,0,9.24-2.28"></path><path class="cat-path" d="M116,61.08A18.64,18.64,0,0,0,126.04,60"></path><path class="cat-path" d="M115.08,65.76a11.44,11.44,0,0,0,9.8,0"></path><path class="cat-path" d="M64.68,66.96a15.28,15.28,0,0,1-9.48,.68"></path><path class="cat-path" d="M65.32,72.24a18.4,18.4,0,0,1-9.84,1.88"></path><path class="cat-path" d="M67.72,76.4a11.48,11.48,0,0,1-9.32,3.04"></path><circle class="cat-fill" cx="88.84" cy="60.64" r="3"></circle><path class="cat-path" d="M51.72,47.64C55.2,42,60,37.56,70.68,32.24"></path><path class="cat-path" d="M98.4,26.28A33.4,33.4,0,0,1,120,32.96"></path><g class="kitty-costumes" aria-hidden="true" pointer-events="none" fill="none" stroke="#353b38" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><g data-costume="strutting"><path d="M57 51l24-3 1 12q-12 10-22 0zm39-6l24-1-1 12q-13 8-22-1z" fill="#353b38"></path><path d="M81 52l16-2"></path><path d="M64 86q26 28 57-7" stroke="#9b5939" stroke-width="5" stroke-dasharray="3 4"></path><path d="M62 52l12-1m27-3l11-1" stroke="#fcfaf4" stroke-width="1.5"></path></g></g></svg></g>
+  <path d="M410 76 l4 12 12 4 -12 4 -4 12 -4 -12 -12 -4 12 -4 Z" fill="#D8AE37"/>
+  <circle cx="86" cy="92" r="5" fill="#ffffff" opacity=".72"/>
+</svg>

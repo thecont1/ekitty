@@ -20,7 +20,8 @@ function render(
   return renderToStaticMarkup(
     createElement(PortfolioHeader, {
       stats,
-      headline: "2 kitties. 1 in the green.",
+      headline: "2 kitties.",
+      gainCount: 1,
       hasPortfolio: true,
       darkMode: false,
       marketProfile: DEFAULT_MARKET_PROFILE,
@@ -29,15 +30,18 @@ function render(
       dataSource: "demo",
       pricesAsOf: "2026-12-30",
       importedAt: null,
-      onImportFile: () => undefined,
       questions: [
         { id: "deep-losses", label: "Deep losses", count: 1 },
         { id: "bangers", label: "Bangers", count: 2 },
-        { id: "moved-five-percent", label: "Moved ±5% day", count: 3 },
+        { id: "moved-five-percent", label: "±5% today", count: 3 },
         { id: "tax-review", label: "Tax review", count: 3 },
       ],
       activeQuestion: null,
       onQuestionToggle: () => undefined,
+      costumeOptions: [],
+      activeCostumes: [],
+      onCostumeToggle: () => undefined,
+      filterStatus: "Showing all 2 kitties.",
       guideVisible: true,
       onDismissGuide: () => undefined,
       onFind: () => undefined,
@@ -51,23 +55,25 @@ describe("portfolio header", () => {
   it("leads with the factual headline, totals, view switch, and demo provenance", () => {
     const markup = render();
     expect(markup).toContain("<h1");
-    expect(markup).toContain("2 kitties. 1 in the green.");
-    expect(markup).toContain("₹1,000 invested");
+    expect(markup).toContain('class="block">2 kitties.</span>');
+    expect(markup).toContain("1 in the green.</span>");
+    expect(markup).toContain("₹1,000");
     expect(markup).toContain("−₹100 (−10.00%)");
     expect(markup).toContain("Demo portfolio");
     expect(markup).toContain("Prices as of 30 Dec 2026");
-    expect(markup).toContain("Use my CSV");
-    expect(markup).toContain("Stays in this browser");
+    expect(markup).not.toContain("Use my CSV");
+    expect(markup).not.toContain("Stays in this browser");
     expect(markup).toContain('aria-label="Portfolio view"');
     expect(markup).toContain('aria-pressed="true"');
     expect(markup).toContain("Transactions");
+    +expect(markup).toContain("lucide lucide-check");
   });
 
   it("shows counted questions and the dismissible one-line guide", () => {
     const markup = render({ activeQuestion: "deep-losses" });
     expect(markup).toContain("Deep losses");
     expect(markup).toContain("Bangers");
-    expect(markup).toContain("Moved ±5% day");
+    expect(markup).toContain("±5% today");
     expect(markup).toContain("Tax review");
     expect(markup).toContain('aria-pressed="true"');
     expect(markup).toContain(
@@ -76,12 +82,73 @@ describe("portfolio header", () => {
     expect(markup).toContain("Dismiss opening guidance");
   });
 
+  it("shows persistent filter feedback and multi-select costume filters", () => {
+    const markup = render({
+      activeQuestion: "bangers",
+      filterStatus:
+        "Bangers + Wounded · 1 of 2 kitties highlighted; all remain in the field.",
+      costumeOptions: [
+        {
+          id: "wounded",
+          label: "Wounded",
+          count: 1,
+          present: true,
+          description: "Bandage · blended loss of at least 25%.",
+        },
+        {
+          id: "rocket",
+          label: "Rocket",
+          count: 1,
+          present: false,
+          description:
+            "Rocket pack · holding up at least 2% from the supplied previous close; every lot covered.",
+        },
+      ],
+      activeCostumes: ["wounded"],
+    });
+
+    expect(markup).toContain("data-filter-status");
+    expect(markup).toContain(
+      "Bangers + Wounded · 1 of 2 kitties highlighted; all remain in the field."
+    );
+    expect(markup).toContain(
+      'aria-labelledby="portfolio-costume-filters-title"'
+    );
+    expect(markup).toContain('aria-label="Wounded, 1 kitty"');
+    expect(markup).toContain('aria-label="Rocket, 1 kitty"');
+    expect(markup).toContain('aria-pressed="true"');
+    expect(markup).toContain('aria-pressed="false"');
+    expect(markup).toContain("grid grid-cols-3");
+    expect(markup).toContain("h-16 w-16");
+    expect(markup).toContain("text-[12px]");
+    expect(markup).toContain("bg-[#f3ead0]");
+    expect(markup).toContain('title="Bandage · blended loss of at least 25%."');
+    expect(markup).toContain(
+      'title="Rocket pack · holding up at least 2% from the supplied previous close; every lot covered."'
+    );
+    expect(markup).toContain("disabled");
+    const costumeFilters =
+      markup.match(
+        /<div[^>]*aria-labelledby="portfolio-costume-filters-title"[^>]*>([\s\S]*?)<\/div>/
+      )?.[1] ?? "";
+    expect(costumeFilters).not.toContain("border-stone-900");
+  });
+
   it("exposes a retractable summary control", () => {
     const markup = render();
+    expect(markup).toContain('tabindex="0"');
     expect(markup).toContain('aria-controls="portfolio-summary"');
     expect(markup).toContain('aria-expanded="true"');
     expect(markup).toContain("Collapse portfolio summary");
     expect(markup).toContain('id="portfolio-summary"');
+  });
+
+  it("places the mobile review trigger before the content it reveals", () => {
+    const markup = render({ activeQuestion: "deep-losses" });
+    expect(markup.indexOf('aria-controls="portfolio-review"')).toBeLessThan(
+      markup.indexOf('id="portfolio-review"')
+    );
+    expect(markup).toContain("lucide lucide-check");
   });
 
   it("never presents an import date as a price date", () => {
@@ -105,7 +172,7 @@ describe("portfolio header", () => {
     expect(markup).toContain("<h1");
     expect(markup).toContain("Portfolio field");
     expect(markup).not.toContain('aria-label="Portfolio view"');
-    expect(markup).toContain("Use my CSV");
-    expect(markup).toContain('tabindex="-1" aria-hidden="true"');
+    expect(markup).not.toContain("Use my CSV");
+    expect(markup).not.toContain('type="file"');
   });
 });

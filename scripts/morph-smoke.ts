@@ -13,7 +13,7 @@ async function main() {
     { id: "b1", company: "Beta", buy_qty: 1, avg_price: 50, current_price: 50, prev_close_price: 50 },
   ];
 
-  const digest = buildMrBunglesDigest(asHoldingPoints(lots), "holdings", "portfolio-impact", { includesEtfs: true, taxFilter: "all", query: "" });
+  const digest = buildMrBunglesDigest(asHoldingPoints(lots), "holdings", "portfolio-impact", { instrumentFilter: "all", taxFilter: "all", query: "" });
   if (!digest) throw new Error("digest build failed");
 
   const provider = createMrBunglesProvider();

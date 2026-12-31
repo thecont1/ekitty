@@ -1,0 +1,21 @@
+{
+  "skill": "contrast-master",
+  "scope": [
+    "client/src/components/PortfolioHeader.tsx",
+    "client/src/index.css"
+  ],
+  "findings": [],
+  "passed": [
+    "Selected Holdings/Transactions buttons include a visible 14px Check icon in addition to their background treatment; native button elements with aria-pressed expose state semantically.",
+    "The Check icon inherits currentColor from the selected button, preserving a visible non-color selected-state indicator in normal and forced-colors modes.",
+    "Light-mode text contrast passes AA: main text 16.60:1, muted text 9.75:1, selected button text 17.49:1, positive P&L 5.76:1, and negative P&L 5.79:1.",
+    "Dark-mode text contrast passes AA: main text 14.78:1, muted text 10.82:1, selected button text 16.03:1, positive P&L 9.57:1, and negative P&L 7.35:1.",
+    "Selected-state Check icons exceed the 3:1 non-text contrast requirement against their selected button backgrounds.",
+    "Focus indicators use a 2px outline with 3px offset and exceed 3:1 contrast in both themes: 16.38:1 light and 7.70:1 dark against the header background.",
+    "Low-contrast decorative control borders are not required to identify these text-labelled buttons or their check-marked selected states."
+  ],
+  "notes": [
+    "Static source inspection and contrast calculations found no remaining contrast failures in the scoped header. The 40%-opacity disabled costume controls were excluded from contrast requirements because WCAG exempts inactive controls.",
+    "Runtime browser emulation confirmed the selected view retains its checkmark in forced-colors mode; axe reported zero WCAG A/AA violations in light, dark, phone, and forced-colors checks."
+  ]
+}

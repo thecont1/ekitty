@@ -29,17 +29,20 @@ describe("PortfolioLegend copy", () => {
 
   it("explains the violet day line and minimum cat size", () => {
     const markup = renderLegend();
+    expect(markup).toContain("violet day line");
     expect(markup).toContain(
-      "violet day line · price moved at least 2% since the previous close"
+      "price moved at least 2% since the previous close"
     );
     expect(markup).toContain("Smallest kitties are drawn at a minimum size.");
   });
 
   it("documents the Bangers and ±5% previous-close filters", () => {
     const markup = renderLegend();
-    expect(markup).toContain("Bangers · return above 30%.");
+    expect(markup).toContain("Bangers");
+    expect(markup).toContain("Return above 30%.");
+    expect(markup).toContain("±5% today");
     expect(markup).toContain(
-      "Moved ±5% day · verified previous-close move of at least 5% in one trading day."
+      "Verified previous-close move of at least 5% in one trading day."
     );
   });
 
@@ -57,11 +60,11 @@ describe("PortfolioLegend copy", () => {
     expect(markup).toContain("one blink and paw dip");
   });
 
-  it("separates the costume-library disclosure from its costume switch", () => {
+  it("keeps the costume library visible with its switch", () => {
     const markup = renderLegend();
-    expect(markup).toContain('aria-controls="portfolio-costume-library"');
-    expect(markup).toContain('aria-expanded="false"');
-    expect(markup).toContain("Costume library");
+    expect(markup).not.toContain('aria-controls="portfolio-costume-library"');
+    expect(markup).not.toContain('aria-expanded="false"');
+    expect(markup).toContain("Costume Library");
     expect(markup).toContain('role="switch"');
     expect(markup).toContain('aria-checked="true"');
     expect(markup).toContain('aria-label="Show costumes"');
@@ -75,7 +78,7 @@ describe("PortfolioLegend copy", () => {
     const markup = renderLegend("holdings", false);
     expect(markup).toContain('aria-checked="false"');
     expect(markup).toContain("M8 12m-2 0a2 2 0 1 0 4 0a2 2 0 1 0 -4 0");
-    expect(markup).not.toContain("Costume library · off");
+    expect(markup).not.toContain("Costume Library · off");
   });
 
   it("Group view lists only holdings-scoped costumes — no Firefighter", () => {
@@ -98,6 +101,8 @@ describe("PortfolioLegend copy", () => {
       "AI commentary is not personal financial advice; verify decisions with a qualified adviser."
     );
     expect(markup).toContain('href="/privacy"');
+    expect(markup).toContain("© 2026 Mahesh Shantaram /");
+    expect(markup).toContain('href="https://thecontrarian.in"');
   });
 
   it("Transactions view lists only purchase-scoped costumes — no Monopoly or Patchwork", () => {
@@ -121,9 +126,26 @@ describe("PortfolioLegend copy", () => {
       expect(markup).toContain("portfolio-overlay-column");
       expect(markup).toContain("text-xl");
       expect(markup).toContain("text-[13px]");
-      expect(markup).toContain("portfolio-costume-row");
-      expect(markup).toContain("h-[72px] w-[72px]");
+      expect(markup).toContain("grid-cols-[64px_minmax(0,1fr)]");
+      expect(markup).toContain("h-[64px] w-[64px]");
       expect(markup).toContain("text-[14px]");
+    }
+  });
+
+  it("groups the pane into named, keyboard-scrollable sections", () => {
+    const markup = renderLegend();
+    expect(markup).toContain('tabindex="0"');
+    for (const [id, label] of [
+      ["help-active-lens-title", "Portfolio impact"],
+      ["help-marks-title", "Marks &amp; signals"],
+      ["help-filters-title", "Review filters"],
+      ["help-expressions-title", "Expressions"],
+      ["help-costumes-title", "Costume Library"],
+      ["help-privacy-title", "Privacy &amp; advice"],
+    ]) {
+      expect(markup).toContain(`aria-labelledby="${id}"`);
+      expect(markup).toContain(`id="${id}"`);
+      expect(markup).toContain(label);
     }
   });
 });

@@ -6,6 +6,7 @@ import { MR_BUNGLES_ERRORS, MR_BUNGLES_PROVIDER_TIMEOUT_MS, type MrBunglesDigest
 import { createMrBunglesRouter } from "../../../server/mrBungles";
 import { MrBunglesProviderError, MrBunglesUnavailableError, createMrBunglesProvider, type MrBunglesProvider } from "../../../server/mrBunglesProvider";
 import { MR_BUNGLES_SYSTEM_PROMPT, MR_BUNGLES_WIRE_PROMPT } from "../../../server/mr-bungles-prompt";
+import { resolvePublicMrBunglesEndpoint } from "../../../server/mrBunglesTransport";
 import { buildMrBunglesDigest, type MrBunglesScope } from "./mrBunglesDigest";
 import { asHoldingPoints, type PortfolioLot } from "./portfolio";
 
@@ -14,7 +15,7 @@ const lots: PortfolioLot[] = [
   { id: "a2", company: "Alpha", buy_qty: 1, avg_price: 100, current_price: 60, buy_date: "2020-01-01" },
   { id: "b1", company: "Beta", buy_qty: 1, avg_price: 50, current_price: 50, prev_close_price: 50 },
 ];
-const scope: MrBunglesScope = { includesEtfs: true, taxFilter: "all", query: "" };
+const scope: MrBunglesScope = { instrumentFilter: "all", taxFilter: "all", query: "" };
 const digest = () => buildMrBunglesDigest(asHoldingPoints(lots), "holdings", "portfolio-impact", scope)!;
 const okProvider: MrBunglesProvider = async d => d.directives[0].text;
 
@@ -54,6 +55,60 @@ describe("Mr. Bungles endpoint", () => {
     const third = await post(url, body);
     expect(third.status).toBe(200);
     expect(provider).toHaveBeenCalledTimes(2);
+  });
+
+  it("accepts local provider configuration and passes it to the provider", async () => {
+    const provider = vi.fn(okProvider);
+    const url = await start(createMrBunglesRouter({ provider }));
+    const config = { provider: "openai" as const, baseUrl: "https://api.openai.com/v1", model: "gpt-test", apiKey: "local-secret" };
+    const res = await post(url, { digest: digest(), config });
+    expect(res.status).toBe(200);
+    expect(provider).toHaveBeenCalledWith(digest(), config);
+  });
+
+  it("separates concurrent in-flight entries when provider configuration changes", async () => {
+    const pending: ((text: string) => void)[] = [];
+    const provider = vi.fn(() => new Promise<string>(resolve => pending.push(resolve)));
+    const url = await start(createMrBunglesRouter({ provider }));
+    const config = { provider: "openai" as const, baseUrl: "https://api.openai.com/v1", model: "gpt-test", apiKey: "local-secret" };
+    const first = post(url, { digest: digest(), config });
+    const second = post(url, { digest: digest(), config: { ...config, model: "gpt-other" } });
+    await vi.waitFor(() => expect(provider).toHaveBeenCalledTimes(2));
+    expect(pending).toHaveLength(2);
+    pending.forEach(resolve => resolve(digest().directives[0].text));
+    const responses = await Promise.all([first, second]);
+    expect(responses.map(response => response.status)).toEqual([200, 200]);
+    await post(url, { digest: digest(), config });
+    expect(provider).toHaveBeenCalledTimes(2);
+  });
+
+  it("deduplicates concurrent requests with identical provider configuration", async () => {
+    const pending: ((text: string) => void)[] = [];
+    const provider = vi.fn(() => new Promise<string>(resolve => pending.push(resolve)));
+    const url = await start(createMrBunglesRouter({ provider }));
+    const config = { provider: "openai" as const, baseUrl: "https://api.openai.com/v1", model: "gpt-test", apiKey: "local-secret" };
+    const requests = [
+      post(url, { digest: digest(), config }),
+      post(url, { digest: digest(), config }),
+    ];
+    await vi.waitFor(() => expect(provider).toHaveBeenCalledTimes(1));
+    expect(pending).toHaveLength(1);
+    pending[0](digest().directives[0].text);
+    const responses = await Promise.all(requests);
+    expect(responses.map(response => response.status)).toEqual([200, 200]);
+    expect(provider).toHaveBeenCalledTimes(1);
+  });
+
+  it("rejects malformed provider configuration without calling the provider", async () => {
+    const provider = vi.fn(okProvider);
+    const url = await start(createMrBunglesRouter({ provider }));
+    const invalid = [
+      { provider: "other", baseUrl: "https://x.test", model: "m", apiKey: "k" },
+      { provider: "openai", baseUrl: "https://x.test", model: "", apiKey: "k" },
+      { provider: "openai", baseUrl: "https://x.test", model: "m", apiKey: "bad\nkey" },
+    ];
+    for (const config of invalid) expect((await post(url, { digest: digest(), config })).status).toBe(400);
+    expect(provider).not.toHaveBeenCalled();
   });
 
   it("rejects non-POST methods with 405 and Allow: POST", async () => {
@@ -254,6 +309,103 @@ describe("Mr. Bungles provider transport", () => {
     ]);
   });
 
+  it("uses per-request provider configuration ahead of server defaults", async () => {
+    const fetcher = vi.fn(async () => okResponse("grounded text"));
+    const endpoint = {
+      url: new URL("https://api.example.com/v1"),
+      address: "93.184.216.34",
+      family: 4,
+    };
+    const resolve = vi.fn(async () => endpoint);
+    const request = vi.fn(async () => okResponse("grounded text"));
+    const provider = createMrBunglesProvider(
+      env,
+      fetcher as unknown as typeof fetch,
+      { resolve, request }
+    );
+    await provider(digest(), {
+      provider: "openai",
+      baseUrl: "https://api.example.com/v1",
+      model: "custom-model",
+      apiKey: "custom-key",
+    });
+    expect(resolve).toHaveBeenCalledWith("https://api.example.com/v1");
+    expect(request).toHaveBeenCalledWith(
+      endpoint,
+      expect.objectContaining({
+        headers: expect.objectContaining({
+          Authorization: "Bearer custom-key",
+        }),
+      })
+    );
+    const requestCall = request.mock.calls[0] as unknown as [
+      unknown,
+      { body: string },
+    ];
+    expect(JSON.parse(requestCall[1].body).model).toBe("custom-model");
+    expect(fetcher).not.toHaveBeenCalled();
+  });
+
+  it("rejects a blank request key instead of using the server key", async () => {
+    const fetcher = vi.fn(async () => okResponse("grounded text"));
+    const request = vi.fn(async () => okResponse("grounded text"));
+    const provider = createMrBunglesProvider(
+      env,
+      fetcher as unknown as typeof fetch,
+      { request }
+    );
+    await expect(
+      provider(digest(), {
+        provider: "openai",
+        baseUrl: "https://api.example.com/v1",
+        model: "custom-model",
+        apiKey: "",
+      })
+    ).rejects.toBeInstanceOf(MrBunglesUnavailableError);
+    expect(request).not.toHaveBeenCalled();
+    expect(fetcher).not.toHaveBeenCalled();
+  });
+
+  it("rejects request-supplied loopback and private endpoints before transport", async () => {
+    const fetcher = vi.fn(async () => okResponse("grounded text"));
+    const request = vi.fn(async () => okResponse("grounded text"));
+    const provider = createMrBunglesProvider(
+      env,
+      fetcher as unknown as typeof fetch,
+      { request }
+    );
+    for (const baseUrl of [
+      "http://127.0.0.1:8080/v1",
+      "https://10.0.0.1/v1",
+      "https://[::1]/v1",
+      "https://[::ffff:127.0.0.1]/v1",
+    ]) {
+      await expect(
+        provider(digest(), {
+          provider: "openai",
+          baseUrl,
+          model: "custom-model",
+          apiKey: "custom-key",
+        })
+      ).rejects.toBeInstanceOf(MrBunglesUnavailableError);
+    }
+    expect(request).not.toHaveBeenCalled();
+    expect(fetcher).not.toHaveBeenCalled();
+  });
+
+  it("keeps trusted server-environment localhost endpoints", async () => {
+    const fetcher = vi.fn(async () => okResponse("grounded text"));
+    const provider = createMrBunglesProvider(
+      { ...env, MR_BUNGLES_BASE_URL: "http://127.0.0.1:8080/v1" },
+      fetcher as unknown as typeof fetch
+    );
+    await expect(provider(digest())).resolves.toBe("grounded text");
+    expect(fetcher).toHaveBeenCalledWith(
+      "http://127.0.0.1:8080/v1/chat/completions",
+      expect.any(Object)
+    );
+  });
+
   it("rejects missing configuration without calling fetch", async () => {
     const fetcher = vi.fn(async () => okResponse("x"));
     for (const broken of [{}, { MR_BUNGLES_API_KEY: "k" }, { MR_BUNGLES_MODEL: "m" }]) {
@@ -313,6 +465,37 @@ describe("Mr. Bungles provider transport", () => {
       controller.abort(new DOMException("timeout", "TimeoutError"));
       await assertion;
       expect(fetcher).toHaveBeenCalledTimes(1);
+      expect(timeoutSpy).toHaveBeenCalledWith(MR_BUNGLES_PROVIDER_TIMEOUT_MS);
+    } finally {
+      timeoutSpy.mockRestore();
+    }
+  });
+
+  it("times out endpoint resolution with provider_timeout", async () => {
+    const controller = new AbortController();
+    const timeoutSpy = vi.spyOn(AbortSignal, "timeout").mockReturnValue(controller.signal);
+    try {
+      const request = vi.fn();
+      const resolve = vi.fn(() => new Promise<never>(() => {}));
+      const provider = createMrBunglesProvider(
+        env,
+        vi.fn() as unknown as typeof fetch,
+        { resolve, request }
+      );
+      const pending = provider(digest(), {
+        provider: "openai",
+        baseUrl: "https://api.example.com/v1",
+        model: "custom-model",
+        apiKey: "custom-key",
+      });
+      const assertion = expect(pending).rejects.toMatchObject({
+        name: "MrBunglesProviderError",
+        code: "provider_timeout",
+      });
+      await vi.waitFor(() => expect(resolve).toHaveBeenCalledTimes(1));
+      controller.abort(new DOMException("timeout", "TimeoutError"));
+      await assertion;
+      expect(request).not.toHaveBeenCalled();
       expect(timeoutSpy).toHaveBeenCalledWith(MR_BUNGLES_PROVIDER_TIMEOUT_MS);
     } finally {
       timeoutSpy.mockRestore();

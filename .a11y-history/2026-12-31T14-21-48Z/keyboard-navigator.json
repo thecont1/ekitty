@@ -1,0 +1,21 @@
+{
+  "skill": "keyboard-navigator",
+  "scope": [
+    "client/src/pages/Home.tsx",
+    "client/src/components/PortfolioFieldControls.tsx",
+    "client/src/components/MrBungles.tsx",
+    "client/src/index.css"
+  ],
+  "findings": [],
+  "passed": [
+    "The control cluster tab order matches its visual order on desktop and phone layouts.",
+    "Settings, See all, theme, Guide, and Mr. Bungles remain native keyboard-operable buttons with visible focus rings.",
+    "The privacy notice and utterance controls are visible and hit-testable at 1440x900, 1024x768, 800x768, 390x844, 320x568, and 667x375.",
+    "Escape closes Mr. Bungles overlays and restores focus to the trigger.",
+    "When keyboard focus leaves the Mr. Bungles root, an open utterance dismisses without restoring focus, preventing it from obscuring header controls.",
+    "The Guide button conditionally references the mounted portfolio-legend panel."
+  ],
+  "notes": [
+    "Runtime verification used headless Chrome with a deterministic mocked Mr. Bungles reply; no provider settings or portfolio data were changed."
+  ]
+}

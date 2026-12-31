@@ -9,7 +9,7 @@ const lots: PortfolioLot[] = [
   { id: "a2", company: "Alpha", buy_qty: 1, avg_price: 100, current_price: 60, buy_date: "2020-01-01" },
   { id: "b1", company: "Beta", buy_qty: 1, avg_price: 50, current_price: 50, prev_close_price: 50 },
 ];
-const scope: MrBunglesScope = { includesEtfs: true, taxFilter: "all", query: "" };
+const scope: MrBunglesScope = { instrumentFilter: "all", taxFilter: "all", query: "" };
 const digest = () => buildMrBunglesDigest(asHoldingPoints(lots), "holdings", "portfolio-impact", scope)!;
 const replyFor = (d = digest()): MrBunglesReply => ({ targetId: d.directives[0].targetId, utterance: d.directives[0].text });
 const okJson = (reply: MrBunglesReply) => new Response(JSON.stringify(reply), { status: 200, headers: { "Content-Type": "application/json" } });
@@ -36,6 +36,28 @@ describe("Mr. Bungles client", () => {
     expect((init.headers as Record<string, string>)["Content-Type"]).toBe("application/json");
     expect(init.body).toBe(JSON.stringify(d));
     expect(init.signal).toBe(controller.signal);
+  });
+
+  it("wraps the digest with local provider configuration when supplied", async () => {
+    const fetcher = vi.fn(async () => okJson(replyFor()));
+    const request = createMrBunglesClient(fetcher as unknown as typeof fetch);
+    const d = digest();
+    const config = { provider: "openai" as const, baseUrl: "https://api.openai.com/v1", model: "gpt-test", apiKey: "local-secret" };
+    await request(d, idle(), config);
+    const [, init] = fetcher.mock.calls[0] as unknown as [string, RequestInit];
+    expect(JSON.parse(init.body as string)).toEqual({ digest: d, config });
+  });
+
+  it("separates cache entries when provider configuration changes", async () => {
+    const fetcher = vi.fn(async () => okJson(replyFor()));
+    const request = createMrBunglesClient(fetcher as unknown as typeof fetch);
+    const d = digest();
+    const config = { provider: "openai" as const, baseUrl: "https://api.openai.com/v1", model: "gpt-test", apiKey: "local-secret" };
+    await request(d, idle(), config);
+    await request(d, idle(), config);
+    expect(fetcher).toHaveBeenCalledTimes(1);
+    await request(d, idle(), { ...config, model: "gpt-other" });
+    expect(fetcher).toHaveBeenCalledTimes(2);
   });
 
   it("serves repeat requests from memory for 60 seconds and refetches after expiry", async () => {

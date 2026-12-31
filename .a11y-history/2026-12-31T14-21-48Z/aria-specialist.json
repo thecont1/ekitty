@@ -1,0 +1,21 @@
+{
+  "skill": "aria-specialist",
+  "scope": [
+    "client/src/pages/Home.tsx",
+    "client/src/components/PortfolioFieldControls.tsx",
+    "client/src/components/PortfolioLegend.tsx",
+    "client/src/components/MrBungles.tsx",
+    "client/src/index.css"
+  ],
+  "findings": [],
+  "passed": [
+    "The four field actions retain native button semantics and concise accessible names.",
+    "See all exposes aria-pressed; Settings and Guide expose aria-expanded; Guide conditionally references portfolio-legend.",
+    "Mr. Bungles exposes aria-expanded, aria-controls, aria-disabled, and a persistent polite status region.",
+    "The transient privacy notice and utterance no longer add complementary landmarks.",
+    "Decorative control icons, Mr. Bungles artwork, and checkmarks are hidden from assistive technology."
+  ],
+  "notes": [
+    "Static semantics review was supplemented by rendered-markup and browser interaction checks."
+  ]
+}

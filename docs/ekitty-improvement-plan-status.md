@@ -14,7 +14,7 @@ Reconciled: 2026-12-31 after Phase 4 and final design polish.
 - [x] In a real browser, clicking the centre of every cat, once scrolled into view, selects that cat.
 - [x] Trackpad, touch, mouse drag and keyboard each reach all four edges.
 - [x] Selecting a cat moves no other cat.
-- [x] All five icon actions work on desktop and phone.
+- [x] All four icon actions work on desktop and phone.
 
 Evidence: `packField.test.ts`, Phase 1 Chromium suite, and final focus-clearance checks.
 
@@ -64,5 +64,5 @@ Evidence: expression unit/component tests, Phase 4 Chromium suite, greyscale cap
 - [x] Fix the P1 narrow/short-viewport focus and detail-sheet issues.
 - [x] Fix mobile transaction navigation inside the modal.
 - [x] Fix label-in-name, skip-link, switch-target, See all target, placeholder contrast, and view-announcement issues.
-- [x] Recheck purchase-target non-overlap, focus collision placement, phone navigation persistence, Help scroll padding, desktop focus restoration, all view-status paths, and the post-list skip target.
+- [x] Recheck purchase-target non-overlap, focus collision placement, phone navigation persistence, Guide scroll padding, desktop focus restoration, all view-status paths, and the post-list skip target.
 - [x] Record the review and remaining human-only checks in `docs/final-design-review.md`.

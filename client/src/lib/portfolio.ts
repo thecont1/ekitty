@@ -39,6 +39,17 @@ export type PortfolioPoint = {
 };
 
 export type KittyScaleMetric = "invested" | "current" | "quantity" | "pnlMagnitude";
+export type InstrumentFilter = "all" | "etfs" | "shares";
+
+export function filterPortfolioLots(
+  lots: readonly PortfolioLot[],
+  filter: InstrumentFilter
+): PortfolioLot[] {
+  if (filter === "all") return [...lots];
+  return lots.filter(lot =>
+    filter === "etfs" ? lot.isETF === true : lot.isETF !== true
+  );
+}
 
 export type PortfolioStats = {
   totalInvestedValue: number;

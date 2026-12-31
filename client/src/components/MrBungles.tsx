@@ -3,11 +3,13 @@ import { X } from "lucide-react";
 import PortfolioKittySvg from "./PortfolioKittySvg";
 import { getPortfolioOverlayTheme } from "@/lib/portfolioOverlayTheme";
 import { MrBunglesClientError, requestMrBungles } from "@/lib/mrBunglesClient";
+import { toMrBunglesProviderConfig } from "@/lib/mrBunglesSettings";
 import {
   MR_BUNGLES_CLIENT_TIMEOUT_MS,
   MR_BUNGLES_ERRORS,
   type MrBunglesDigest,
   type MrBunglesReply,
+  type MrBunglesSettings,
 } from "@shared/mrBungles";
 import type { PortfolioView } from "@/lib/portfolioCostumes";
 
@@ -17,6 +19,7 @@ type MrBunglesProps = {
   darkMode: boolean;
   frozen: boolean;
   suspended?: boolean;
+  settings: MrBunglesSettings | null;
   onShowMe: (targetId: string) => void;
   onSpeak: () => void;
 };
@@ -151,6 +154,7 @@ export default function MrBungles({
   darkMode,
   frozen,
   suspended = false,
+  settings,
   onShowMe,
   onSpeak,
 }: MrBunglesProps) {
@@ -160,11 +164,9 @@ export default function MrBungles({
   const [busy, setBusy] = useState(false);
   const [ignored, setIgnored] = useState(false);
   const [noticeOpen, setNoticeOpen] = useState(false);
-  const [noticeAnnouncement, setNoticeAnnouncement] = useState("");
   const rootRef = useRef<HTMLDivElement | null>(null);
   const triggerRef = useRef<HTMLButtonElement | null>(null);
-  const noticeRef = useRef<HTMLElement | null>(null);
-  const noticeSeenRef = useRef(false);
+  const noticeRef = useRef<HTMLDivElement | null>(null);
   const suppressNoticeRevealRef = useRef(false);
   const noticeKeyboardRef = useRef(false);
   const noticeHideTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -193,7 +195,6 @@ export default function MrBungles({
       const restoreFromNotice =
         restoreFocus && noticeRef.current?.contains(document.activeElement);
       setNoticeOpen(false);
-      setNoticeAnnouncement("");
       if (restoreFromNotice) {
         suppressNoticeRevealRef.current = true;
         triggerRef.current?.focus({ preventScroll: true });
@@ -261,6 +262,8 @@ export default function MrBungles({
     if (!displayed || suspended) return;
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
+      if (rootRef.current && !rootRef.current.contains(document.activeElement))
+        return;
       event.preventDefault();
       event.stopImmediatePropagation();
       dismiss(true);
@@ -288,8 +291,6 @@ export default function MrBungles({
     setReply(null);
     setError(null);
     setNoticeOpen(false);
-    setNoticeAnnouncement("");
-    noticeSeenRef.current = false;
   }, [digest]);
 
   useEffect(() => {
@@ -318,17 +319,7 @@ export default function MrBungles({
     };
   }, [hideNotice, noticeOpen, suspended]);
 
-  const handleClick = () => {
-    if (pendingAbort.current) return;
-    if (!noticeSeenRef.current) {
-      noticeSeenRef.current = true;
-      revealNotice();
-      setNoticeAnnouncement(
-        "Privacy notice open. Click Mr. Bungles again to send."
-      );
-      return;
-    }
-    hideNotice();
+  const ask = () => {
     setIgnored(false);
     armIdleTimer();
     if (!digest) {
@@ -352,7 +343,11 @@ export default function MrBungles({
       controller.abort();
       if (mounted.current) setError(MR_BUNGLES_ERRORS.provider_timeout.message);
     }, MR_BUNGLES_CLIENT_TIMEOUT_MS);
-    requestMrBungles(digest, controller.signal)
+    requestMrBungles(
+      digest,
+      controller.signal,
+      settings ? toMrBunglesProviderConfig(settings) : undefined
+    )
       .then(result => {
         if (!controller.signal.aborted && mounted.current) setReply(result);
       })
@@ -380,6 +375,12 @@ export default function MrBungles({
       });
   };
 
+  const activate = () => {
+    if (pendingAbort.current) return;
+    hideNotice();
+    ask();
+  };
+
   return (
     <div
       ref={rootRef}
@@ -388,19 +389,21 @@ export default function MrBungles({
       data-ignored={ignored && !frozen}
       data-empty={empty}
       onBlurCapture={event => {
-        if (!event.currentTarget.contains(event.relatedTarget as Node | null))
+        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
           hideNotice(Boolean(event.relatedTarget));
+          if (displayed) dismiss(false);
+        }
       }}
     >
       <button
         ref={triggerRef}
         type="button"
-        aria-label={`Mr. Bungles, the Glass Kitty. Point to one ${noun}. Sends a small portfolio digest to the configured AI provider.`}
+        aria-label={`Ask Mr. Bungles, the Glass Kitty, to point to one ${noun}.`}
         aria-disabled={busy}
         aria-expanded={displayed}
         aria-controls="mr-bungles-utterance"
         aria-describedby="mr-bungles-privacy-summary"
-        title="Mr. Bungles, the Glass Kitty — sends a small portfolio digest to the configured AI provider."
+        title="Ask Mr. Bungles for one grounded directive."
         onPointerDown={event => event.stopPropagation()}
         onPointerEnter={event => {
           if (event.pointerType === "mouse" && !displayed) {
@@ -415,25 +418,29 @@ export default function MrBungles({
             event.currentTarget.matches(":focus-visible");
           if (!displayed && !suppressNoticeRevealRef.current) revealNotice();
         }}
-        onClick={handleClick}
-        className="grid h-20 w-16 place-items-center content-center gap-0.5 rounded-lg outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] md:h-32 md:w-24"
+        onClick={activate}
+        className="mr-bungles-trigger relative grid h-20 w-20 place-items-center content-center gap-0.5 overflow-hidden rounded-full border-0 bg-transparent outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] md:h-[88px] md:w-[88px] lg:h-24 lg:w-24"
       >
         <span
           aria-hidden="true"
-          className="relative block h-16 w-14 md:h-[104px] md:w-[88px]"
+          className="mr-bungles-glass-surface absolute inset-0 rounded-full bg-gradient-to-br from-white/55 via-white/25 to-white/5 backdrop-blur-lg border border-white/40 shadow-[inset_0_1px_0_rgba(255,255,255,0.65)] dark:from-white/15 dark:via-white/5 dark:to-transparent dark:border-white/15"
+        />
+        <span
+          aria-hidden="true"
+          className="relative block h-12 w-11 md:h-16 md:w-14 lg:h-[72px] lg:w-[62px]"
         >
-          <MrBunglesMirror darkMode={darkMode} />
+          <MrBunglesMirror darkMode={false} />
           <span
             data-art-mirrored="true"
             className="relative block h-full w-full"
             style={{ transform: "scaleX(-1)" }}
           >
-            <MrBunglesGlass darkMode={darkMode} />
+            <MrBunglesGlass darkMode={false} />
           </span>
         </span>
         <span
           aria-hidden="true"
-          className={`font-mono text-[12px] leading-tight tracking-[.04em] ${darkMode ? "text-stone-300" : "text-stone-700"}`}
+          className="rounded-full bg-white/90 px-2 py-0.5 font-mono text-[12px] leading-tight tracking-[.04em] text-stone-700 dark:bg-[#101617]/90 dark:text-stone-300"
         >
           Mr. Bungles
         </span>
@@ -442,20 +449,19 @@ export default function MrBungles({
         Sends a small portfolio digest to the configured AI provider only after
         confirmation.
       </span>
-      <aside
+      <div
         ref={noticeRef}
         id="mr-bungles-privacy-notice"
         data-mr-bungles-notice
         hidden={!noticeOpen}
-        aria-label="Mr. Bungles privacy notice"
         onPointerEnter={clearNoticeHideTimer}
         onPointerLeave={scheduleNoticeHide}
-        className={`absolute bottom-0 right-full w-[min(264px,calc(100vw-132px))] rounded-md border px-3 py-2 font-mono text-[12px] leading-5 backdrop-blur ${theme.panel}`}
+        className={`mr-bungles-notice absolute top-[calc(100%+12px)] right-full w-[min(264px,calc(100vw-132px))] rounded-md border px-3 py-2 font-mono text-[12px] leading-5 backdrop-blur ${theme.panel}`}
       >
         <div className="flex items-start gap-2">
           <p className="min-w-0 flex-1">
             Mr. Bungles sends a small portfolio digest to the configured AI
-            provider only after you confirm. Click him again to send.{" "}
+            provider only after you confirm. Click him to ask.{" "}
             <a
               href="/privacy"
               className="underline decoration-current underline-offset-2 outline-none focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
@@ -472,11 +478,11 @@ export default function MrBungles({
             <X aria-hidden="true" size={14} />
           </button>
         </div>
-      </aside>
-      <aside
+      </div>
+      <div
         id="mr-bungles-utterance"
         hidden={!displayed}
-        className={`absolute bottom-0 right-[calc(100%+12px)] max-h-[min(60dvh,420px)] w-[min(336px,calc(100vw-132px))] overflow-auto rounded-lg border p-3 backdrop-blur ${theme.panel}`}
+        className={`mr-bungles-utterance absolute top-[calc(100%+12px)] right-[calc(100%+12px)] max-h-[min(60dvh,420px)] w-[min(336px,calc(100vw-132px))] overflow-auto rounded-lg border p-3 backdrop-blur ${theme.panel}`}
       >
         <div className="flex items-start justify-between gap-2">
           <p
@@ -529,17 +535,14 @@ export default function MrBungles({
             Show me
           </button>
         )}
-      </aside>
+      </div>
       <div
         className="sr-only"
         role="status"
         aria-live="polite"
         aria-atomic="true"
       >
-        {noticeAnnouncement ||
-          (busy
-            ? "Mr. Bungles is looking."
-            : (error ?? reply?.utterance ?? ""))}
+        {busy ? "Mr. Bungles is looking." : (error ?? reply?.utterance ?? "")}
       </div>
     </div>
   );
