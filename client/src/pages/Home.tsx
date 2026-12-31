@@ -24,7 +24,12 @@ import {
   readShowHalos,
   writeShowHalos,
 } from "@/lib/portfolioOverlays";
-import { deriveCostumeStates, type CostumeId } from "@/lib/portfolioCostumes";
+import {
+  COSTUME_LEGEND,
+  COSTUME_ORDER,
+  deriveCostumeStates,
+  type CostumeId,
+} from "@/lib/portfolioCostumes";
 import { buildMrBunglesDigest } from "@/lib/mrBunglesDigest";
 import {
   getMarketProfile,
@@ -36,6 +41,7 @@ import { loadDemoPortfolio } from "@/lib/portfolioLoader";
 import { shouldShowOpeningGuide, writeOpeningGuideSeen } from "@/lib/uiState";
 import {
   getPortfolioOpening,
+  matchesGuidedQuestion,
   type GuidedQuestionId,
 } from "@/lib/portfolioOpening";
 import type { PortfolioPictureScope } from "@/lib/exportPortfolioPicture";
@@ -181,11 +187,11 @@ export default function Home() {
   const [guidedQuestion, setGuidedQuestion] = useState<GuidedQuestionId | null>(
     null
   );
-  const [guidedStatus, setGuidedStatus] = useState("");
+  const [activeCostumes, setActiveCostumes] = useState<CostumeId[]>([]);
   const [guideVisible, setGuideVisible] = useState(() =>
     shouldShowOpeningGuide(window.localStorage)
   );
-  const questionPreviousFitRef = useRef(false);
+  const filterPreviousFitRef = useRef(false);
   const litterboxRef = useRef<HTMLButtonElement | null>(null);
   const drawerInvokerRef = useRef<HTMLElement | null>(null);
   const helpButtonRef = useRef<HTMLButtonElement | null>(null);
@@ -399,6 +405,47 @@ export default function Home() {
       ),
     [points, viewMode]
   );
+  const costumeOptions = useMemo(() => {
+    const counts = new Map<CostumeId, number>();
+    costumeLayersById.forEach(layers => {
+      layers.forEach(id => counts.set(id, (counts.get(id) ?? 0) + 1));
+    });
+    return COSTUME_ORDER.filter(
+      id => COSTUME_LEGEND[id][viewMode] != null && (counts.get(id) ?? 0) > 0
+    ).map(id => ({
+      id,
+      label: COSTUME_LEGEND[id].label,
+      count: counts.get(id) ?? 0,
+    }));
+  }, [costumeLayersById, viewMode]);
+  const filterStatus = useMemo(() => {
+    const activeQuestion = opening.questions.find(
+      question => question.id === guidedQuestion
+    );
+    if (!activeQuestion && activeCostumes.length === 0)
+      return `Showing all ${points.length} kitties.`;
+    const matchingCount = points.filter(point => {
+      const questionMatch =
+        !activeQuestion || matchesGuidedQuestion(point, activeQuestion.id);
+      const costumeMatch =
+        activeCostumes.length === 0 ||
+        activeCostumes.some(id =>
+          costumeLayersById.get(point.id)?.includes(id)
+        );
+      return questionMatch && costumeMatch;
+    }).length;
+    const labels = [
+      activeQuestion?.label,
+      ...activeCostumes.map(id => COSTUME_LEGEND[id].label),
+    ].filter((label): label is string => Boolean(label));
+    return `${labels.join(" + ")} · ${matchingCount} of ${points.length} kitties highlighted; all remain in the field.`;
+  }, [
+    activeCostumes,
+    costumeLayersById,
+    guidedQuestion,
+    opening.questions,
+    points,
+  ]);
   const mrBunglesDigest = useMemo(
     () =>
       buildMrBunglesDigest(
@@ -522,23 +569,18 @@ export default function Home() {
       `Match ${nextIndex + 1} of ${searchMatches.length}: ${match.company}.`
     );
   };
-  const resetViewport = useCallback(
-    (count = points.length) => {
-      setFocusedCompany(null);
-      setCompanyQuery("");
-      setTaxFilter("all");
-      setSelectedId(null);
-      setFrozen(false);
-      setFindOpen(false);
-      setGuidedQuestion(null);
-      setGuidedStatus(
-        `Showing all ${count} ${viewMode === "holdings" ? "kitties" : "purchases"}.`
-      );
-      setIsWorldFit(false);
-      requestAnimationFrame(() => fieldRef.current?.start());
-    },
-    [points.length, viewMode]
-  );
+  const resetViewport = useCallback(() => {
+    setFocusedCompany(null);
+    setCompanyQuery("");
+    setTaxFilter("all");
+    setSelectedId(null);
+    setFrozen(false);
+    setFindOpen(false);
+    setGuidedQuestion(null);
+    setActiveCostumes([]);
+    setIsWorldFit(false);
+    requestAnimationFrame(() => fieldRef.current?.start());
+  }, []);
 
   const toggleWorldFit = useCallback(() => {
     fieldRef.current?.toggleSeeAll();
@@ -546,40 +588,60 @@ export default function Home() {
 
   const toggleGuidedQuestion = useCallback(
     (question: GuidedQuestionId) => {
-      if (guidedQuestion === question) {
-        setGuidedQuestion(null);
-        setGuidedStatus(
-          `Showing all ${points.length} ${viewMode === "holdings" ? "kitties" : "purchases"}.`
-        );
-        fieldRef.current?.restoreSeeAll(questionPreviousFitRef.current);
-        return;
+      const nextQuestion = guidedQuestion === question ? null : question;
+      const hadFilters = guidedQuestion !== null || activeCostumes.length > 0;
+      const willHaveFilters =
+        nextQuestion !== null || activeCostumes.length > 0;
+      if (!hadFilters && willHaveFilters)
+        filterPreviousFitRef.current = isWorldFit;
+      setGuidedQuestion(nextQuestion);
+      if (nextQuestion) {
+        setCompanyQuery("");
+        setTaxFilter("all");
+        setSelectedId(null);
+        setFocusedCompany(null);
       }
-      if (guidedQuestion === null) questionPreviousFitRef.current = isWorldFit;
-      const selectedQuestion = opening.questions.find(
-        candidate => candidate.id === question
-      );
-      if (selectedQuestion) {
-        setGuidedStatus(
-          `${selectedQuestion.label}: ${selectedQuestion.count} of ${points.length} ${viewMode === "holdings" ? "kitties" : "purchases"} highlighted; all remain in the field.`
-        );
-      }
-      setCompanyQuery("");
-      setTaxFilter("all");
-      setSelectedId(null);
-      setFocusedCompany(null);
-      setGuidedQuestion(question);
-      setIsWorldFit(true);
+      if (willHaveFilters) setIsWorldFit(true);
+      else fieldRef.current?.restoreSeeAll(filterPreviousFitRef.current);
     },
-    [guidedQuestion, isWorldFit, opening.questions, points.length, viewMode]
+    [activeCostumes.length, guidedQuestion, isWorldFit]
+  );
+
+  const toggleCostumeFilter = useCallback(
+    (id: CostumeId) => {
+      const nextCostumes = activeCostumes.includes(id)
+        ? activeCostumes.filter(costume => costume !== id)
+        : [...activeCostumes, id];
+      const hadFilters = guidedQuestion !== null || activeCostumes.length > 0;
+      const willHaveFilters =
+        guidedQuestion !== null || nextCostumes.length > 0;
+      if (!hadFilters && willHaveFilters)
+        filterPreviousFitRef.current = isWorldFit;
+      setActiveCostumes(nextCostumes);
+      if (willHaveFilters) {
+        setCompanyQuery("");
+        setTaxFilter("all");
+        setSelectedId(null);
+        setFocusedCompany(null);
+        setIsWorldFit(true);
+      } else {
+        fieldRef.current?.restoreSeeAll(filterPreviousFitRef.current);
+      }
+    },
+    [activeCostumes, guidedQuestion, isWorldFit]
   );
 
   useEffect(() => {
     setSelectedId(null);
     setFocusedCompany(null);
     setGuidedQuestion(null);
-    setGuidedStatus("");
+    setActiveCostumes([]);
     setIsWorldFit(false);
   }, [showEtfs, viewMode]);
+
+  useEffect(() => {
+    if (!showCostumes) setActiveCostumes([]);
+  }, [showCostumes]);
 
   const loadPortfolioCsv = useCallback(async () => {
     try {
@@ -714,7 +776,7 @@ export default function Home() {
         setFocusedCompany(null);
         setTaxFilter("all");
         setGuidedQuestion(null);
-        setGuidedStatus("");
+        setActiveCostumes([]);
         if (!invoker?.isConnected) {
           window.setTimeout(() => {
             document
@@ -814,6 +876,10 @@ export default function Home() {
         questions={opening.questions}
         activeQuestion={guidedQuestion}
         onQuestionToggle={toggleGuidedQuestion}
+        costumeOptions={showCostumes ? costumeOptions : []}
+        activeCostumes={activeCostumes}
+        onCostumeToggle={toggleCostumeFilter}
+        filterStatus={filterStatus}
         guideVisible={guideVisible}
         onDismissGuide={() => {
           setGuideVisible(false);
@@ -916,7 +982,7 @@ export default function Home() {
           {uploadNotice?.message ?? ""}
         </div>
         <div className="sr-only" role="status" aria-atomic="true">
-          {guidedStatus}
+          {filterStatus}
         </div>
         <div className="sr-only" role="status" aria-atomic="true">
           {pictureNotice?.message ?? ""}
@@ -1068,6 +1134,7 @@ export default function Home() {
           searchTerm={searchTerm}
           activeMatchId={searchMatches[safeActiveMatchIndex]?.id}
           guidedQuestion={guidedQuestion}
+          activeCostumes={activeCostumes}
           isWorldFit={isWorldFit}
           onWorldFitChange={setIsWorldFit}
           frozen={effectiveFrozen}
@@ -1116,7 +1183,7 @@ export default function Home() {
             setTaxFilter(filter);
             setSelectedId(null);
             setGuidedQuestion(null);
-            setGuidedStatus("");
+            setActiveCostumes([]);
           }}
           showEtfs={showEtfs}
           setShowEtfs={setShowEtfs}
@@ -1126,7 +1193,7 @@ export default function Home() {
           setMarketId={id => {
             setMarketId(id);
             setGuidedQuestion(null);
-            setGuidedStatus("");
+            setActiveCostumes([]);
           }}
           marketProfile={marketProfile}
           frozen={frozen}
@@ -1165,17 +1232,9 @@ export default function Home() {
                   kind: "success",
                   message: `${nextRecords.length} lots reloaded from portfolio.csv.`,
                 });
-                const nextEligibleRecords = showEtfs
-                  ? nextRecords
-                  : nextRecords.filter(record => !record.isETF);
-                const restoredPointCount = (
-                  viewMode === "holdings"
-                    ? asHoldingPoints(nextEligibleRecords, marketProfile)
-                    : asTransactionPoints(nextEligibleRecords, marketProfile)
-                ).length;
                 setSelectedId(null);
                 setFocusedCompany(null);
-                resetViewport(restoredPointCount);
+                resetViewport();
               })
               .catch((error: unknown) => {
                 setUploadNotice({

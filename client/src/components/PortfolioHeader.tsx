@@ -11,6 +11,8 @@ import {
   formatMarketDate,
   type MarketProfile,
 } from "@shared/marketProfiles";
+import PortfolioKittySvg from "./PortfolioKittySvg";
+import type { CostumeId } from "@/lib/portfolioCostumes";
 
 type PortfolioHeaderProps = {
   stats: PortfolioStats;
@@ -27,6 +29,10 @@ type PortfolioHeaderProps = {
   questions: GuidedQuestion[];
   activeQuestion: GuidedQuestionId | null;
   onQuestionToggle: (question: GuidedQuestionId) => void;
+  costumeOptions: Array<{ id: CostumeId; label: string; count: number }>;
+  activeCostumes: CostumeId[];
+  onCostumeToggle: (id: CostumeId) => void;
+  filterStatus: string;
   guideVisible: boolean;
   onDismissGuide: () => void;
   onFind: () => void;
@@ -50,6 +56,10 @@ export default function PortfolioHeader({
   questions,
   activeQuestion,
   onQuestionToggle,
+  costumeOptions,
+  activeCostumes,
+  onCostumeToggle,
+  filterStatus,
   guideVisible,
   onDismissGuide,
   onFind,
@@ -227,6 +237,63 @@ export default function PortfolioHeader({
                     </button>
                   ))}
                 </div>
+              )}
+
+              <p
+                data-filter-status
+                className={`mt-2 font-mono text-[12px] leading-4 ${mutedClass}`}
+              >
+                {filterStatus}
+              </p>
+
+              {costumeOptions.length > 0 && (
+                <section
+                  aria-labelledby="portfolio-costume-filters-title"
+                  className="mt-3"
+                >
+                  <h3
+                    id="portfolio-costume-filters-title"
+                    className={`font-mono text-[12px] uppercase tracking-[.12em] ${mutedClass}`}
+                  >
+                    Costume filters
+                  </h3>
+                  <div
+                    role="group"
+                    aria-label="Costume filters"
+                    className="mt-2 grid grid-cols-3 gap-2"
+                  >
+                    {costumeOptions.map(option => {
+                      const active = activeCostumes.includes(option.id);
+                      return (
+                        <button
+                          key={option.id}
+                          type="button"
+                          aria-pressed={active}
+                          aria-label={`${option.label}, ${option.count} ${option.count === 1 ? "kitty" : "kitties"}`}
+                          onClick={() => onCostumeToggle(option.id)}
+                          className={`flex min-h-[76px] flex-col items-center justify-center gap-1 rounded-xl border px-2 py-2 font-mono text-[12px] leading-4 transition active:scale-[.98] ${
+                            active
+                              ? "border-stone-900 bg-stone-900 text-white dark:border-stone-100 dark:bg-stone-100 dark:text-stone-900"
+                              : darkMode
+                                ? "border-[#607d85] text-stone-100"
+                                : "border-stone-400 text-stone-800"
+                          }`}
+                        >
+                          <PortfolioKittySvg
+                            stroke={darkMode ? "#d8e1df" : "#353b38"}
+                            fill="transparent"
+                            fillOpacity={0}
+                            strokeWidth={2.4}
+                            costumes={[option.id]}
+                            darkMode={darkMode}
+                            className="h-10 w-10"
+                          />
+                          <span className="text-center">{option.label}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </section>
               )}
 
               {guideVisible && (

@@ -38,6 +38,10 @@ function render(
       ],
       activeQuestion: null,
       onQuestionToggle: () => undefined,
+      costumeOptions: [],
+      activeCostumes: [],
+      onCostumeToggle: () => undefined,
+      filterStatus: "Showing all 2 kitties.",
       guideVisible: true,
       onDismissGuide: () => undefined,
       onFind: () => undefined,
@@ -75,6 +79,29 @@ describe("portfolio header", () => {
       "Bigger means more money. Green is up, red is down."
     );
     expect(markup).toContain("Dismiss opening guidance");
+  });
+
+  it("shows persistent filter feedback and multi-select costume filters", () => {
+    const markup = render({
+      activeQuestion: "bangers",
+      filterStatus:
+        "Bangers + Wounded · 1 of 2 kitties highlighted; all remain in the field.",
+      costumeOptions: [
+        { id: "wounded", label: "Wounded", count: 1 },
+        { id: "rocket", label: "Rocket", count: 1 },
+      ],
+      activeCostumes: ["wounded"],
+    });
+
+    expect(markup).toContain("data-filter-status");
+    expect(markup).toContain(
+      "Bangers + Wounded · 1 of 2 kitties highlighted; all remain in the field."
+    );
+    expect(markup).toContain('aria-label="Costume filters"');
+    expect(markup).toContain('aria-label="Wounded, 1 kitty"');
+    expect(markup).toContain('aria-label="Rocket, 1 kitty"');
+    expect(markup).toContain('aria-pressed="true"');
+    expect(markup).toContain('aria-pressed="false"');
   });
 
   it("exposes a retractable summary control", () => {

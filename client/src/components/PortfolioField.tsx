@@ -94,6 +94,7 @@ type PortfolioFieldProps = {
   searchTerm: string;
   activeMatchId?: string;
   guidedQuestion: GuidedQuestionId | null;
+  activeCostumes: CostumeId[];
   isWorldFit: boolean;
   onWorldFitChange: (value: boolean) => void;
   frozen: boolean;
@@ -444,6 +445,7 @@ const PortfolioField = forwardRef<PortfolioFieldHandle, PortfolioFieldProps>(
       searchTerm,
       activeMatchId,
       guidedQuestion,
+      activeCostumes,
       isWorldFit,
       onWorldFitChange,
       frozen,
@@ -1449,17 +1451,23 @@ const PortfolioField = forwardRef<PortfolioFieldHandle, PortfolioFieldProps>(
         const questionFaded =
           guidedQuestion !== null &&
           !matchesGuidedQuestion(point, guidedQuestion);
+        const costumeFaded =
+          activeCostumes.length > 0 &&
+          !activeCostumes.some(id => costumesById.get(point.id)?.includes(id));
         if (
           (taxFilter === "highlight" && !point.taxSensitive) ||
           searchHidden ||
           companyFaded ||
-          questionFaded
+          questionFaded ||
+          costumeFaded
         )
           ids.add(point.id);
       });
       return ids;
     }, [
+      activeCostumes,
       companyMatches.length,
+      costumesById,
       focusedCompany,
       guidedQuestion,
       mode,
