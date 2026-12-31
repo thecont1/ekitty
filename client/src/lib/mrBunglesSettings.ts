@@ -80,7 +80,7 @@ export function validateMrBunglesModel(model: string) {
 export function validateMrBunglesBaseUrl(baseUrl: string) {
   if (!baseUrl.trim()) return "Enter the provider base URL.";
   if (!isSafeMrBunglesBaseUrl(baseUrl.trim()))
-    return "Enter an HTTPS provider URL, or an HTTP URL on localhost.";
+    return "Enter a public HTTPS provider URL.";
   return null;
 }
 

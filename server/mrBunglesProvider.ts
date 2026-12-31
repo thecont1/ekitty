@@ -1,7 +1,8 @@
 import { setTimeout as delay } from "node:timers/promises";
 import { z } from "zod";
 import { MR_BUNGLES_SYSTEM_PROMPT, MR_BUNGLES_WIRE_PROMPT } from "./mr-bungles-prompt";
-import { isSafeMrBunglesBaseUrl, MR_BUNGLES_ERRORS, MR_BUNGLES_PROVIDER_TIMEOUT_MS, type MrBunglesDigest, type MrBunglesErrorCode, type MrBunglesProviderConfig } from "../shared/mrBungles";
+import { MR_BUNGLES_ERRORS, MR_BUNGLES_PROVIDER_TIMEOUT_MS, type MrBunglesDigest, type MrBunglesErrorCode, type MrBunglesProviderConfig } from "../shared/mrBungles";
+import { isSafeTrustedMrBunglesBaseUrl, requestMrBunglesEndpoint, resolvePublicMrBunglesEndpoint } from "./mrBunglesTransport";
 
 export type MrBunglesProvider = (digest: MrBunglesDigest, config?: MrBunglesProviderConfig) => Promise<string>;
 export class MrBunglesUnavailableError extends Error {}
@@ -16,23 +17,56 @@ const completionSchema = z.object({
   choices: z.array(z.object({ finish_reason: z.string().optional(), message: z.object({ content: z.string().min(1).max(800) }).passthrough() }).passthrough()).min(1).max(16),
 }).passthrough();
 
-export function createMrBunglesProvider(env: NodeJS.ProcessEnv = process.env, fetcher: typeof fetch = fetch): MrBunglesProvider {
+type ProviderTransport = {
+  resolve?: typeof resolvePublicMrBunglesEndpoint;
+  request?: typeof requestMrBunglesEndpoint;
+};
+
+export function createMrBunglesProvider(env: NodeJS.ProcessEnv = process.env, fetcher: typeof fetch = fetch, transport: ProviderTransport = {}): MrBunglesProvider {
   return async (digest, config) => {
     const morph = config ? config.provider === "morph" : (env.LLM_PROVIDER ?? "morph") === "morph";
-    const key = config ? config.apiKey || (morph ? env.MORPH_API_KEY : env.MR_BUNGLES_API_KEY) : morph ? env.MORPH_API_KEY : env.MR_BUNGLES_API_KEY;
+    const key = config ? config.apiKey.trim() : morph ? env.MORPH_API_KEY : env.MR_BUNGLES_API_KEY;
     const model = config?.model ?? (morph ? env.MORPH_MODEL || "morph-kimik3" : env.MR_BUNGLES_MODEL);
     if (!key || !model) throw new MrBunglesUnavailableError("Mr. Bungles provider is not configured.");
-    const baseUrl = config?.baseUrl ?? (morph ? env.MORPH_BASE_URL || "https://api.morphllm.com/v1" : env.MR_BUNGLES_BASE_URL || "https://api.openai.com/v1");
-    if (!isSafeMrBunglesBaseUrl(baseUrl)) throw new MrBunglesUnavailableError("Mr. Bungles provider URL is invalid.");
-    const base = new URL(baseUrl);
+    const baseUrl =
+      config?.baseUrl ??
+      (morph
+        ? env.MORPH_BASE_URL || "https://api.morphllm.com/v1"
+        : env.MR_BUNGLES_BASE_URL || "https://api.openai.com/v1");
     const signal = AbortSignal.timeout(MR_BUNGLES_PROVIDER_TIMEOUT_MS);
-    const send = () => fetcher(`${base.href.replace(/\/$/, "")}/chat/completions`, {
+    const requestOptions = {
       method: "POST",
-      redirect: "error",
       signal,
-      headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
-      body: JSON.stringify({ model, messages: [{ role: "system", content: MR_BUNGLES_SYSTEM_PROMPT }, { role: "system", content: MR_BUNGLES_WIRE_PROMPT }, { role: "user", content: JSON.stringify(digest) }], ...(morph && model === "morph-kimik3" ? { reasoning_effort: "low", max_completion_tokens: 1600 } : { max_completion_tokens: 800 }) }),
-    });
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${key}`,
+      },
+      body: JSON.stringify({
+        model,
+        messages: [
+          { role: "system", content: MR_BUNGLES_SYSTEM_PROMPT },
+          { role: "system", content: MR_BUNGLES_WIRE_PROMPT },
+          { role: "user", content: JSON.stringify(digest) },
+        ],
+        ...(morph && model === "morph-kimik3"
+          ? { reasoning_effort: "low", max_completion_tokens: 1600 }
+          : { max_completion_tokens: 800 }),
+      }),
+    };
+    let send: () => Promise<Response>;
+    if (config) {
+      let endpoint;
+      try {
+        endpoint = await (transport.resolve ?? resolvePublicMrBunglesEndpoint)(baseUrl);
+      } catch {
+        throw new MrBunglesUnavailableError("Mr. Bungles provider URL is invalid.");
+      }
+      send = () => (transport.request ?? requestMrBunglesEndpoint)(endpoint, requestOptions);
+    } else {
+      if (!isSafeTrustedMrBunglesBaseUrl(baseUrl)) throw new MrBunglesUnavailableError("Mr. Bungles provider URL is invalid.");
+      const base = new URL(baseUrl);
+      send = () => fetcher(`${base.href.replace(/\/$/, "")}/chat/completions`, { ...requestOptions, redirect: "error" });
+    }
     try {
       let response = await send();
       if (response.status === 429) {

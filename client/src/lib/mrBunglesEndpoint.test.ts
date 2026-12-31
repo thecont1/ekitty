@@ -6,6 +6,7 @@ import { MR_BUNGLES_ERRORS, MR_BUNGLES_PROVIDER_TIMEOUT_MS, type MrBunglesDigest
 import { createMrBunglesRouter } from "../../../server/mrBungles";
 import { MrBunglesProviderError, MrBunglesUnavailableError, createMrBunglesProvider, type MrBunglesProvider } from "../../../server/mrBunglesProvider";
 import { MR_BUNGLES_SYSTEM_PROMPT, MR_BUNGLES_WIRE_PROMPT } from "../../../server/mr-bungles-prompt";
+import { resolvePublicMrBunglesEndpoint } from "../../../server/mrBunglesTransport";
 import { buildMrBunglesDigest, type MrBunglesScope } from "./mrBunglesDigest";
 import { asHoldingPoints, type PortfolioLot } from "./portfolio";
 
@@ -63,6 +64,18 @@ describe("Mr. Bungles endpoint", () => {
     const res = await post(url, { digest: digest(), config });
     expect(res.status).toBe(200);
     expect(provider).toHaveBeenCalledWith(digest(), config);
+  });
+
+  it("separates cache and in-flight entries when provider configuration changes", async () => {
+    const provider = vi.fn(okProvider);
+    const url = await start(createMrBunglesRouter({ provider }));
+    const config = { provider: "openai" as const, baseUrl: "https://api.openai.com/v1", model: "gpt-test", apiKey: "local-secret" };
+    const first = await post(url, { digest: digest(), config });
+    expect(first.status).toBe(200);
+    await post(url, { digest: digest(), config });
+    expect(provider).toHaveBeenCalledTimes(1);
+    await post(url, { digest: digest(), config: { ...config, model: "gpt-other" } });
+    expect(provider).toHaveBeenCalledTimes(2);
   });
 
   it("rejects malformed provider configuration without calling the provider", async () => {
@@ -277,20 +290,99 @@ describe("Mr. Bungles provider transport", () => {
 
   it("uses per-request provider configuration ahead of server defaults", async () => {
     const fetcher = vi.fn(async () => okResponse("grounded text"));
-    const provider = createMrBunglesProvider(env, fetcher as unknown as typeof fetch);
-    await provider(digest(), { provider: "openai", baseUrl: "https://api.example.com/v1", model: "custom-model", apiKey: "custom-key" });
-    const [url, init] = fetcher.mock.calls[0] as unknown as [string, RequestInit];
-    expect(url).toBe("https://api.example.com/v1/chat/completions");
-    expect((init.headers as Record<string, string>).Authorization).toBe("Bearer custom-key");
-    expect(JSON.parse(init.body as string).model).toBe("custom-model");
+    const endpoint = {
+      url: new URL("https://api.example.com/v1"),
+      address: "93.184.216.34",
+      family: 4,
+    };
+    const resolve = vi.fn(async () => endpoint);
+    const request = vi.fn(async () => okResponse("grounded text"));
+    const provider = createMrBunglesProvider(
+      env,
+      fetcher as unknown as typeof fetch,
+      { resolve, request }
+    );
+    await provider(digest(), {
+      provider: "openai",
+      baseUrl: "https://api.example.com/v1",
+      model: "custom-model",
+      apiKey: "custom-key",
+    });
+    expect(resolve).toHaveBeenCalledWith("https://api.example.com/v1");
+    expect(request).toHaveBeenCalledWith(
+      endpoint,
+      expect.objectContaining({
+        headers: expect.objectContaining({
+          Authorization: "Bearer custom-key",
+        }),
+      })
+    );
+    const requestCall = request.mock.calls[0] as unknown as [
+      unknown,
+      { body: string },
+    ];
+    expect(JSON.parse(requestCall[1].body).model).toBe("custom-model");
+    expect(fetcher).not.toHaveBeenCalled();
   });
 
-  it("falls back to the server key when the local key is blank", async () => {
+  it("rejects a blank request key instead of using the server key", async () => {
     const fetcher = vi.fn(async () => okResponse("grounded text"));
-    const provider = createMrBunglesProvider(env, fetcher as unknown as typeof fetch);
-    await provider(digest(), { provider: "openai", baseUrl: "https://api.example.com/v1", model: "custom-model", apiKey: "" });
-    const [, init] = fetcher.mock.calls[0] as unknown as [string, RequestInit];
-    expect((init.headers as Record<string, string>).Authorization).toBe("Bearer k-test");
+    const request = vi.fn(async () => okResponse("grounded text"));
+    const provider = createMrBunglesProvider(
+      env,
+      fetcher as unknown as typeof fetch,
+      { request }
+    );
+    await expect(
+      provider(digest(), {
+        provider: "openai",
+        baseUrl: "https://api.example.com/v1",
+        model: "custom-model",
+        apiKey: "",
+      })
+    ).rejects.toBeInstanceOf(MrBunglesUnavailableError);
+    expect(request).not.toHaveBeenCalled();
+    expect(fetcher).not.toHaveBeenCalled();
+  });
+
+  it("rejects request-supplied loopback and private endpoints before transport", async () => {
+    const fetcher = vi.fn(async () => okResponse("grounded text"));
+    const request = vi.fn(async () => okResponse("grounded text"));
+    const provider = createMrBunglesProvider(
+      env,
+      fetcher as unknown as typeof fetch,
+      { request }
+    );
+    for (const baseUrl of [
+      "http://127.0.0.1:8080/v1",
+      "https://10.0.0.1/v1",
+      "https://[::1]/v1",
+      "https://[::ffff:127.0.0.1]/v1",
+    ]) {
+      await expect(
+        provider(digest(), {
+          provider: "openai",
+          baseUrl,
+          model: "custom-model",
+          apiKey: "custom-key",
+        })
+      ).rejects.toBeInstanceOf(MrBunglesUnavailableError);
+    }
+    expect(request).not.toHaveBeenCalled();
+    expect(fetcher).not.toHaveBeenCalled();
+  });
+
+  it("keeps trusted server-environment localhost endpoints", async () => {
+    const fetcher = vi.fn(async () => okResponse("grounded text"));
+    const provider = createMrBunglesProvider(
+      { ...env, MR_BUNGLES_BASE_URL: "http://127.0.0.1:8080/v1" },
+      fetcher as unknown as typeof fetch
+    );
+    await expect(provider(digest())).resolves.toBe("grounded text");
+    expect(fetcher).toHaveBeenCalledWith(
+      "http://127.0.0.1:8080/v1/chat/completions",
+      expect.any(Object)
+    );
   });
 
   it("rejects missing configuration without calling fetch", async () => {

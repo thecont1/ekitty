@@ -15,7 +15,7 @@ import {
   taxReviewDescription,
   type MarketProfileId,
 } from "@shared/marketProfiles";
-import type { CSSProperties } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import type { MrBunglesSettings } from "@shared/mrBungles";
 import type { InstrumentFilter } from "@/lib/portfolio";
 
@@ -95,10 +95,18 @@ export default function PortfolioDrawer({
   onClearMrBunglesSettings,
   onMrBunglesSettingsDirtyChange,
 }: PortfolioDrawerProps) {
+  const [providerDirty, setProviderDirty] = useState(false);
   const directTextClass = darkMode ? "text-stone-300" : "text-stone-700";
   const directMutedClass = darkMode ? "text-stone-300" : "text-stone-600";
   const setOpen = (nextOpen: boolean) => {
     onOpenChange(nextOpen);
+  };
+  useEffect(() => {
+    if (open) setProviderDirty(false);
+  }, [open]);
+  const handleProviderDirtyChange = (dirty: boolean) => {
+    setProviderDirty(dirty);
+    onMrBunglesSettingsDirtyChange(dirty);
   };
 
   return (
@@ -451,7 +459,7 @@ export default function PortfolioDrawer({
               settings={mrBunglesSettings}
               onSave={onSaveMrBunglesSettings}
               onClear={onClearMrBunglesSettings}
-              onDirtyChange={onMrBunglesSettingsDirtyChange}
+              onDirtyChange={handleProviderDirtyChange}
             />
           </section>
           <section aria-labelledby="drawer-market-title">
@@ -573,6 +581,13 @@ export default function PortfolioDrawer({
             <div className="flex flex-wrap gap-x-5 gap-y-3">
               <a
                 href="/privacy"
+                onClick={event => {
+                  if (
+                    providerDirty &&
+                    !window.confirm("Discard unsaved provider setup changes?")
+                  )
+                    event.preventDefault();
+                }}
                 className="inline-flex min-h-11 items-center underline decoration-current underline-offset-2"
               >
                 Privacy policy

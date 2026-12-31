@@ -59,9 +59,7 @@ export default function MrBunglesProviderForm({
   const modelErrorId = "mr-bungles-model-error";
   const apiKeyErrorId = "mr-bungles-api-key-error";
   const errorSummaryId = "mr-bungles-provider-errors";
-  const hasErrors = Boolean(
-    errors.baseUrl || errors.model || errors.apiKey
-  );
+  const hasErrors = Boolean(errors.baseUrl || errors.model || errors.apiKey);
 
   useEffect(() => {
     if (!hasErrors) return;
@@ -105,8 +103,9 @@ export default function MrBunglesProviderForm({
     const nextErrors: FieldErrors = {};
     const modelError = validateMrBunglesModel(normalized.model);
     const baseUrlError = validateMrBunglesBaseUrl(normalized.baseUrl);
-    const apiKeyError =
-      keyDraft.length > 512
+    const apiKeyError = !keyDraft.trim()
+      ? "Enter an API key for this provider."
+      : keyDraft.length > 512
         ? "Keep the API key under 512 characters."
         : /[\u0000-\u001f\u007f]/.test(keyDraft)
           ? "Enter an API key without control characters."
@@ -312,10 +311,10 @@ export default function MrBunglesProviderForm({
               id={keyHelpId}
               className={`mt-1 text-xs leading-5 ${theme.muted}`}
             >
-              Leave blank to use the server&apos;s saved key. A key entered here is
-              stored unencrypted in this browser&apos;s local storage and persists
-              across tabs and browser restarts until Clear setup or clearing site
-              data.
+              Required for browser setup. The key is stored unencrypted in this
+              browser&apos;s local storage and persists across tabs and browser
+              restarts until Clear setup or clearing site data. Server defaults
+              are used only when no browser setup is saved.
             </p>
             <div className="relative mt-1.5">
               <input
@@ -323,6 +322,7 @@ export default function MrBunglesProviderForm({
                 id="mr-bungles-api-key"
                 name="apiKey"
                 type={showKey ? "text" : "password"}
+                required
                 autoComplete="new-password"
                 maxLength={512}
                 value={keyDraft}

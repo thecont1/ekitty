@@ -66,7 +66,7 @@ export function createMrBunglesRouter({ provider = createMrBunglesProvider(), no
       res.status(422).json({ error: "Mr. Bungles digest has no actionable directives." });
       return;
     }
-    const key = createHash("sha256").update(JSON.stringify(digest)).digest("hex");
+    const key = createHash("sha256").update(JSON.stringify(config ? { digest, config } : digest)).digest("hex");
     const nowMs = now();
     cache.forEach((entry, cacheKey) => {
       if (entry.expires <= nowMs) cache.delete(cacheKey);

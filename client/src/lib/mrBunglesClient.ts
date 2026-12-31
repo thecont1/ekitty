@@ -6,17 +6,18 @@ export function createMrBunglesClient(fetcher: typeof fetch = fetch, now = Date.
   const cache = new Map<string, { expires: number; reply: MrBunglesReply }>();
   return async (digest: MrBunglesDigest, signal: AbortSignal, config?: MrBunglesProviderConfig): Promise<MrBunglesReply> => {
     if (signal.aborted) throw new DOMException("Aborted", "AbortError");
-    const key = JSON.stringify(digest);
+    const requestBody = config ? JSON.stringify({ digest, config }) : JSON.stringify(digest);
+    const key = requestBody;
     const time = now();
     cache.forEach((entry, entryKey) => { if (entry.expires <= time) cache.delete(entryKey); });
     const hit = cache.get(key);
     if (hit) return hit.reply;
-    const response = await fetcher("/api/mr-bungles", { method: "POST", headers: { "Content-Type": "application/json" }, body: config ? JSON.stringify({ digest, config }) : key, signal });
+    const response = await fetcher("/api/mr-bungles", { method: "POST", headers: { "Content-Type": "application/json" }, body: requestBody, signal });
     if (!response.ok) {
       let message: string | undefined;
       try {
-        const body: unknown = await response.json();
-        const code = typeof body === "object" && body !== null ? (body as { code?: unknown }).code : undefined;
+        const responseBody: unknown = await response.json();
+        const code = typeof responseBody === "object" && responseBody !== null ? (responseBody as { code?: unknown }).code : undefined;
         if (typeof code === "string" && Object.prototype.hasOwnProperty.call(MR_BUNGLES_ERRORS, code)) message = MR_BUNGLES_ERRORS[code as MrBunglesErrorCode].message;
       } catch {}
       if (!message) {
@@ -30,13 +31,13 @@ export function createMrBunglesClient(fetcher: typeof fetch = fetch, now = Date.
       }
       throw new MrBunglesClientError(message);
     }
-    let body: unknown;
+    let responseBody: unknown;
     try {
-      body = await response.json();
+      responseBody = await response.json();
     } catch {
       throw new MrBunglesClientError(MR_BUNGLES_ERRORS.provider_invalid_response.message);
     }
-    const reply = validateMrBunglesReply(body, digest);
+    const reply = validateMrBunglesReply(responseBody, digest);
     if (!reply) throw new MrBunglesClientError("Mr. Bungles refused an ungrounded response.");
     if (signal.aborted) throw new DOMException("Aborted", "AbortError");
     if (cache.size >= 8) {

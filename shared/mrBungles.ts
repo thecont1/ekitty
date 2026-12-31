@@ -155,6 +155,99 @@ export const mrBunglesRequestSchema = z.union([
   z.object({ digest: mrBunglesDigestSchema, config: mrBunglesProviderConfigSchema.optional() }).strict(),
 ]);
 
+function parseIpv4(value: string): number[] | null {
+  const parts = value.split(".");
+  if (parts.length !== 4 || parts.some(part => !/^\d{1,3}$/.test(part)))
+    return null;
+  const octets = parts.map(Number);
+  return octets.every(octet => octet >= 0 && octet <= 255) ? octets : null;
+}
+
+function expandIpv6(value: string): number[] | null {
+  const input = value.toLowerCase();
+  if (!input.includes(":")) return null;
+  const embedded = input.match(/^(.*:)(\d+\.\d+\.\d+\.\d+)$/);
+  let normalized = input;
+  if (embedded) {
+    const ipv4 = parseIpv4(embedded[2]);
+    if (!ipv4) return null;
+    normalized = `${embedded[1]}${((ipv4[0] << 8) | ipv4[1]).toString(16)}:${((ipv4[2] << 8) | ipv4[3]).toString(16)}`;
+  }
+  if ((normalized.match(/::/g) ?? []).length > 1) return null;
+  const [left, right] = normalized.split("::");
+  const leftParts = left ? left.split(":") : [];
+  const rightParts = right ? right.split(":") : [];
+  if (
+    leftParts.some(part => !/^[0-9a-f]{1,4}$/.test(part)) ||
+    rightParts.some(part => !/^[0-9a-f]{1,4}$/.test(part))
+  )
+    return null;
+  const missing = 8 - leftParts.length - rightParts.length;
+  if (missing < 0 || (normalized.includes("::") && missing === 0)) return null;
+  return [
+    ...leftParts,
+    ...Array.from({ length: missing }, () => "0"),
+    ...rightParts,
+  ].map(part => Number.parseInt(part, 16));
+}
+
+function isPublicIpv4(octets: number[]) {
+  const [a, b] = octets;
+  if (a === 0 || a === 10 || a === 127 || a >= 224) return false;
+  if (a === 100 && b >= 64 && b <= 127) return false;
+  if (a === 169 && b === 254) return false;
+  if (a === 172 && b >= 16 && b <= 31) return false;
+  if (a === 192 && b === 168) return false;
+  if (a === 192 && b === 0 && octets[2] === 0) return false;
+  if (a === 192 && b === 0 && octets[2] === 2) return false;
+  if (a === 198 && (b === 18 || b === 19)) return false;
+  if (a === 198 && b === 51 && octets[2] === 100) return false;
+  if (a === 203 && b === 0 && octets[2] === 113) return false;
+  return true;
+}
+
+export function isPublicMrBunglesAddress(value: string) {
+  const address = value.toLowerCase().replace(/^\[|\]$/g, "");
+  const ipv4 = parseIpv4(address);
+  if (ipv4) return isPublicIpv4(ipv4);
+  const groups = expandIpv6(address);
+  if (!groups) return false;
+  if (groups.every(group => group === 0)) return false;
+  if (groups.slice(0, 7).every(group => group === 0) && groups[7] === 1)
+    return false;
+  if (groups.slice(0, 5).every(group => group === 0) && groups[5] === 0xffff) {
+    return isPublicIpv4([
+      groups[6] >> 8,
+      groups[6] & 255,
+      groups[7] >> 8,
+      groups[7] & 255,
+    ]);
+  }
+  if (groups.slice(0, 6).every(group => group === 0)) {
+    return isPublicIpv4([
+      groups[6] >> 8,
+      groups[6] & 255,
+      groups[7] >> 8,
+      groups[7] & 255,
+    ]);
+  }
+  if (
+    (groups[0] & 0xfe00) === 0xfc00 ||
+    (groups[0] & 0xffc0) === 0xfe80 ||
+    (groups[0] & 0xff00) === 0xff00
+  )
+    return false;
+  if (groups[0] === 0x2001 && groups[1] === 0x0db8) return false;
+  if (
+    groups[0] === 0x0100 &&
+    groups[1] === 0 &&
+    groups[2] === 0 &&
+    groups[3] === 0
+  )
+    return false;
+  return true;
+}
+
 export function isSafeMrBunglesBaseUrl(value: string) {
   let url: URL;
   try {
@@ -163,11 +256,12 @@ export function isSafeMrBunglesBaseUrl(value: string) {
     return false;
   }
   if (url.username || url.password || url.search || url.hash) return false;
+  if (url.protocol !== "https:") return false;
   const hostname = url.hostname.toLowerCase();
-  const loopback = ["localhost", "127.0.0.1", "[::1]", "::1"].includes(hostname);
-  if (url.protocol !== "https:" && !(url.protocol === "http:" && loopback)) return false;
-  if (!loopback && /^(?:0\.|10\.|127\.|169\.254\.|172\.(?:1[6-9]|2\d|3[01])\.|192\.168\.)/.test(hostname)) return false;
-  if (!loopback && /^\[(?:fc|fd|fe80)/i.test(hostname)) return false;
+  if (hostname === "localhost" || hostname.endsWith(".localhost")) return false;
+  const literal = hostname.replace(/^\[|\]$/g, "");
+  if (parseIpv4(literal) || expandIpv6(literal))
+    return isPublicMrBunglesAddress(literal);
   return true;
 }
 
