@@ -1236,6 +1236,7 @@ const PortfolioField = forwardRef<PortfolioFieldHandle, PortfolioFieldProps>(
         clearPreviewHideTimer();
         previewHideTimerRef.current = window.setTimeout(() => {
           previewHideTimerRef.current = null;
+          if (detailsPanelRef.current?.contains(document.activeElement)) return;
           setPreviewPointId(null);
         }, 120);
       },
@@ -1447,12 +1448,7 @@ const PortfolioField = forwardRef<PortfolioFieldHandle, PortfolioFieldProps>(
         const costumeFaded =
           activeCostumes.length > 0 &&
           !activeCostumes.some(id => costumesById.get(point.id)?.includes(id));
-        if (
-          searchHidden ||
-          companyFaded ||
-          questionFaded ||
-          costumeFaded
-        )
+        if (searchHidden || companyFaded || questionFaded || costumeFaded)
           ids.add(point.id);
       });
       return ids;
@@ -2027,9 +2023,21 @@ const PortfolioField = forwardRef<PortfolioFieldHandle, PortfolioFieldProps>(
                         if (!muted) showPreview(cat.id);
                       }}
                       onLeave={schedulePreviewHide}
+                      onPreviewActivate={
+                        isWorldFit && !phone && !muted
+                          ? id => {
+                              showPreview(id);
+                              requestAnimationFrame(() =>
+                                detailsHeadingRef.current?.focus({
+                                  preventScroll: true,
+                                })
+                              );
+                            }
+                          : undefined
+                      }
                       onFocused={(id, keyboard) => {
                         revealFocusedCat(id);
-                        if (keyboard && !muted && isWorldFit) {
+                        if (keyboard && !muted && isWorldFit && !phone) {
                           setPreviewAnnouncement("");
                           requestAnimationFrame(() =>
                             setPreviewAnnouncement(

@@ -60,6 +60,7 @@ export type CatGlyphProps = VisiblePoint & {
   onHover: () => void;
   onLeave: (relatedTarget?: Node | null) => void;
   onFocused?: (id: string, keyboard: boolean) => void;
+  onPreviewActivate?: (id: string) => void;
   onClick: (id: string) => void;
   guidedFilterActive?: boolean;
   guidedMatch?: boolean;
@@ -109,6 +110,7 @@ export const CatGlyph = memo(function CatGlyph({
   onHover,
   onLeave,
   onFocused,
+  onPreviewActivate,
   onClick,
   guidedFilterActive = false,
   guidedMatch = false,
@@ -179,7 +181,7 @@ export const CatGlyph = memo(function CatGlyph({
   const expression = deriveKittyExpression(point);
   const labelId = useId();
   const descriptionId = useId();
-  const accessibleDescription = `${pnlDescription}${transactionDescription}; active ${visualLens.replaceAll("-", " ")} lens${dayMoveLabel}${point.isETF ? ", ETF" : ""}${point.taxSensitive ? ", loss-review flag" : ""}${guidedFilterActive ? (guidedMatch ? ", matches active question" : ", does not match active question") : ""}${costumes.length ? `; costumes: ${costumes.map(id => COSTUME_LEGEND[id].label).join(", ")}` : ""}; ${KITTY_EXPRESSION_LEGEND[expression].label.toLowerCase()} expression`;
+  const accessibleDescription = `${pnlDescription}${transactionDescription}; active ${visualLens.replaceAll("-", " ")} lens${dayMoveLabel}${point.isETF ? ", ETF" : ""}${point.taxSensitive ? ", loss-review flag" : ""}${guidedFilterActive ? (guidedMatch ? ", matches active question" : ", does not match active question") : ""}${costumes.length ? `; costumes: ${costumes.map(id => COSTUME_LEGEND[id].label).join(", ")}` : ""}; ${KITTY_EXPRESSION_LEGEND[expression].label.toLowerCase()} expression${onPreviewActivate ? "; press Enter or Space to open the details preview" : ""}`;
   const [reacting, setReacting] = useState(false);
   const reactionTimerRef = useRef<number | null>(null);
   const triggerReaction = useCallback(() => {
@@ -252,6 +254,13 @@ export const CatGlyph = memo(function CatGlyph({
       }}
       onBlur={event => onLeave(event.relatedTarget as Node | null)}
       onPointerDown={event => event.stopPropagation()}
+      onKeyDown={event => {
+        if (onPreviewActivate && (event.key === "Enter" || event.key === " ")) {
+          event.preventDefault();
+          triggerReaction();
+          onPreviewActivate(point.id);
+        }
+      }}
       onClick={() => {
         triggerReaction();
         onClick(point.id);

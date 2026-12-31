@@ -671,8 +671,11 @@ export default function Home() {
   }, [instrumentFilter, viewMode]);
 
   useEffect(() => {
-    if (!showCostumes) setActiveCostumes([]);
-  }, [showCostumes]);
+    if (showCostumes || activeCostumes.length === 0) return;
+    setActiveCostumes([]);
+    if (guidedQuestion === null)
+      fieldRef.current?.restoreSeeAll(filterPreviousFitRef.current);
+  }, [activeCostumes.length, guidedQuestion, showCostumes]);
 
   const loadPortfolioCsv = useCallback(async () => {
     try {
@@ -1282,7 +1285,7 @@ export default function Home() {
               });
           }}
           visibleKittyCount={fieldPoints.length}
-          loadedLotCount={eligibleRecords.length}
+          loadedLotCount={records.length}
           mrBunglesSettings={mrBunglesSettings}
           onSaveMrBunglesSettings={saveMrBunglesProvider}
           onClearMrBunglesSettings={clearMrBunglesProvider}
