@@ -70,12 +70,17 @@ describe("Mr. Bungles trigger", () => {
     expect(holdings).toContain("<button");
     expect(holdings).toContain('type="button"');
     expect(holdings).toContain(
-      "Mr. Bungles, the Glass Kitty. Point to one holding. Sends a small portfolio digest to the configured AI provider."
+      "Mr. Bungles, the Glass Kitty. Open provider setup to point to one holding."
     );
-    expect(render("transactions")).toContain("Point to one purchase.");
-    expect(holdings).not.toContain(" disabled");
-    expect(holdings).toContain('aria-controls="mr-bungles-utterance"');
+    expect(render("transactions")).toContain(
+      "Open provider setup to point to one purchase."
+    );
+    expect(holdings).toContain('aria-disabled="false"');
+    expect(holdings).not.toMatch(/<button[^>]*\sdisabled=/);
+    expect(holdings).toContain('aria-controls="mr-bungles-setup"');
     expect(holdings).toContain('aria-expanded="false"');
+    expect(holdings).toContain('aria-haspopup="dialog"');
+    expect(holdings).toContain('id="mr-bungles-setup"');
   });
 
   it("stays findable and operable when there is nothing to point to", () => {
@@ -103,10 +108,9 @@ describe("Mr. Bungles trigger", () => {
     expect(markup).toContain("md:h-20 md:w-16");
     expect(markup).toContain("lg:h-[104px] lg:w-[88px]");
     expect(markup).toContain("rounded-full");
-    expect(markup).toContain("bg-white/85");
-    expect(markup).toContain(
-      "shadow-[0_0_0_1px_rgba(84,113,122,0.12),0_0_24px_12px_rgba(255,255,255,0.9)]"
-    );
+    expect(markup).toContain("border-0 bg-transparent");
+    expect(markup).toContain("shadow-[0_0_30px_18px_rgba(255,255,255,0.88)]");
+    expect(markup).not.toContain("0_0_0_1px_rgba(84,113,122,0.12)");
     expect(markup).toContain("text-[12px]");
     expect(markup).not.toContain("text-[10px]");
     expect(markup).toContain('data-ornament="glass-halo"');
@@ -131,21 +135,24 @@ describe("Mr. Bungles trigger", () => {
     expect(label).not.toContain("scaleX");
   });
 
-  it("mounts exactly one polite live region outside the hidden utterance panel", () => {
+  it("keeps persistent polite status regions outside the hidden utterance panel", () => {
     const markup = render();
-    expect(markup.match(/role="status"/g)).toHaveLength(1);
+    expect(markup.match(/role="status"/g)).toHaveLength(2);
     expect(markup).toContain(
       'class="sr-only" role="status" aria-live="polite" aria-atomic="true"'
+    );
+    expect(markup).toContain(
+      'role="status" aria-live="polite" aria-atomic="true"'
     );
     const aside = markup.slice(
       markup.indexOf("<aside"),
       markup.indexOf("</aside>") + "</aside>".length
     );
     expect(aside).not.toContain('role="status"');
-    expect(markup).not.toContain("<input");
-    expect(markup).not.toContain("<textarea");
-    expect(markup).not.toContain('role="textbox"');
-    expect(markup).not.toContain("contenteditable");
+    expect(markup).toContain('id="mr-bungles-base-url"');
+    expect(markup).toContain('id="mr-bungles-model"');
+    expect(markup).toContain('id="mr-bungles-api-key"');
+    expect(markup).toContain('type="password"');
   });
 
   it("keeps the privacy notice hidden until interaction and requires confirmation", () => {
@@ -155,7 +162,7 @@ describe("Mr. Bungles trigger", () => {
     expect(markup).toContain('aria-describedby="mr-bungles-privacy-summary"');
     expect(markup).toContain('id="mr-bungles-privacy-summary"');
     expect(markup).toContain(
-      "only after you confirm. Click him again to send."
+      "only after you confirm. Click him to open provider setup."
     );
     expect(markup).toContain('href="/privacy"');
     const noticeTag = markup.match(

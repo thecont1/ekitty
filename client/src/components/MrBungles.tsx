@@ -4,12 +4,20 @@ import PortfolioKittySvg from "./PortfolioKittySvg";
 import { getPortfolioOverlayTheme } from "@/lib/portfolioOverlayTheme";
 import { MrBunglesClientError, requestMrBungles } from "@/lib/mrBunglesClient";
 import {
+  clearMrBunglesSettings,
+  loadMrBunglesSettings,
+  saveMrBunglesSettings,
+  toMrBunglesProviderConfig,
+} from "@/lib/mrBunglesSettings";
+import {
   MR_BUNGLES_CLIENT_TIMEOUT_MS,
   MR_BUNGLES_ERRORS,
   type MrBunglesDigest,
   type MrBunglesReply,
+  type MrBunglesSettings,
 } from "@shared/mrBungles";
 import type { PortfolioView } from "@/lib/portfolioCostumes";
+import MrBunglesSetupDialog from "./MrBunglesSetupDialog";
 
 type MrBunglesProps = {
   digest: MrBunglesDigest | null;
@@ -159,12 +167,16 @@ export default function MrBungles({
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [ignored, setIgnored] = useState(false);
+  const [setupOpen, setSetupOpen] = useState(false);
+  const [settings, setSettings] = useState<MrBunglesSettings | null>(() =>
+    typeof window === "undefined"
+      ? null
+      : loadMrBunglesSettings(window.localStorage)
+  );
   const [noticeOpen, setNoticeOpen] = useState(false);
-  const [noticeAnnouncement, setNoticeAnnouncement] = useState("");
   const rootRef = useRef<HTMLDivElement | null>(null);
   const triggerRef = useRef<HTMLButtonElement | null>(null);
   const noticeRef = useRef<HTMLElement | null>(null);
-  const noticeSeenRef = useRef(false);
   const suppressNoticeRevealRef = useRef(false);
   const noticeKeyboardRef = useRef(false);
   const noticeHideTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -193,7 +205,6 @@ export default function MrBungles({
       const restoreFromNotice =
         restoreFocus && noticeRef.current?.contains(document.activeElement);
       setNoticeOpen(false);
-      setNoticeAnnouncement("");
       if (restoreFromNotice) {
         suppressNoticeRevealRef.current = true;
         triggerRef.current?.focus({ preventScroll: true });
@@ -288,14 +299,13 @@ export default function MrBungles({
     setReply(null);
     setError(null);
     setNoticeOpen(false);
-    setNoticeAnnouncement("");
-    noticeSeenRef.current = false;
   }, [digest]);
 
   useEffect(() => {
     if (!suspended) return;
     hideNotice(false);
     dismiss(false);
+    setSetupOpen(false);
   }, [dismiss, hideNotice, suspended]);
 
   useEffect(() => {
@@ -318,17 +328,31 @@ export default function MrBungles({
     };
   }, [hideNotice, noticeOpen, suspended]);
 
-  const handleClick = () => {
+  const saveSetup = (
+    next: Omit<MrBunglesSettings, "apiKey">,
+    apiKey: string
+  ) => {
+    const stored = { ...next, apiKey: apiKey.trim() };
+    setSettings(stored);
+    return typeof window !== "undefined"
+      ? saveMrBunglesSettings(window.localStorage, stored)
+      : false;
+  };
+
+  const clearSetup = () => {
+    setSettings(null);
+    if (typeof window !== "undefined")
+      clearMrBunglesSettings(window.localStorage);
+  };
+
+  const openSetup = () => {
     if (pendingAbort.current) return;
-    if (!noticeSeenRef.current) {
-      noticeSeenRef.current = true;
-      revealNotice();
-      setNoticeAnnouncement(
-        "Privacy notice open. Click Mr. Bungles again to send."
-      );
-      return;
-    }
     hideNotice();
+    dismiss(false);
+    setSetupOpen(true);
+  };
+
+  const ask = (configured: MrBunglesSettings) => {
     setIgnored(false);
     armIdleTimer();
     if (!digest) {
@@ -352,7 +376,11 @@ export default function MrBungles({
       controller.abort();
       if (mounted.current) setError(MR_BUNGLES_ERRORS.provider_timeout.message);
     }, MR_BUNGLES_CLIENT_TIMEOUT_MS);
-    requestMrBungles(digest, controller.signal)
+    requestMrBungles(
+      digest,
+      controller.signal,
+      toMrBunglesProviderConfig(configured)
+    )
       .then(result => {
         if (!controller.signal.aborted && mounted.current) setReply(result);
       })
@@ -380,6 +408,15 @@ export default function MrBungles({
       });
   };
 
+  const handleAsk = (
+    configured: Omit<MrBunglesSettings, "apiKey">,
+    apiKey: string
+  ) => {
+    saveSetup(configured, apiKey);
+    setSetupOpen(false);
+    ask({ ...configured, apiKey: apiKey.trim() });
+  };
+
   return (
     <div
       ref={rootRef}
@@ -395,12 +432,13 @@ export default function MrBungles({
       <button
         ref={triggerRef}
         type="button"
-        aria-label={`Mr. Bungles, the Glass Kitty. Point to one ${noun}. Sends a small portfolio digest to the configured AI provider.`}
+        aria-label={`Mr. Bungles, the Glass Kitty. Open provider setup to point to one ${noun}.`}
         aria-disabled={busy}
-        aria-expanded={displayed}
-        aria-controls="mr-bungles-utterance"
+        aria-haspopup="dialog"
+        aria-expanded={setupOpen}
+        aria-controls="mr-bungles-setup"
         aria-describedby="mr-bungles-privacy-summary"
-        title="Mr. Bungles, the Glass Kitty — sends a small portfolio digest to the configured AI provider."
+        title="Mr. Bungles, the Glass Kitty — provider setup and grounded commentary."
         onPointerDown={event => event.stopPropagation()}
         onPointerEnter={event => {
           if (event.pointerType === "mouse" && !displayed) {
@@ -415,8 +453,8 @@ export default function MrBungles({
             event.currentTarget.matches(":focus-visible");
           if (!displayed && !suppressNoticeRevealRef.current) revealNotice();
         }}
-        onClick={handleClick}
-        className="grid h-20 w-20 place-items-center content-center gap-0.5 rounded-full border border-[#9aa5aa]/50 bg-white/85 shadow-[0_0_0_1px_rgba(84,113,122,0.12),0_0_24px_12px_rgba(255,255,255,0.9)] backdrop-blur-md outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1f1a15] md:h-24 md:w-24 lg:h-32 lg:w-32 dark:bg-white/90"
+        onClick={openSetup}
+        className="grid h-20 w-20 place-items-center content-center gap-0.5 rounded-full border-0 bg-transparent shadow-[0_0_30px_18px_rgba(255,255,255,0.88)] outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] md:h-24 md:w-24 lg:h-32 lg:w-32 dark:shadow-[0_0_30px_18px_rgba(255,255,255,0.32)]"
       >
         <span
           aria-hidden="true"
@@ -433,7 +471,7 @@ export default function MrBungles({
         </span>
         <span
           aria-hidden="true"
-          className="font-mono text-[12px] leading-tight tracking-[.04em] text-stone-700"
+          className="rounded-full bg-white/90 px-2 py-0.5 font-mono text-[12px] leading-tight tracking-[.04em] text-stone-700 dark:bg-[#101617]/90 dark:text-stone-300"
         >
           Mr. Bungles
         </span>
@@ -455,7 +493,7 @@ export default function MrBungles({
         <div className="flex items-start gap-2">
           <p className="min-w-0 flex-1">
             Mr. Bungles sends a small portfolio digest to the configured AI
-            provider only after you confirm. Click him again to send.{" "}
+            provider only after you confirm. Click him to open provider setup.{" "}
             <a
               href="/privacy"
               className="underline decoration-current underline-offset-2 outline-none focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
@@ -536,11 +574,19 @@ export default function MrBungles({
         aria-live="polite"
         aria-atomic="true"
       >
-        {noticeAnnouncement ||
-          (busy
-            ? "Mr. Bungles is looking."
-            : (error ?? reply?.utterance ?? ""))}
+        {busy ? "Mr. Bungles is looking." : (error ?? reply?.utterance ?? "")}
       </div>
+      <MrBunglesSetupDialog
+        open={setupOpen}
+        darkMode={darkMode}
+        settings={settings}
+        apiKey={settings?.apiKey ?? ""}
+        canAsk={Boolean(digest?.directives.length)}
+        onClose={() => setSetupOpen(false)}
+        onSave={saveSetup}
+        onClear={clearSetup}
+        onAsk={handleAsk}
+      />
     </div>
   );
 }
