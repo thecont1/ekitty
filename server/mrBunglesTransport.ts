@@ -12,6 +12,10 @@ export type MrBunglesEndpoint = {
   family: number;
 };
 
+type AddressResolver = (
+  hostname: string
+) => Promise<Array<{ address: string; family: number }>>;
+
 type RequestOptions = {
   method: string;
   headers: Record<string, string>;
@@ -61,9 +65,9 @@ export function isSafeTrustedMrBunglesBaseUrl(value: string) {
   return true;
 }
 
-export async function resolvePublicMrBunglesEndpoint(
+export async function resolvePublicMrBunglesEndpointWithResolver(
   baseUrl: string,
-  lookupFn: typeof lookup = lookup
+  resolveAddresses: AddressResolver
 ): Promise<MrBunglesEndpoint> {
   if (!isSafeMrBunglesBaseUrl(baseUrl)) throw new Error("Unsafe provider URL");
   const url = new URL(baseUrl);
@@ -74,7 +78,7 @@ export async function resolvePublicMrBunglesEndpoint(
       throw new Error("Private provider address");
     return { url, address: hostname, family: literalFamily };
   }
-  const addresses = await lookupFn(hostname, { all: true, verbatim: true });
+  const addresses = await resolveAddresses(hostname);
   if (
     !addresses.length ||
     addresses.some(item => !isPublicMrBunglesAddress(item.address))
@@ -82,6 +86,15 @@ export async function resolvePublicMrBunglesEndpoint(
     throw new Error("Private provider address");
   }
   return { url, address: addresses[0].address, family: addresses[0].family };
+}
+
+export async function resolvePublicMrBunglesEndpoint(
+  baseUrl: string,
+  lookupFn: typeof lookup = lookup
+): Promise<MrBunglesEndpoint> {
+  return resolvePublicMrBunglesEndpointWithResolver(baseUrl, hostname =>
+    lookupFn(hostname, { all: true, verbatim: true })
+  );
 }
 
 export function requestMrBunglesEndpoint(

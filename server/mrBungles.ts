@@ -1,18 +1,11 @@
-import { createHash } from "node:crypto";
 import express from "express";
-import { MR_BUNGLES_CACHE_MS, MR_BUNGLES_ERRORS, MR_BUNGLES_MAX_BYTES, mrBunglesRequestSchema, type MrBunglesErrorCode, type MrBunglesReply } from "../shared/mrBungles";
-import { MrBunglesProviderError, MrBunglesUnavailableError, createMrBunglesProvider, type MrBunglesProvider } from "./mrBunglesProvider";
-
-const MR_BUNGLES_CACHE_ENTRIES = 64;
-const MR_BUNGLES_INFLIGHT_MAX = 4;
-const MR_BUNGLES_CALLS_PER_WINDOW = 30;
-const MR_BUNGLES_WINDOW_MS = 60_000;
+import { MR_BUNGLES_ERRORS, MR_BUNGLES_MAX_BYTES, mrBunglesRequestSchema, type MrBunglesErrorCode } from "../shared/mrBungles";
+import { createMrBunglesProvider, MrBunglesProviderError, MrBunglesUnavailableError, type MrBunglesProvider } from "./mrBunglesProvider";
+import { createMrBunglesService, MrBunglesBusyError } from "./mrBunglesService";
 
 export function createMrBunglesRouter({ provider = createMrBunglesProvider(), now = Date.now }: { provider?: MrBunglesProvider; now?: () => number } = {}): express.Router {
-  const cache = new Map<string, { expires: number; reply: MrBunglesReply }>();
-  const inflight = new Map<string, Promise<MrBunglesReply>>();
-  const callTimestamps: number[] = [];
   const router = express.Router();
+  const service = createMrBunglesService({ provider, now });
 
   const sendProviderError = (res: express.Response, error: unknown) => {
     const code: MrBunglesErrorCode = error instanceof MrBunglesUnavailableError ? "not_configured" : error instanceof MrBunglesProviderError ? error.code : "provider_unavailable";
@@ -66,60 +59,15 @@ export function createMrBunglesRouter({ provider = createMrBunglesProvider(), no
       res.status(422).json({ error: "Mr. Bungles digest has no actionable directives." });
       return;
     }
-    const key = createHash("sha256").update(JSON.stringify(config ? { digest, config } : digest)).digest("hex");
-    const nowMs = now();
-    cache.forEach((entry, cacheKey) => {
-      if (entry.expires <= nowMs) cache.delete(cacheKey);
-    });
-    const hit = cache.get(key);
-    if (hit) {
-      res.json(hit.reply);
-      return;
-    }
-    const pending = inflight.get(key);
-    if (pending) {
-      try {
-        res.json(await pending);
-      } catch (error) {
-        sendProviderError(res, error);
-      }
-      return;
-    }
-    if (inflight.size >= MR_BUNGLES_INFLIGHT_MAX) {
-      res.set("Retry-After", "1");
-      res.status(429).json({ error: "Mr. Bungles is busy." });
-      return;
-    }
-    const cutoff = nowMs - MR_BUNGLES_WINDOW_MS;
-    while (callTimestamps.length && callTimestamps[0] <= cutoff) callTimestamps.shift();
-    if (callTimestamps.length >= MR_BUNGLES_CALLS_PER_WINDOW) {
-      res.set("Retry-After", "60");
-      res.status(429).json({ error: "Mr. Bungles rate limit reached." });
-      return;
-    }
-    callTimestamps.push(nowMs);
-    const task = (async (): Promise<MrBunglesReply> => {
-      const utterance = await provider(digest, config);
-      let targetId: string | undefined;
-      for (const directive of digest.directives) {
-        if (directive.text === utterance && (targetId === undefined || directive.targetId < targetId)) targetId = directive.targetId;
-      }
-      if (targetId === undefined) throw new MrBunglesProviderError("ungrounded_reply");
-      const reply: MrBunglesReply = { targetId, utterance };
-      if (cache.size >= MR_BUNGLES_CACHE_ENTRIES) {
-        const oldest = cache.keys().next().value;
-        if (oldest !== undefined) cache.delete(oldest);
-      }
-      cache.set(key, { expires: now() + MR_BUNGLES_CACHE_MS, reply });
-      return reply;
-    })();
-    inflight.set(key, task);
     try {
-      res.json(await task);
+      res.json(await service(digest, config));
     } catch (error) {
+      if (error instanceof MrBunglesBusyError) {
+        res.set("Retry-After", String(error.retryAfter));
+        res.status(429).json({ error: error.message });
+        return;
+      }
       sendProviderError(res, error);
-    } finally {
-      inflight.delete(key);
     }
   });
 
