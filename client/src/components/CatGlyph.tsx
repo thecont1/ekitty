@@ -346,7 +346,8 @@ export const CatGlyph = memo(function CatGlyph({
           {point.taxSensitive && (
             <span
               aria-hidden="true"
-              className="absolute left-1/2 top-1/2 h-[10%] min-h-[12px] w-[10%] min-w-[12px] -translate-x-1/2 -translate-y-1/2 rounded-full border-[1.25px] border-black bg-[#D8AE37] shadow-[0_0_0_1px_rgba(255,255,255,.65)]"
+              data-tax-medallion
+              className="absolute left-[47.77%] top-[58.25%] h-[10%] min-h-[12px] w-[10%] min-w-[12px] -translate-x-1/2 -translate-y-1/2 rounded-full border-[1.25px] border-black bg-[#D8AE37] shadow-[0_0_0_1px_rgba(255,255,255,.65)]"
             />
           )}
           {(showBadges || (layout && !layout.showLabel)) && (

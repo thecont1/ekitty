@@ -87,7 +87,8 @@ describe("cat expressions", () => {
   it("centers the tax medallion on the cat holder", () => {
     const markup = render(0, true);
     expect(markup).toContain("bg-[#D8AE37]");
-    expect(markup).toContain("left-1/2 top-1/2");
+    expect(markup).toContain("data-tax-medallion");
+    expect(markup).toContain("left-[47.77%] top-[58.25%]");
     expect(markup).toContain("-translate-x-1/2 -translate-y-1/2");
   });
 });
