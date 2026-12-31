@@ -87,8 +87,8 @@ describe("portfolio header", () => {
       filterStatus:
         "Bangers + Wounded · 1 of 2 kitties highlighted; all remain in the field.",
       costumeOptions: [
-        { id: "wounded", label: "Wounded", count: 1 },
-        { id: "rocket", label: "Rocket", count: 1 },
+        { id: "wounded", label: "Wounded", count: 1, present: true, description: "Bandage · blended loss of at least 25%." },
+        { id: "rocket", label: "Rocket", count: 1, present: false, description: "Rocket pack · holding up at least 2% from the supplied previous close; every lot covered." },
       ],
       activeCostumes: ["wounded"],
     });
@@ -106,6 +106,9 @@ describe("portfolio header", () => {
     expect(markup).toContain("h-16 w-16");
     expect(markup).toContain("text-[10px]!");
     expect(markup).toContain("bg-[#D8AE37]/20");
+    expect(markup).toContain('title="Bandage · blended loss of at least 25%."');
+    expect(markup).toContain('title="Rocket pack · holding up at least 2% from the supplied previous close; every lot covered."');
+    expect(markup).toContain('disabled');
     const costumeFilters =
       markup.match(
         /<div[^>]*aria-label="Costume filters"[^>]*>([\s\S]*?)<\/div>/

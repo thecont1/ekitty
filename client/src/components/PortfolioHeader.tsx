@@ -29,7 +29,7 @@ type PortfolioHeaderProps = {
   questions: GuidedQuestion[];
   activeQuestion: GuidedQuestionId | null;
   onQuestionToggle: (question: GuidedQuestionId) => void;
-  costumeOptions: Array<{ id: CostumeId; label: string; count: number; present: boolean }>;
+  costumeOptions: Array<{ id: CostumeId; label: string; count: number; present: boolean; description: string }>;
   activeCostumes: CostumeId[];
   onCostumeToggle: (id: CostumeId) => void;
   filterStatus: string;
@@ -270,6 +270,8 @@ export default function PortfolioHeader({
                           type="button"
                           aria-pressed={active}
                           aria-label={`${option.label}, ${option.count} ${option.count === 1 ? "kitty" : "kitties"}`}
+                          title={option.description}
+                          disabled={!option.present}
                           onClick={() => onCostumeToggle(option.id)}
                           className={`flex w-[88px] flex-col items-center justify-center gap-1 rounded-2xl px-1 py-2 font-mono text-[10px]! leading-3! transition active:scale-[.98] ${
                             active

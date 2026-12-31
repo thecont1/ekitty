@@ -452,6 +452,7 @@ export default function Home() {
       label: COSTUME_LEGEND[id].label,
       count: counts.get(id) ?? 0,
       present: (counts.get(id) ?? 0) > 0,
+      description: COSTUME_LEGEND[id][viewMode],
     }));
   }, [costumeLayersById, viewMode]);
   const presentCostumes = useMemo(() => {
