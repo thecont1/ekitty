@@ -27,7 +27,7 @@ No dashboards, no tickers, no logins. Just cats that mean something.
 
 ## Mr. Bungles
 
-Mr. Bungles, the Glass Kitty, points rather than chats. Focus, hover, or tap his perch to see the privacy notice; the first click only confirms that notice, and the next click requests one blunt, digest-grounded directive. **Show me** focuses that exact holding or purchase. He follows the active view and filters, speaks only supplied facts, and never accepts replies. Only the confirmed click sends a small portfolio digest to your configured AI provider; there is no raw CSV upload. His notice and label dismiss with Escape, a click outside, or their close buttons, and cached replies last one minute.
+Mr. Bungles, the Glass Kitty, points rather than chats. Click his perch to open provider setup, choose an OpenAI-compatible base URL and model, and enter your API key. Setup is saved only in this browser's local storage; **Clear setup** removes it. **Save & ask Mr. Bungles** sends one blunt, digest-grounded request, and **Show me** focuses the exact holding or purchase. He follows the active view and filters, speaks only supplied facts, and never accepts replies. The raw CSV is never sent, and cached replies last one minute.
 
 ## Bring your own data
 
@@ -46,7 +46,7 @@ Two ways to load it:
 
 When replacing `portfolio.csv`, also update or remove `client/public/data/portfolio-meta.json`. Its `pricesAsOf` date must describe the replacement CSV; otherwise the header will show a stale price date.
 
-Your CSV stays in your browser. There is no account, server database, or sync. The app remembers imports locally; only an explicit Mr. Bungles click sends the limited digest described above.
+Your CSV stays in your browser. There is no account, server database, or sync. The app remembers imports and Mr. Bungles provider setup locally; only an explicit **Save & ask Mr. Bungles** action sends the limited digest described above.
 
 ## Price freshness
 
@@ -98,13 +98,13 @@ pnpm start        # serves it on http://localhost:3000
 
 That's it. The app remains a static page, with one optional server endpoint for Mr. Bungles.
 
-To enable Mr. Bungles, copy `.env.example` to `.env` and set `MORPH_API_KEY` — the default provider (`LLM_PROVIDER=morph`) calls Morph's OpenAI-compatible endpoint with `MORPH_MODEL` (default `morph-kimik3`). Set `LLM_PROVIDER` to any other value to fall back to the generic `MR_BUNGLES_API_KEY` / `MR_BUNGLES_MODEL` / `MR_BUNGLES_BASE_URL` OpenAI-compatible path. These are server-only settings, never `VITE_` variables. Both `pnpm dev` and the built Express server provide `/api/mr-bungles`; a static-only host or `pnpm preview` cannot supply the AI endpoint. Without configuration the field still works and Mr. Bungles reports that he is unavailable. Use `pnpm start` for a production preview of the AI endpoint.
+Mr. Bungles uses the provider details saved by the user in this browser. Self-hosters may optionally provide server defaults in `.env`: `LLM_PROVIDER=morph` uses `MORPH_API_KEY` / `MORPH_MODEL` (default `morph-kimik3`) / `MORPH_BASE_URL` (default `https://api.morphllm.com/v1`); any other value uses the generic `MR_BUNGLES_API_KEY` / `MR_BUNGLES_MODEL` / `MR_BUNGLES_BASE_URL` OpenAI-compatible path. These server defaults are never `VITE_` variables. Both `pnpm dev` and the built Express server provide `/api/mr-bungles`; a static-only host or `pnpm preview` cannot supply the AI relay. Use `pnpm start` for a production preview of the AI endpoint.
 
 ---
 
 ## Privacy
 
-Portfolio parsing, calculations, costumes, and storage run locally. Clicking Mr. Bungles sends company labels, selected holding/purchase facts, totals, view/lens and scope flags to the app server and configured model provider; the raw CSV and lot arrays are not sent. The server keeps a bounded, in-memory reply cache for one minute and does not log digests. Provider retention is governed by that provider. Font requests and optional self-hosted analytics remain separate — see `.env.example`.
+Portfolio parsing, calculations, costumes, and storage run locally. Provider URL, model, and API key are stored only in this browser's local storage; there is no central settings repository. **Save & ask Mr. Bungles** sends that configuration plus company labels, selected holding/purchase facts, totals, view/lens and scope flags to the app relay and configured model provider; the raw CSV and lot arrays are not sent. The relay keeps a bounded, in-memory reply cache for one minute and does not log digests or keys. Provider retention is governed by that provider. Font requests and optional self-hosted analytics remain separate — see `.env.example`.
 
 ## Credits & license
 

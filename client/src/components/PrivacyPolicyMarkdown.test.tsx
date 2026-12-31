@@ -15,7 +15,7 @@ describe("PrivacyPolicyMarkdown", () => {
     expect(markup).toContain("<h2>The short version</h2>");
     expect(markup).toMatch(/<ul(?:\s[^>]*)?>/);
     expect(markup).toMatch(/<ol(?:\s[^>]*)?>/);
-    expect(markup).toMatch(/<em(?:\s[^>]*)?>Effective 18 September 2026/);
+    expect(markup).toContain("Effective 31 December 2026");
     expect(markup).toMatch(/<strong(?:\s[^>]*)?>Google Fonts<\/strong>/);
     expect(markup).toContain('href="mailto:ms@thecontrarian.in"');
     expect(markup).toContain('href="https://thecontrarian.in"');

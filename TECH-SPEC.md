@@ -34,7 +34,7 @@ shared/const.ts           # constants shared between client and server
 shared/mrBungles.ts       # Mr. Bungles digest schema + grounded directive builders (client and server)
 server/index.ts           # production static file server (Express) + /api/mr-bungles mount
 server/mrBungles.ts       # validated, rate-limited, cached router for /api/mr-bungles
-server/mrBunglesProvider.ts # OpenAI-compatible provider call (server env only)
+server/mrBunglesProvider.ts # OpenAI-compatible provider call (local config + server defaults)
 server/mr-bungles-prompt.ts # Mr. Bungles system/wire contract
 scripts/                  # one-off data verification scripts (.mts)
 pnpm-workspace.yaml       # pnpm 12 patches, overrides, build allowances, and release-age exclusions
@@ -135,7 +135,7 @@ These are enforced in code, not convention:
 - The shared scroll region is focusable, named, and padded so focused cats clear the fixed header and control bar. Search exposes one debounced polite status and Enter cycles matches without moving focus.
 - Controls meet a 44px minimum hit area; primary field controls are 56px high. Hover affordances have focus equivalents.
 - A skip link bypasses the cat list. Phone headers disclose secondary review content, Guide uses a bottom sheet, and view changes announce the resulting headline.
-- Mr. Bungles reveals a privacy notice on first mouse hover, keyboard focus, or tap. The first activation only confirms the notice; a later activation sends the digest. The notice auto-dismisses and never remains over the field after sending.
+- Mr. Bungles opens a native modal provider-setup dialog from his perch. The form stores provider URL, model, and API key only in browser local storage, validates fields independently, and requires explicit **Save & ask** confirmation before sending the digest.
 - Persistent field, drawer, legend, and detail text is at least 12px. Privacy and credit links live in Guide and Settings rather than a low-contrast fixed footer.
 
 ### Costume semantics
@@ -184,11 +184,11 @@ The design language ("Inkfield Menagerie", documented in `ideas.md`) drives seve
 
 ### Mr. Bungles
 
-Mr. Bungles is an optional, click-only AI commentary feature: the Glass Kitty perch speaks one grounded directive per click.
+Mr. Bungles is an optional, request-only AI commentary feature: the Glass Kitty perch opens provider setup, and **Save & ask** returns one grounded directive.
 
 - **Digest construction is client-side and validated twice.** `shared/mrBungles.ts` defines a strict Zod schema for the digest and the reply; the client and endpoint separately enforce a 32 KiB request limit. The digest carries at most 13 targets: the union of the top 3 by concentration, worst losers, best gainers (by absolute P&L), and day movers (by absolute percent), plus one quiet curiosity. Holdings use company totals; transactions use the exact lot. Totals cover the full ETF-filtered portfolio, while targets respect the active search and tax-isolate filters.
 - **The model selects, never writes.** The system/wire contract in `server/mr-bungles-prompt.ts` instructs the model to return exactly one of the digest's precomputed, grounded utterances — not a freeform financial forecast. The response is validated verbatim against the digest on the server _and_ again in the client. The persona has no chat channel, signature, or disclaimer; the single app-level disclaimer lives in the portfolio legend.
-- **Provider wiring:** the server provider (`server/mrBunglesProvider.ts`) calls an OpenAI-compatible Chat Completions endpoint over native `fetch`. `LLM_PROVIDER=morph` (the default) reads `MORPH_API_KEY` / `MORPH_MODEL` (default `morph-kimik3`) / `MORPH_BASE_URL` (default `https://api.morphllm.com/v1`); any other `LLM_PROVIDER` falls back to the generic `MR_BUNGLES_BASE_URL` / `MR_BUNGLES_MODEL` / `MR_BUNGLES_API_KEY` path, which defaults to OpenAI. All are server-only env (read from `.env` through `process.loadEnvFile`); the API key never reaches the client bundle.
+- **Provider wiring:** the server provider (`server/mrBunglesProvider.ts`) calls an OpenAI-compatible Chat Completions endpoint over native `fetch`. User setup is validated by `shared/mrBungles.ts`, persisted by `client/src/lib/mrBunglesSettings.ts` in local storage, and sent per request; a blank local key falls back to server env. `LLM_PROVIDER=morph` (the default) reads `MORPH_API_KEY` / `MORPH_MODEL` (default `morph-kimik3`) / `MORPH_BASE_URL` (default `https://api.morphllm.com/v1`); any other `LLM_PROVIDER` falls back to the generic `MR_BUNGLES_BASE_URL` / `MR_BUNGLES_MODEL` / `MR_BUNGLES_API_KEY` path, which defaults to OpenAI. Server defaults are read from `.env` through `process.loadEnvFile` and never enter the client bundle.
 - **Operation bounds:** server reply cache 64 entries / 60 s, client cache 8 entries / 60 s (memory only); identical in-flight requests deduplicate, at most 4 concurrent distinct calls, and at most 30 new provider calls per rolling minute per process. The provider deadline is 40 s, the client deadline is 45 s, and the provider body is capped at 64 KiB. Failure map: malformed JSON/schema → 400, oversized body → 413, wrong content type → 415, non-POST → 405, foreign origin → 403, schema-valid digest without actionable targets → 422, busy or rate-limited → 429, unconfigured → 503, ungrounded or upstream failure → 502.
 - This is **not** distributed rate control or auth; public deployments that need additional abuse resistance should add edge controls rather than new infrastructure here. Static-only hosting or `pnpm preview` cannot supply the endpoint — the field still works and Mr. Bungles reports himself unavailable.
 
@@ -209,7 +209,7 @@ This split is deliberate: financial math and both packing modes are exact and re
 
 - **Market profiles.** `shared/marketProfiles.ts` is the single source of currency code/symbol, digit grouping, date style, and the age-based loss-review threshold per market (India default; US, Singapore, UK companions — SG/UK set `taxReviewAgeDays: null` rather than inventing a threshold). The drawer switch re-dresses the field live; the digest carries `market` so Mr. Bungles speaks the same units, and the schema validates `taxFlag` against the profile's threshold.
 - **Single-page scope.** wouter routes exist for `/`, `/privacy`, and a 404 fallback; there is no deep-linkable state (drawer open, selected cat, zoom). State is intentionally ephemeral except the imported CSV.
-- **localStorage as the only persistence.** Clearing site data loses an uploaded portfolio. The canonical `portfolio.csv` in-repo is the durable record.
+- **localStorage as the only persistence.** Clearing site data loses an uploaded portfolio and saved Mr. Bungles provider setup, including the local API key. The canonical `portfolio.csv` in-repo is the durable portfolio record.
 - **Prices are manual.** `current_price` comes from whatever produced the CSV. Nothing fetches live quotes — a privacy choice, not an oversight. The demo date comes only from committed metadata; imports do not claim a price date.
 - **Daily-move text uses verified prior-close data.** The canonical `client/public/data/portfolio.csv` was refreshed from Yahoo Finance NSE chart data on 30 December 2026 and every lot has a positive `prev_close_price`. A violet line appears only for moves of at least 2%; missing coverage suppresses it for the affected holding. Never synthesize it.
 - **Transactions has no month cap or zoom window.** Every month between the first and last dated purchase renders, empty months included. Native scrolling replaces the old camera, month zoom, and older/newer buttons.

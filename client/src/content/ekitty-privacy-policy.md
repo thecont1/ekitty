@@ -1,19 +1,20 @@
 # ekitty Privacy Policy
 
-*Effective 18 September 2026 · applies to every ekitty deployment, including self-hosted copies.*
+Effective 31 December 2026 · applies to every ekitty deployment, including self-hosted copies.
 
 ---
 
 ## The short version
 
-ekitty keeps your portfolio to itself. Everything you see is computed inside your own browser, from a spreadsheet you supply. There are no accounts, no brokerage links, no sync. One feature — Mr. Bungles, our resident glass cat — can send a small numerical digest to the AI provider this deployment is configured with, under a key held only by that deployment's server. That happens only when you click him. Nothing else ever leaves this page.
+ekitty keeps your portfolio to itself. Everything you see is computed inside your own browser, from a spreadsheet you supply. There are no accounts, no brokerage links, no sync. One feature — Mr. Bungles, our resident glass cat — can send a small numerical digest to the AI provider you choose. Your provider URL, model, and API key are saved only in this browser's local storage; there is no central settings repository. That happens only when you click **Save & ask Mr. Bungles**. Nothing else ever leaves this page.
 
 If you stop reading here, you have not missed anything we would rather you not know.
 
 ## What we never collect
 
 - Your portfolio, your trades, your balances
-- Your name, email, or any identifier
+- Your name, email, or any account identifier
+- Your provider API key in any central account or database
 - IP logs beyond the unremarkable bookkeeping of any web server
 - Cookies — ekitty sets none
 
@@ -21,26 +22,28 @@ Your portfolio file is parsed locally and stays inside your browser's local stor
 
 ## What Mr. Bungles sends — and only when you ask
 
-Mr. Bungles answers on click, powered by the AI service this deployment is configured with — an OpenAI-compatible endpoint chosen and keyed by whoever runs the deployment.
+Mr. Bungles answers on request, powered by the OpenAI-compatible provider you enter in his setup panel. A self-hoster may also supply server defaults, but browser setup takes precedence.
 
-When you click him — and only then — a digest of about one screen's worth of numbers travels to that service:
+When you click **Save & ask Mr. Bungles** — and only then — your provider configuration and a digest of about one screen's worth of numbers travel through the app relay to that service:
 
 - portfolio totals (invested amount, current value, net P&L)
 - a handful of holdings by name, with their currency figures and calculated statuses
 - which view and lens you are looking at
 
-The digest consists entirely of *numbers ekitty has already computed*. It contains no personal identifiers and no connection to your brokerage. The request is not stored by us — not the digest, not the response, not usage statistics. Mr. Bungles' brief cache lives in the relay's memory and expires in moments.
+The digest consists entirely of _numbers ekitty has already computed_. It contains no personal identifiers and no connection to your brokerage. The request is not stored by us — not the digest, not the response, not usage statistics. Mr. Bungles' brief cache lives in the relay's memory and expires in moments.
 
 ## The provider key
 
-The AI provider key is configured by whoever runs this ekitty deployment and lives only in the server's environment. It is never shipped to your browser, never written into the client bundle, never logged, and held in memory only for the duration of a request. Rotating or removing it is a deployment configuration change — no key is stored in your browser to delete.
+If you enter an API key, ekitty stores it unencrypted in this browser's local storage alongside the provider URL and model. It is not written to any central repository or server database, and the relay does not log it. The key is sent only when you ask Mr. Bungles to contact your provider. **Clear setup** removes the saved configuration and key from this browser. Anyone or any script with access to this browser profile may be able to read local storage, so use a trusted device and clear setup when finished.
+
+Self-hosters may optionally configure a server-side fallback key through environment variables. If your browser setup leaves the key blank, the relay uses that server default; server defaults never enter the client bundle.
 
 ## Third parties
 
 The only third parties ekitty contacts:
 
 1. **Google Fonts**, for two typefaces (your browser shares its IP with fonts.google.com, as with any font request), unless you self-host the fonts.
-2. **The deployment's configured AI provider**, only upon clicking Mr. Bungles.
+2. **The AI provider you configure in Mr. Bungles setup**, only upon clicking **Save & ask Mr. Bungles**.
 3. **The deployment's analytics endpoint**, only when the deployment has opted in — ekitty ships with analytics off by default; an enabled deployment sends Umami page-view and navigation telemetry to its configured endpoint, never portfolio data.
 
 Any processing of the digest by the AI provider is governed by the deployment's agreement with that provider. Self-hosters choose a provider whose terms suit them; that freedom is the entire point of the bring-your-own-deployment design.

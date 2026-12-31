@@ -17,6 +17,10 @@ documented in `TECH-SPEC.md` (run them with `pnpm`).
 - The Glass Kitty is a regal, click-only commentator: it returns one
   precomputed, digest-grounded directive per click. One bounded provider
   retry is allowed after HTTP 429; freeform model text is never accepted.
+- Clicking the perch opens provider setup. Provider URL, model, and API key
+  persist only in this browser's local storage; `Clear setup` removes them.
+  The relay accepts the configuration per request, never logs it, and falls
+  back to server env defaults when the local key is blank.
 - Error surface is an allowlist (`MR_BUNGLES_ERRORS` in `shared/mrBungles.ts`).
   The server never logs or reflects upstream provider bodies; the client maps
   only allowlisted `code` values and falls back to fixed status messages.
@@ -64,8 +68,8 @@ documented in `TECH-SPEC.md` (run them with `pnpm`).
   outside pointer press, and keep the close action at the top-right. They use a
   native modal bottom sheet below 768px. The sheet may cover the header and
   sizes itself from the viewport minus the persistent controls; same-company
-  purchase navigation lives inside the modal on phones. Mr. Bungles shows his privacy notice on first hover/focus/tap; the first
-  activation only confirms it, and a later activation sends the digest. Persistent
+  purchase navigation lives inside the modal on phones. Mr. Bungles opens provider
+  setup from his perch; only **Save & ask** sends the digest. Persistent
   UI text is at least 12px; privacy and credits live in Guide and Settings.
   Lot rows include purchase total. Desktop Transactions See all supports a
   hover/focus details preview that stays open across the cat-to-panel gap and
