@@ -47,6 +47,9 @@ documented in `TECH-SPEC.md` (run them with `pnpm`).
   and tax review follows the active market rule.
   They fit the field and fade non-matches without moving or removing cats;
   selecting the same question restores the prior See all state and scroll.
+  A persistent header line names the active question/costume filters and the
+  combined match count. Costume filters are multi-select, show only costumes
+  present in the active view, and use the same fade-without-removing behavior.
 - The entrance runs once per tab session, largest first, with opacity and a
   12px rise within 900ms. Reduced motion and Freeze apply final states; the
   factual headline is immediate.
@@ -64,6 +67,9 @@ documented in `TECH-SPEC.md` (run them with `pnpm`).
   purchase navigation lives inside the modal on phones. Mr. Bungles shows his privacy notice on first hover/focus/tap; the first
   activation only confirms it, and a later activation sends the digest. Persistent
   UI text is at least 12px; privacy and credits live in Guide and Settings.
+  Lot rows include purchase total. Desktop Transactions See all supports a
+  hover/focus details preview that stays open across the cat-to-panel gap and
+  closes on Escape or outside press. Tax medallions are centred on the cat holder.
 - Phone headers keep the headline, totals, view switch, provenance, Review,
   and Find compact so the field stays usable. Guide is a bottom sheet on phones.
   A skip link bypasses the cat list; cat names combine visible label text with

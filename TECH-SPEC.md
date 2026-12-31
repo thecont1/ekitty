@@ -111,9 +111,15 @@ These are enforced in code, not convention:
 
 **Guided questions** — selecting a question saves the current See all state, fits the field, and fades non-matches to 20% without removing or moving them. Selecting the same question again restores the prior See all state and scroll position. Questions with no matches, no verified day-change coverage, or no market tax rule are omitted.
 
+**Filter feedback and costumes** — the header always shows a persistent status line. When filters are active it names the active question and costume labels and reports the combined matching count. Costume options are derived from the displayed costume layers in the active view, render as icon-and-name toggle buttons, and support multiple simultaneous selections. Question and costume filters combine with AND; selections within the costume group combine with OR.
+
 **Readable See all** — Holdings keeps a 45px minimum packed target, so its overview remains scrollable when that minimum makes the field larger than the viewport. Transactions uses the pure viewport fit, compressing the whole timeline into the viewport even when targets become smaller. Toggling See all off zooms back in and centres the scrollable field rather than restoring the previous scroll position.
 
 **Details placement** — desktop placement tests right, left, above, and below candidates against the selected cat-plus-label box and header, then uses the first clear fit. The close action is pinned to the panel's top-right and an outside pointer press dismisses the panel; clicking the selected cat again also closes it. Widths below 768px use a native modal `<dialog>` in the top layer, with focus trapping, inert background, Escape and backdrop dismissal, and a scrollable body above the persistent controls. The sheet may cover the header and sizes itself from the viewport minus the controls. Same-company purchase navigation renders inside the modal on phones. Metric values stay on one line.
+
+**Overview preview** — on desktop in Transactions See all, hovering or focusing a cat opens the same details section beside the compressed cat without changing selection or moving focus. A short hide delay keeps the panel open while the pointer or focus crosses from cat to panel; Escape, outside press, or the close action dismisses it. Clicking a cat still exits See all and zooms to that purchase.
+
+**Lot totals and medallions** — every lot row shows `buy_qty × avg_price` plus the computed purchase total. The gold tax medallion is centred on the cat's circular holder rather than offset to the chest.
 
 **Expressions and reaction** — `PortfolioKittySvg` changes only the eyes and mouth for content, neutral, and worried states. `CatGlyph` triggers one 220ms blink/paw-dip reaction on hover, focus, or tap, guarded by Freeze and reduced motion. The accessible cat name includes the expression label.
 

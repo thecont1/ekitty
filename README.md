@@ -70,6 +70,10 @@ There's also a Find field, mouse drag-to-pan, and full keyboard access. Every ca
 
 The header also offers four data-backed questions when they have matches: **Deep losses** (25% or more below cost), **Bangers** (return above 30%), **±5% today** (verified previous-close move of at least 5% in one trading day), and **Tax review** (the active market's aged-loss flag). On phones, **Review** opens these questions and the opening guidance without crowding the field. Selecting a question fits the whole field and fades non-matches; selecting it again restores the prior scroll position.
 
+A persistent line under the filters names the active question and costume filters and reports how many kitties match. **Costume filters** show the costumes present in the current view; toggle several at once to keep any of those costumes highlighted. On desktop in Transactions **See all**, hovering or keyboard-focusing a kitty opens its details preview without leaving the overview.
+
+Each lot in the details panel shows its purchase total alongside quantity, average buy, date, and P&amp;L.
+
 Use the chevron in the **ekitty purrrtfolio** box to collapse or expand the summary and enjoy an unobstructed field.
 
 **Guide** opens as a bottom sheet on phones. Keyboard users can use the **Skip past kitty field** link to bypass the long cat list.
