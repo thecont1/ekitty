@@ -1,4 +1,3 @@
-import flagIcon from "@/assets/checkered-flag.svg";
 import broomIcon from "@/assets/broom.svg";
 import darkModeIcon from "@/assets/dark_and_cool.png";
 import portfolioHelpIcon from "@/assets/portfolio-help.png";
@@ -13,7 +12,6 @@ type PortfolioFieldControlsProps = {
   litterboxRef: RefObject<HTMLButtonElement | null>;
   helpButtonRef: RefObject<HTMLButtonElement | null>;
   onToggleDrawer: () => void;
-  onStart: () => void;
   onToggleSeeAll: () => void;
   onToggleTheme: () => void;
   onToggleHelp: () => void;
@@ -27,7 +25,6 @@ export default function PortfolioFieldControls({
   litterboxRef,
   helpButtonRef,
   onToggleDrawer,
-  onStart,
   onToggleSeeAll,
   onToggleTheme,
   onToggleHelp,
@@ -63,21 +60,6 @@ export default function PortfolioFieldControls({
           className={iconClass()}
         />
         <span>Settings</span>
-      </button>
-      <button
-        type="button"
-        aria-label="Start. Clear search and tax filters and return to the opening position."
-        onClick={onStart}
-        className={buttonClass}
-      >
-        <img
-          src={flagIcon}
-          alt=""
-          width="28"
-          height="28"
-          className={iconClass()}
-        />
-        <span>Start</span>
       </button>
       <button
         type="button"

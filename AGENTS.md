@@ -30,11 +30,10 @@ documented in `TECH-SPEC.md` (run them with `pnpm`).
   container handles both axes. Labels are part of each cat's reserved box, and
   selection, hover, search, theme, drawer state, and Freeze never change
   positions.
-- The five icon actions use one adaptive labelled bar: top right on desktop,
-  full width at the bottom on phones. Start clears search/tax filters and
-  returns to the largest holding or latest purchase month; See all fits the
-  field at a readable scale and restores the prior scroll position. It scrolls
-  when 44px targets require more room.
+- The four icon actions use one adaptive labelled bar: top right on desktop,
+  full width at the bottom on phones. See all fits the field at a readable
+  scale; toggling back zooms in and recentres the field. It scrolls when 44px
+  targets require more room.
 - The header leads with a data-derived Holdings/Transactions headline, invested
   amount and total unrealized P&L, the view switch, and demo/import provenance.
   The summary box can be collapsed to leave the field unobstructed.

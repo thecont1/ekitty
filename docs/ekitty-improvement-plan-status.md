@@ -14,7 +14,7 @@ Reconciled: 2026-12-31 after Phase 4 and final design polish.
 - [x] In a real browser, clicking the centre of every cat, once scrolled into view, selects that cat.
 - [x] Trackpad, touch, mouse drag and keyboard each reach all four edges.
 - [x] Selecting a cat moves no other cat.
-- [x] All five icon actions work on desktop and phone.
+- [x] All four icon actions work on desktop and phone.
 
 Evidence: `packField.test.ts`, Phase 1 Chromium suite, and final focus-clearance checks.
 

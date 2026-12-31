@@ -20,9 +20,9 @@ import {
 /**
  * "How to read the field" legend.
  *
- * Opens to the LEFT of the consolidated icon cluster (never over the icons or
- * the header bar). The parent closes any open kitty detail card before opening
- * this panel so the two overlays never render together.
+ * Opens beneath the consolidated icon cluster on desktop and as a bottom sheet
+ * on phones. The parent closes any open kitty detail card before opening this
+ * panel so the two overlays never render together.
  */
 export default function PortfolioLegend({
   darkMode,
@@ -54,12 +54,16 @@ export default function PortfolioLegend({
   const titleRowRef = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
     const header = document.getElementById("ekitty-header");
-    if (!header) return;
-    const measure = () =>
-      setPanelTop(Math.ceil(header.getBoundingClientRect().bottom + 12));
+    const controls = document.getElementById("ekitty-field-controls");
+    if (!header || !controls) return;
+    const measure = () => {
+      const anchor = window.innerWidth <= 767 ? header : controls;
+      setPanelTop(Math.ceil(anchor.getBoundingClientRect().bottom + 12));
+    };
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(header);
+    observer.observe(controls);
     window.addEventListener("resize", measure);
     return () => {
       observer.disconnect();

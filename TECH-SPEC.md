@@ -80,7 +80,7 @@ Pipeline:
    - Normalisation uses linear or √ scaling with clamped percentiles so one whale holding doesn't flatten the entire palette.
 4. **Opening** — `portfolioOpening.ts` derives the headline and guided-question counts from the active view's points. Deep losses are at least 25% below cost; Bangers exceed 30% return; movers require a verified previous close and an absolute move of at least 5% in one trading day; tax review uses the active market profile.
 5. **Expression** — `kittyExpressions.ts` derives content above +1%, neutral within ±1%, and worried below −1%; zero-cost or invalid returns stay neutral.
-6. **Layout** — deterministic overlap-free packing for Holdings and Transactions (`packField.ts`). Both views share measured labels, native scrolling, selection, search, Start, and See all.
+6. **Layout** — deterministic overlap-free packing for Holdings and Transactions (`packField.ts`). Both views share measured labels, native scrolling, selection, search, reset, and See all.
 7. **Animate** — see §4.
 
 The portfolio summary header is retractable: the wordmark, provenance, CSV action, and expand/collapse control remain available while the headline, totals, view switch, freshness, and questions are hidden.
@@ -99,11 +99,11 @@ These are enforced in code, not convention:
 
 **Holdings layout** — `packField()` sorts by the active lens weight, scales cat area proportionally with a legible minimum, and places each reserved cat-plus-label box on a deterministic outward search. The app and tests share `getHoldingsFieldOptions()`. Labels are measured with canvas after `document.fonts.ready`; portfolios above 120 items run in a Web Worker and the previous layout stays visible until the replacement arrives.
 
-**Holdings scrolling** — one fixed native `overflow:auto` region provides touch, trackpad, scrollbar, and keyboard scrolling. Mouse drag-to-pan is additive and suppresses clicks after a 6px threshold. Start, See all, search, and Mr. Bungles targeting all scroll this same container. GSAP animates the world transform for See all; reduced motion applies the final state instantly.
+**Holdings scrolling** — one fixed native `overflow:auto` region provides touch, trackpad, scrollbar, and keyboard scrolling. Mouse drag-to-pan is additive and suppresses clicks after a 6px threshold. Reset, See all, search, and Mr. Bungles targeting all scroll this same container. GSAP animates the world transform for See all; reduced motion applies the final state instantly.
 
 **Transactions layout** — `packTimeline()` creates one column per literal month from the first dated purchase through the last. Busy months widen; empty months remain narrow tracks. Gains stack above a shared zero line and losses below it, ordered by absolute money P&L. Undated purchases append to a distinct `No date` column. The app and tests share `getTimelineFieldOptions()`.
 
-**Transactions navigation** — the same native two-axis scroller used by Holdings carries the timeline. Start opens the latest purchase month with the zero line in view. Month labels sit on the line and duplicate into a pinned row below the header whenever the line leaves the viewport; the active month is announced after scrolling settles. Same-company focus fades other companies without moving cats, and Previous/Next purchases move focus to off-screen matches.
+**Transactions navigation** — the same native two-axis scroller used by Holdings carries the timeline. Reset opens the latest purchase month with the zero line in view. Month labels sit on the line and duplicate into a pinned row below the header whenever the line leaves the viewport; the active month is announced after scrolling settles. Same-company focus fades other companies without moving cats, and Previous/Next purchases move focus to off-screen matches.
 
 **Field choreography** — `useFieldChoreography.ts` uses GSAP only for compositor-friendly `opacity`/`transform` work: a staggered opening reveal of visible cats ordered largest first, a left-to-right zero-line draw, month-label entrance, See all zoom, pinned-month row slide, same-company fade stagger, and a subtle selected-focus ring bloom. Native scrolling remains the only user-driven pan/zoom mechanism. Freeze and reduced motion skip movement and apply final states immediately; no animation changes layout or financial data.
 
@@ -111,7 +111,7 @@ These are enforced in code, not convention:
 
 **Guided questions** — selecting a question saves the current See all state, fits the field, and fades non-matches to 20% without removing or moving them. Selecting the same question again restores the prior See all state and scroll position. Questions with no matches, no verified day-change coverage, or no market tax rule are omitted.
 
-**Readable See all** — the fit scale never drops below the point where the smallest packed target would be under 45px. If that minimum readable scale makes the field larger than the viewport, See all remains scrollable instead of overlapping expanded hit areas.
+**Readable See all** — the fit scale never drops below the point where the smallest packed target would be under 45px. If that minimum readable scale makes the field larger than the viewport, See all remains scrollable instead of overlapping expanded hit areas. Toggling See all off zooms back in and centres the scrollable field rather than restoring the previous scroll position.
 
 **Details placement** — desktop placement tests right, left, above, and below candidates against the selected cat and header, then uses the first clear fit. Widths below 768px use a native modal `<dialog>` in the top layer, with focus trapping, inert background, Escape dismissal, and a scrollable body above the persistent controls. The sheet may cover the header and sizes itself from the viewport minus the controls. Same-company purchase navigation renders inside the modal on phones. Metric values stay on one line.
 
@@ -155,7 +155,7 @@ Each kitty may wear one main costume (plus an ETF basket). `deriveCostumeStates(
 
 The design language ("Inkfield Menagerie", documented in `ideas.md`) drives several technical choices:
 
-- **White canvas sovereignty.** The field remains primary; the factual header stays compact, five labelled controls persist in a solid adaptive bar, and accounting stays behind Settings. Overlays are temporary and subordinate to the cats.
+- **White canvas sovereignty.** The field remains primary; the factual header stays compact, four labelled controls persist in a solid adaptive bar, and accounting stays behind Settings. Overlays are temporary and subordinate to the cats.
 - **Typography:** DM Mono for everything numeric/control, Fraunces reserved for the drawer title and focus label (editorial contrast), loaded via Google Fonts with `display=swap`.
 - **Catkin Gold `#D8AE37` is semantically reserved** for tax-loss collars and key emphasis, and is the dark-theme focus colour — never decoration. The light-theme focus token uses high-contrast charcoal so the ring remains visible on white.
 - **Colour direction:** gains use alpine-to-emerald greens, losses clay-to-rose reds (`#17885b`/`#ff3b3b`, dark-mode variants `#4ade80`/`#ff6b6b`). Dark mode is a full token set in `index.css` toggled through `ThemeContext`, not a filter.

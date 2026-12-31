@@ -19,7 +19,7 @@ Semantic color is fixed: gains use alpine/emerald green, losses use clay/rose re
 ### Design Principles
 
 1. **Privacy and data honesty before presentation.** Keep portfolio parsing, calculation, and storage local by default. Never invent financial facts; missing data is a missing mark, not an estimate.
-2. **Let the canvas stay sovereign.** Keep the five essential controls compact and labelled, reveal exact figures on click, and keep overlays temporary and subordinate to the field.
+2. **Let the canvas stay sovereign.** Keep the four essential controls compact and labelled, reveal exact figures on click, and keep overlays temporary and subordinate to the field.
 3. **Encode meaning through embodiment.** Size, pigment, stroke, collar, costume, halo, and motion must communicate real portfolio properties. Every visual channel needs a legend or accessible equivalent.
 4. **Use playful craft with restraint.** Favor organic asymmetry, hand-drawn precision, generous spacing, and purposeful motion. Avoid ornamental noise, reserved-color misuse, and UI that promises more than it does.
 5. **Treat WCAG 2.2 AAA as the design floor.** Use semantic native controls, full keyboard access, descriptive screen-reader labels, visible focus, reduced-motion equivalents, non-color cues, and generous target sizes. Validate contrast, reflow, and assistive-technology behavior rather than relying on visual inspection alone.

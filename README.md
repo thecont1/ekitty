@@ -54,7 +54,7 @@ The demo CSV is fetched with `cache: "no-cache"` and paired with `client/public/
 
 ## Things you can tweak
 
-The five labelled controls sit in a compact bar at the top right on desktop and across the bottom on phones:
+The four labelled controls sit in a compact bar at the top right on desktop and across the bottom on phones:
 
 - **Settings** opens the drawer, where you can:
   - Switch between Holdings and Transactions views
@@ -65,7 +65,7 @@ The five labelled controls sit in a compact bar at the top right on desktop and 
   - Import a different CSV anytime
   - Save the current view or whole field as a PNG
 
-**Start** clears search and tax filters and returns to the opening position: the largest holding or the latest purchase month. **See all** fits the field at a readable scale and toggles back; it scrolls when 44px targets require more room. **Dark / Light** changes theme. **Help** opens the legend.
+**See all** fits the field at a readable scale; toggling back zooms in and recentres the field. It scrolls when 44px targets require more room. **Dark / Light** changes theme. **Help** opens the legend beneath the control bar on desktop.
 There's also a Find field, mouse drag-to-pan, and full keyboard access. Every cat is reachable with Tab and announces its numbers to screen readers. Openings and focus changes have a restrained ink-like choreography; if your system asks for reduced motion, the cats politely hold still.
 
 The header also offers four data-backed questions when they have matches: **Deep losses** (25% or more below cost), **Bangers** (return above 30%), **Moved ±5% day** (verified previous-close move of at least 5% in one trading day), and **Tax review** (the active market's aged-loss flag). On phones, **Review** opens these questions and the opening guidance without crowding the field. Selecting a question fits the whole field and fades non-matches; selecting it again restores the prior scroll position.

@@ -478,6 +478,7 @@ const PortfolioField = forwardRef<PortfolioFieldHandle, PortfolioFieldProps>(
     const savedScrollRef = useRef<
       Record<string, { left: number; top: number }>
     >({});
+    const centerOnZoomInRef = useRef(false);
     const previousFitRef = useRef(false);
     const pendingCatRef = useRef<string | null>(null);
     const openedDataRef = useRef<string | null>(null);
@@ -997,10 +998,10 @@ const PortfolioField = forwardRef<PortfolioFieldHandle, PortfolioFieldProps>(
       scrollToOpening(reducedMotion ? "auto" : "smooth");
     }, [reducedMotion, scrollToOpening]);
 
-    const toggleSeeAll = useCallback(
-      () => onWorldFitChange(!isWorldFit),
-      [isWorldFit, onWorldFitChange]
-    );
+    const toggleSeeAll = useCallback(() => {
+      centerOnZoomInRef.current = isWorldFit;
+      onWorldFitChange(!isWorldFit);
+    }, [isWorldFit, onWorldFitChange]);
     const restoreSeeAll = useCallback(
       (fit: boolean) => {
         onWorldFitChange(fit);
@@ -1072,16 +1073,28 @@ const PortfolioField = forwardRef<PortfolioFieldHandle, PortfolioFieldProps>(
         };
         scroller.scrollTo({ left: 0, top: 0, behavior: "auto" });
       } else if (!isWorldFit && previousFitRef.current) {
-        const saved = savedScrollRef.current[activeDataKey] ?? {
-          left: 0,
-          top: 0,
-        };
+        const target = centerOnZoomInRef.current
+          ? {
+              left: Math.max(
+                0,
+                (scroller.scrollWidth - scroller.clientWidth) / 2
+              ),
+              top: Math.max(
+                0,
+                (scroller.scrollHeight - scroller.clientHeight) / 2
+              ),
+            }
+          : (savedScrollRef.current[activeDataKey] ?? {
+              left: 0,
+              top: 0,
+            });
         scroller.scrollTo({
-          left: saved.left,
-          top: saved.top,
+          left: target.left,
+          top: target.top,
           behavior: reducedMotion ? "auto" : "smooth",
         });
       }
+      centerOnZoomInRef.current = false;
       previousFitRef.current = isWorldFit;
     }, [activeDataKey, isWorldFit, reducedMotion]);
 

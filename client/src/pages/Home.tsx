@@ -884,7 +884,6 @@ export default function Home() {
             if (drawerOpen) closeDrawer();
             else openDrawer();
           }}
-          onStart={() => resetViewport()}
           onToggleSeeAll={toggleWorldFit}
           onToggleTheme={() => setDarkMode(current => !current)}
           onToggleHelp={() => {
