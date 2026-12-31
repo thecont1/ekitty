@@ -268,10 +268,6 @@ input:focus-visible {
   overscroll-behavior: contain;
 }
 
-.portfolio-header[data-summary-collapsed="true"] {
-  scrollbar-gutter: auto;
-}
-
 .portfolio-header:focus-visible {
   outline: 2px solid var(--focus-ring);
   outline-offset: 3px;
@@ -421,15 +417,6 @@ input:focus-visible {
   .field-controls {
     background-color: var(--control-surface);
     backdrop-filter: none;
-  }
-
-  .mr-bungles-glass-surface {
-    background: #eef8f9;
-    backdrop-filter: none;
-  }
-
-  .dark .mr-bungles-glass-surface {
-    background: #142022;
   }
 
   .mr-bungles-notice,

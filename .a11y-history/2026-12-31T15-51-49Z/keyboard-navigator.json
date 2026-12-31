@@ -1,0 +1,23 @@
+{
+  "skill": "keyboard-navigator",
+  "scope": [
+    "client/src/components/PortfolioHeader.tsx",
+    "client/src/components/MrBungles.tsx",
+    "client/src/pages/Home.tsx",
+    "client/src/index.css"
+  ],
+  "findings": [],
+  "passed": [
+    "The summary toggle remains a native button with an accessible name, aria-expanded, and aria-controls targeting the hidden summary region; collapsing the summary leaves toggle focus intact.",
+    "Tab order follows DOM order: skip link, portfolio summary, Mr. Bungles, field controls, search, and portfolio field; no positive tabindex values were introduced.",
+    "The skip link remains first in tab order and moves focus to a programmatically focusable target after the field.",
+    "The enlarged Mr. Bungles trigger remains a native button with an accessible name, description, expanded state, and keyboard activation; it remains focusable while busy.",
+    "Mr. Bungles retains Escape dismissal and focus restoration, and its notice and response controls use native interactive elements.",
+    "Focus-visible outlines remain defined globally and on the summary container and Mr. Bungles trigger; removing overflow-hidden from the trigger allows its outline to render outside the circular boundary.",
+    "The summary padding change preserves horizontal space for the toggle and focus indicators in both collapsed and expanded states.",
+    "The custom cursor remains aria-hidden and pointer-events-none, so its increased z-index cannot intercept clicks or keyboard interaction."
+  ],
+  "notes": [
+    "Static source review; browser tab traversal and computed styles were verified separately with Playwright."
+  ]
+}

@@ -104,7 +104,7 @@ export default function PortfolioHeader({
       tabIndex={0}
       aria-label="Portfolio summary"
       data-summary-collapsed={summaryCollapsed || undefined}
-      className={`portfolio-header fixed left-3 top-[max(12px,env(safe-area-inset-top))] z-[60] max-h-[calc(100dvh-24px)] w-[min(360px,calc(100vw-24px))] overflow-y-auto rounded-2xl border shadow-[0_18px_46px_-32px_rgba(41,37,36,.55)] ${summaryCollapsed ? "px-3 py-2" : "px-5 py-4"} ${darkMode ? "dark " : ""}${panelClass}`}
+      className={`portfolio-header fixed left-3 top-[max(12px,env(safe-area-inset-top))] z-[60] max-h-[calc(100dvh-24px)] w-[min(360px,calc(100vw-24px))] overflow-y-auto rounded-2xl border shadow-[0_18px_46px_-32px_rgba(41,37,36,.55)] px-5 pt-4 ${summaryCollapsed ? "pb-2" : "pb-4"} ${darkMode ? "dark " : ""}${panelClass}`}
     >
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0">

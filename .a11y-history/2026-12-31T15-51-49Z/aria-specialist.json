@@ -1,0 +1,21 @@
+{
+  "skill": "aria-specialist",
+  "scope": [
+    "client/src/components/PortfolioHeader.tsx",
+    "client/src/components/MrBungles.tsx",
+    "client/src/pages/Home.tsx"
+  ],
+  "findings": [],
+  "passed": [
+    "The summary toggle uses a native button with an accessible name, dynamic aria-expanded, and a valid aria-controls target.",
+    "The summary toggle and review control have existing, unique controlled elements.",
+    "The Mr. Bungles trigger uses a native button, an accessible name, dynamic aria-expanded, and a valid aria-controls target.",
+    "The Mr. Bungles artwork and visible label are hidden from assistive technology inside the named trigger.",
+    "The custom mouse cursor overlay is decorative, pointer-events-none, and aria-hidden.",
+    "The screen-reader privacy description accurately states that clicking sends the portfolio digest immediately without a confirmation step.",
+    "Mr. Bungles busy, error, and reply updates are announced through an existing polite atomic status region."
+  ],
+  "notes": [
+    "Static review of the final uncommitted UI diff; browser verification was performed separately."
+  ]
+}

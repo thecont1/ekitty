@@ -1,0 +1,22 @@
+{
+  "skill": "contrast-master",
+  "scope": [
+    "client/src/pages/Home.tsx",
+    "client/src/components/MrBungles.tsx",
+    "client/src/index.css"
+  ],
+  "findings": [],
+  "passed": [
+    "Cursor pink #ff1493 contrasts 3.64:1 with the white field and 5.02:1 with the dark #101617 field, meeting the 3:1 non-text requirement.",
+    "The #111827 under-stroke contrasts 17.74:1 with white and 4.88:1 with the pink cursor, maintaining a visible boundary on light surfaces.",
+    "Cursor visibility passes on representative control surfaces: 3.45:1 on #faf9f5, 3.54:1 on #fcfcfb, 4.58:1 on #142022, and 4.79:1 on #1c191c using pink, with the dark under-stroke providing the boundary on light gold-tinted surfaces.",
+    "Against Mr. Bungles' #ff1493 horns, the #111827 under-stroke contrasts 4.88:1 and distinguishes the cursor outline from the horn fill.",
+    "Against Catkin Gold #D8AE37, the dark under-stroke contrasts 8.47:1, preserving cursor visibility where the pink stroke alone would not.",
+    "The cursor uses fixed positioning with z-index 75, above the header and control cluster; the cursor is deactivated while the drawer is open.",
+    "The cursor overlay is aria-hidden, pointer-events-none, and hidden for reduced motion, touch, and drawer-open states.",
+    "Mr. Bungles outline contrast passes 3:1 against standard light and dark field backgrounds, and the visible text label remains after removal of the mirror and glass surface."
+  ],
+  "notes": [
+    "Ratios were calculated with the WCAG 2 relative-luminance formula and representative rendered states were checked separately with Playwright."
+  ]
+}

@@ -86,68 +86,6 @@ function MrBunglesGlass({ darkMode }: { darkMode: boolean }) {
   );
 }
 
-function MrBunglesMirror({ darkMode }: { darkMode: boolean }) {
-  const mirrorId = `mr-bungles-mirror-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
-  return (
-    <svg
-      data-ornament="blue-mirror"
-      aria-hidden="true"
-      viewBox="0 0 192 192"
-      className="pointer-events-none absolute inset-0 h-full w-full"
-    >
-      <defs>
-        <linearGradient id={mirrorId} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor={darkMode ? "#8bd4ff" : "#d9f3ff"} />
-          <stop offset=".32" stopColor="#65b9ef" />
-          <stop offset=".56" stopColor={darkMode ? "#236ea8" : "#a9def8"} />
-          <stop offset="1" stopColor="#154c82" />
-        </linearGradient>
-        <linearGradient id={`${mirrorId}-rim`} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#ecf8ff" />
-          <stop offset=".45" stopColor="#5793c0" />
-          <stop offset=".7" stopColor="#ceeaff" />
-          <stop offset="1" stopColor="#275782" />
-        </linearGradient>
-      </defs>
-      <ellipse
-        cx="96"
-        cy="102"
-        rx="65"
-        ry="83"
-        fill={`url(#${mirrorId})`}
-        stroke={`url(#${mirrorId}-rim)`}
-        strokeWidth="5"
-      />
-      <ellipse
-        cx="96"
-        cy="102"
-        rx="59"
-        ry="77"
-        fill="none"
-        stroke="#d7f0ff"
-        strokeOpacity=".55"
-        strokeWidth="1.5"
-      />
-      <path
-        d="M49 86Q47 47 79 34M50 107l-1 15"
-        fill="none"
-        stroke="#f1fbff"
-        strokeOpacity=".8"
-        strokeWidth="5"
-        strokeLinecap="round"
-      />
-      <path
-        d="M119 166q18-11 22-31"
-        fill="none"
-        stroke="#c5eaff"
-        strokeOpacity=".7"
-        strokeWidth="2"
-        strokeLinecap="round"
-      />
-    </svg>
-  );
-}
-
 export default function MrBungles({
   digest,
   viewMode,
@@ -419,17 +357,12 @@ export default function MrBungles({
           if (!displayed && !suppressNoticeRevealRef.current) revealNotice();
         }}
         onClick={activate}
-        className="mr-bungles-trigger relative grid h-20 w-20 place-items-center content-center gap-0.5 overflow-hidden rounded-full border-0 bg-transparent outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] md:h-[88px] md:w-[88px] lg:h-24 lg:w-24"
+        className="mr-bungles-trigger relative grid h-24 w-24 place-items-center content-center gap-1 rounded-full border-0 bg-transparent outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] md:h-28 md:w-28 lg:h-32 lg:w-32"
       >
         <span
           aria-hidden="true"
-          className="mr-bungles-glass-surface absolute inset-0 rounded-full bg-gradient-to-br from-white/55 via-white/25 to-white/5 backdrop-blur-lg border border-white/40 shadow-[inset_0_1px_0_rgba(255,255,255,0.65)] dark:from-white/15 dark:via-white/5 dark:to-transparent dark:border-white/15"
-        />
-        <span
-          aria-hidden="true"
-          className="relative block h-12 w-11 md:h-16 md:w-14 lg:h-[72px] lg:w-[62px]"
+          className="relative block h-16 w-14 md:h-20 md:w-[68px] lg:h-24 lg:w-[84px]"
         >
-          <MrBunglesMirror darkMode={false} />
           <span
             data-art-mirrored="true"
             className="relative block h-full w-full"
@@ -446,8 +379,8 @@ export default function MrBungles({
         </span>
       </button>
       <span id="mr-bungles-privacy-summary" className="sr-only">
-        Sends a small portfolio digest to the configured AI provider only after
-        confirmation.
+        Click to send a small portfolio digest to the configured AI provider and
+        ask Mr. Bungles for one grounded directive.
       </span>
       <div
         ref={noticeRef}
@@ -461,7 +394,7 @@ export default function MrBungles({
         <div className="flex items-start gap-2">
           <p className="min-w-0 flex-1">
             Mr. Bungles sends a small portfolio digest to the configured AI
-            provider only after you confirm. Click him to ask.{" "}
+            provider when you click him.{" "}
             <a
               href="/privacy"
               className="underline decoration-current underline-offset-2 outline-none focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"

@@ -102,12 +102,12 @@ describe("Mr. Bungles trigger", () => {
 
   it("sizes the trigger responsively above the phone control bar", () => {
     const markup = render();
-    expect(markup).toContain("h-20 w-20");
-    expect(markup).toContain("md:h-[88px] md:w-[88px]");
-    expect(markup).toContain("lg:h-24 lg:w-24");
-    expect(markup).toContain("h-12 w-11");
-    expect(markup).toContain("md:h-16 md:w-14");
-    expect(markup).toContain("lg:h-[72px] lg:w-[62px]");
+    expect(markup).toContain("h-24 w-24");
+    expect(markup).toContain("md:h-28 md:w-28");
+    expect(markup).toContain("lg:h-32 lg:w-32");
+    expect(markup).toContain("h-16 w-14");
+    expect(markup).toContain("md:h-20 md:w-[68px]");
+    expect(markup).toContain("lg:h-24 lg:w-[84px]");
     expect(markup).toContain("rounded-full");
     expect(markup).toContain("border-0 bg-transparent");
     expect(markup).toContain("mr-bungles-trigger");
@@ -123,14 +123,12 @@ describe("Mr. Bungles trigger", () => {
     expect(markup).not.toContain('fill="#D8AE37"');
   });
 
-  it("backs the mirrored glass kitty with a shiny blue mirror and keeps the flip off the text", () => {
+  it("keeps the mirrored glass kitty without a blue mirror or glass surface", () => {
     const markup = render();
-    expect(markup).toContain('data-ornament="blue-mirror"');
+    expect(markup).not.toContain('data-ornament="blue-mirror"');
+    expect(markup).not.toContain("mr-bungles-glass-surface");
     expect(markup).toContain('data-art-mirrored="true"');
     expect(markup.match(/scaleX\(-1\)/g)).toHaveLength(1);
-    expect(markup).toContain('id="mr-bungles-mirror-');
-    expect(markup).toContain('fill="url(#mr-bungles-mirror-');
-    expect(markup).toContain('-rim"');
     expect(markup).toContain('data-ornament="glass-halo"');
     expect(markup).toContain('data-ornament="pink-horns"');
     expect(markup).not.toContain('fill="#D8AE37"');
@@ -156,13 +154,16 @@ describe("Mr. Bungles trigger", () => {
     expect(markup).not.toContain('type="password"');
   });
 
-  it("keeps the privacy notice hidden until interaction and requires confirmation", () => {
+  it("keeps the privacy notice hidden until interaction and states that clicking sends the digest", () => {
     const markup = render();
     expect(markup).toContain('data-mr-bungles-notice="true"');
     expect(markup).toContain('id="mr-bungles-privacy-notice"');
     expect(markup).toContain('aria-describedby="mr-bungles-privacy-summary"');
     expect(markup).toContain('id="mr-bungles-privacy-summary"');
-    expect(markup).toContain("only after you confirm. Click him to ask.");
+    expect(markup).toContain("when you click him.");
+    expect(markup).toContain(
+      "Click to send a small portfolio digest to the configured AI provider and ask Mr. Bungles for one grounded directive."
+    );
     expect(markup).toContain('href="/privacy"');
     const noticeTag = markup.match(
       /<div[^>]*id="mr-bungles-privacy-notice"[^>]*>/
