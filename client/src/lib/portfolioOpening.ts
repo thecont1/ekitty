@@ -49,18 +49,10 @@ export function matchesGuidedQuestion(
 
 export function getPortfolioOpening(
   points: PortfolioPoint[],
-  view: PortfolioView,
   marketProfile: MarketProfile
 ): PortfolioOpening {
   const gainCount = points.filter(point => point.pnl > 0).length;
-  const noun =
-    points.length === 1
-      ? view === "holdings"
-        ? "kitty"
-        : "purchase"
-      : view === "holdings"
-        ? "kitties"
-        : "purchases";
+  const noun = points.length === 1 ? "kitty" : "kitties";
   const questions: GuidedQuestion[] = [];
 
   const deepLossCount = points.filter(isDeepLoss).length;
@@ -103,7 +95,7 @@ export function getPortfolioOpening(
   }
 
   return {
-    headline: `${points.length} ${noun}. ${gainCount} in the green.`,
+    headline: `${points.length} ${noun}.`,
     gainCount,
     questions,
   };

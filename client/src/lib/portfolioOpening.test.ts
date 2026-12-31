@@ -51,10 +51,8 @@ describe("portfolio opening", () => {
       point({ id: "small-loss", pnl: -5, pnlPercent: -5 }),
     ];
 
-    expect(
-      getPortfolioOpening(points, "holdings", DEFAULT_MARKET_PROFILE)
-    ).toEqual({
-      headline: "4 kitties. 1 in the green.",
+    expect(getPortfolioOpening(points, DEFAULT_MARKET_PROFILE)).toEqual({
+      headline: "4 kitties.",
       gainCount: 1,
       questions: [
         { id: "deep-losses", label: "Deep losses", count: 1 },
@@ -63,10 +61,6 @@ describe("portfolio opening", () => {
         { id: "tax-review", label: "Tax review", count: 1 },
       ],
     });
-    expect(
-      getPortfolioOpening(points, "transactions", DEFAULT_MARKET_PROFILE)
-        .headline
-    ).toBe("4 purchases. 1 in the green.");
   });
 
   it("uses inclusive thresholds and never invents day-change data", () => {
@@ -89,8 +83,7 @@ describe("portfolio opening", () => {
   it("hides questions when their supporting data or market rule is absent", () => {
     const points = [point({ pnl: 10, pnlPercent: 10 })];
     expect(
-      getPortfolioOpening(points, "holdings", MARKET_PROFILES.singapore)
-        .questions
+      getPortfolioOpening(points, MARKET_PROFILES.singapore).questions
     ).toEqual([]);
   });
 
@@ -119,20 +112,18 @@ describe("portfolio opening", () => {
     const { records } = parsePortfolioCsv(csv);
     const holdings = getPortfolioOpening(
       asHoldingPoints(records),
-      "holdings",
       DEFAULT_MARKET_PROFILE
     );
     const transactions = getPortfolioOpening(
       asTransactionPoints(records),
-      "transactions",
       DEFAULT_MARKET_PROFILE
     );
 
-    expect(holdings.headline).toBe("80 kitties. 26 in the green.");
+    expect(holdings.headline).toBe("80 kitties.");
     expect(holdings.questions.map(question => question.count)).toEqual([
       24, 14, 3, 42,
     ]);
-    expect(transactions.headline).toBe("185 purchases. 61 in the green.");
+    expect(transactions.headline).toBe("185 kitties.");
     expect(transactions.questions.map(question => question.count)).toEqual([
       73, 31, 9, 95,
     ]);

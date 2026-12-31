@@ -15,6 +15,7 @@ import {
 type PortfolioHeaderProps = {
   stats: PortfolioStats;
   headline: string;
+  gainCount: number;
   hasPortfolio: boolean;
   darkMode: boolean;
   marketProfile?: MarketProfile;
@@ -38,6 +39,7 @@ type PortfolioHeaderProps = {
 export default function PortfolioHeader({
   stats,
   headline,
+  gainCount,
   hasPortfolio,
   darkMode,
   marketProfile = DEFAULT_MARKET_PROFILE,
@@ -159,7 +161,12 @@ export default function PortfolioHeader({
             : "mt-2 font-serif text-[clamp(28px,3vw,36px)] font-medium leading-[1.05] tracking-[-0.03em] md:mt-3"
         }
       >
-        {hasPortfolio ? headline : "Portfolio field"}
+        <span className="block">
+          {hasPortfolio ? headline : "Portfolio field"}
+        </span>{" "}
+        {hasPortfolio && (
+          <span className="block">{gainCount} in the green.</span>
+        )}
       </h1>
       <p className="sr-only" role="status" aria-atomic="true">
         {dataSource === null

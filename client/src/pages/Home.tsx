@@ -369,8 +369,8 @@ export default function Home() {
     [eligibleRecords, transactionPoints, viewMode, marketProfile]
   );
   const opening = useMemo(
-    () => getPortfolioOpening(points, viewMode, marketProfile),
-    [points, viewMode, marketProfile]
+    () => getPortfolioOpening(points, marketProfile),
+    [points, marketProfile]
   );
   const changeViewMode = useCallback(
     (mode: ViewMode) => {
@@ -380,15 +380,8 @@ export default function Home() {
         mode === "holdings"
           ? asHoldingPoints(eligibleRecords, marketProfile)
           : transactionPoints;
-      const nextOpening = getPortfolioOpening(nextPoints, mode, marketProfile);
-      const noun =
-        nextPoints.length === 1
-          ? mode === "holdings"
-            ? "kitty"
-            : "purchase"
-          : mode === "holdings"
-            ? "kitties"
-            : "purchases";
+      const nextOpening = getPortfolioOpening(nextPoints, marketProfile);
+      const noun = nextPoints.length === 1 ? "kitty" : "kitties";
       setViewStatus({
         text: `${mode === "holdings" ? "Holdings" : "Transactions"} view. ${nextPoints.length} ${noun}. ${nextOpening.gainCount} in the green.`,
         sequence: ++viewStatusSequence.current,
@@ -809,6 +802,7 @@ export default function Home() {
       <PortfolioHeader
         stats={portfolioStats}
         headline={opening.headline}
+        gainCount={opening.gainCount}
         hasPortfolio={records.length > 0}
         darkMode={darkMode}
         marketProfile={marketProfile}

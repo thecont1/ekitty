@@ -20,7 +20,8 @@ function render(
   return renderToStaticMarkup(
     createElement(PortfolioHeader, {
       stats,
-      headline: "2 kitties. 1 in the green.",
+      headline: "2 kitties.",
+      gainCount: 1,
       hasPortfolio: true,
       darkMode: false,
       marketProfile: DEFAULT_MARKET_PROFILE,
@@ -51,7 +52,8 @@ describe("portfolio header", () => {
   it("leads with the factual headline, totals, view switch, and demo provenance", () => {
     const markup = render();
     expect(markup).toContain("<h1");
-    expect(markup).toContain("2 kitties. 1 in the green.");
+    expect(markup).toContain('class="block">2 kitties.</span>');
+    expect(markup).toContain('class="block">1 in the green.</span>');
     expect(markup).toContain("₹1,000 invested");
     expect(markup).toContain("−₹100 (−10.00%)");
     expect(markup).toContain("Demo portfolio");
