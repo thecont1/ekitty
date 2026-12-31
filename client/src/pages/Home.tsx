@@ -1028,7 +1028,7 @@ export default function Home() {
             }
           >
             <label htmlFor="holding-search" className="sr-only">
-              Find a company
+              Look what the cat brought in
             </label>
             <input
               ref={findInputRef}
@@ -1040,7 +1040,7 @@ export default function Home() {
               onChange={event => setCompanyQuery(event.target.value)}
               onKeyDown={handleSearchKeyDown}
               className="h-11 min-w-0 flex-1 bg-transparent font-mono text-[12px] outline-none placeholder:text-stone-600 dark:placeholder:text-stone-400"
-              placeholder="Find a company"
+              placeholder="Look what the cat brought in"
             />
             {searchTerm && (
               <span

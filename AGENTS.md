@@ -37,12 +37,14 @@ documented in `TECH-SPEC.md` (run them with `pnpm`).
   when 44px targets require more room.
 - The header leads with a data-derived Holdings/Transactions headline, invested
   amount and total unrealized P&L, the view switch, and demo/import provenance.
+  The summary box can be collapsed to leave the field unobstructed.
   Demo freshness comes only from committed `portfolio-meta.json`; imports show
   their saved import date and never claim a price date. Demo requests use
   `cache: "no-cache"`.
 - Guided questions are data-backed and optional: deep losses are at least 25%
-  below cost, movers require complete verified previous-close data and an
-  absolute move of at least 2%, and tax review follows the active market rule.
+  below cost, Bangers are above 30% return, movers require complete verified
+  previous-close data and an absolute move of at least 5% in one trading day,
+  and tax review follows the active market rule.
   They fit the field and fade non-matches without moving or removing cats;
   selecting the same question restores the prior See all state and scroll.
 - The entrance runs once per tab session, largest first, with opacity and a

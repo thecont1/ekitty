@@ -78,10 +78,12 @@ Pipeline:
    - `trade-quality` — size from P&L magnitude, colour from entry quality
    - `capital-at-risk` — alternative risk-weighted encoding
    - Normalisation uses linear or √ scaling with clamped percentiles so one whale holding doesn't flatten the entire palette.
-4. **Opening** — `portfolioOpening.ts` derives the headline and guided-question counts from the active view's points. Deep losses are at least 25% below cost; movers require a verified previous close and an absolute move of at least 2%; tax review uses the active market profile.
+4. **Opening** — `portfolioOpening.ts` derives the headline and guided-question counts from the active view's points. Deep losses are at least 25% below cost; Bangers exceed 30% return; movers require a verified previous close and an absolute move of at least 5% in one trading day; tax review uses the active market profile.
 5. **Expression** — `kittyExpressions.ts` derives content above +1%, neutral within ±1%, and worried below −1%; zero-cost or invalid returns stay neutral.
 6. **Layout** — deterministic overlap-free packing for Holdings and Transactions (`packField.ts`). Both views share measured labels, native scrolling, selection, search, Start, and See all.
 7. **Animate** — see §4.
+
+The portfolio summary header is retractable: the wordmark, provenance, CSV action, and expand/collapse control remain available while the headline, totals, view switch, freshness, and questions are hidden.
 
 ### Data honesty rules
 

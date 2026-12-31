@@ -35,6 +35,14 @@ describe("PortfolioLegend copy", () => {
     expect(markup).toContain("Smallest kitties are drawn at a minimum size.");
   });
 
+  it("documents the Bangers and ±5% previous-close filters", () => {
+    const markup = renderLegend();
+    expect(markup).toContain("Bangers · return above 30%.");
+    expect(markup).toContain(
+      "Moved ±5% day · verified previous-close move of at least 5% in one trading day."
+    );
+  });
+
   it("documents all three return-based expressions and the restrained reaction", () => {
     const markup = renderLegend();
     expect(markup).toContain("Expressions");

@@ -127,7 +127,11 @@ export default function PortfolioLegend({
         <li>Dashed ring on loss cats — shown when emphasis halos are on.</li>
         <li>Smallest kitties are drawn at a minimum size.</li>
         <li>Deep losses · at least 25% below cost.</li>
-        <li>Moved 2%+ · verified previous-close move of at least 2%.</li>
+        <li>Bangers · return above 30%.</li>
+        <li>
+          Moved ±5% day · verified previous-close move of at least 5% in one
+          trading day.
+        </li>
         <li>Tax review · the active market&apos;s aged-loss flag.</li>
         <li className="flex items-center gap-3">
           <span

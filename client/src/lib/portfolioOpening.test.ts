@@ -12,8 +12,9 @@ import {
 } from "./portfolio";
 import {
   getPortfolioOpening,
+  isBanger,
   isDeepLoss,
-  isVerifiedTwoPercentMove,
+  isVerifiedFivePercentMove,
   matchesGuidedQuestion,
 } from "./portfolioOpening";
 
@@ -38,13 +39,13 @@ function point(overrides: Partial<PortfolioPoint> = {}): PortfolioPoint {
 describe("portfolio opening", () => {
   it("builds the factual headline and only supported, non-empty questions", () => {
     const points = [
-      point({ id: "gain", pnl: 10, pnlPercent: 10 }),
+      point({ id: "gain", pnl: 40, pnlPercent: 40 }),
       point({ id: "flat" }),
       point({
         id: "deep",
         pnl: -30,
         pnlPercent: -30,
-        dayChangePercent: -2.1,
+        dayChangePercent: -5.1,
         taxSensitive: true,
       }),
       point({ id: "small-loss", pnl: -5, pnlPercent: -5 }),
@@ -57,7 +58,8 @@ describe("portfolio opening", () => {
       gainCount: 1,
       questions: [
         { id: "deep-losses", label: "Deep losses", count: 1 },
-        { id: "moved-two-percent", label: "Moved 2%+", count: 1 },
+        { id: "bangers", label: "Bangers", count: 1 },
+        { id: "moved-five-percent", label: "Moved ±5% day", count: 1 },
         { id: "tax-review", label: "Tax review", count: 1 },
       ],
     });
@@ -70,14 +72,18 @@ describe("portfolio opening", () => {
   it("uses inclusive thresholds and never invents day-change data", () => {
     expect(isDeepLoss(point({ pnlPercent: -25 }))).toBe(true);
     expect(isDeepLoss(point({ pnlPercent: -24.99 }))).toBe(false);
-    expect(isVerifiedTwoPercentMove(point({ dayChangePercent: 2 }))).toBe(true);
-    expect(isVerifiedTwoPercentMove(point({ dayChangePercent: -2 }))).toBe(
+    expect(isBanger(point({ pnlPercent: 30 }))).toBe(false);
+    expect(isBanger(point({ pnlPercent: 30.01 }))).toBe(true);
+    expect(isVerifiedFivePercentMove(point({ dayChangePercent: 5 }))).toBe(
       true
     );
-    expect(isVerifiedTwoPercentMove(point({ dayChangePercent: 1.99 }))).toBe(
+    expect(isVerifiedFivePercentMove(point({ dayChangePercent: -5 }))).toBe(
+      true
+    );
+    expect(isVerifiedFivePercentMove(point({ dayChangePercent: 4.99 }))).toBe(
       false
     );
-    expect(isVerifiedTwoPercentMove(point())).toBe(false);
+    expect(isVerifiedFivePercentMove(point())).toBe(false);
   });
 
   it("hides questions when their supporting data or market rule is absent", () => {
@@ -91,12 +97,15 @@ describe("portfolio opening", () => {
   it("matches each guided question without changing portfolio data", () => {
     const deep = point({
       pnlPercent: -30,
-      dayChangePercent: 2.5,
+      dayChangePercent: 5.1,
       taxSensitive: true,
     });
     expect(matchesGuidedQuestion(deep, "deep-losses")).toBe(true);
-    expect(matchesGuidedQuestion(deep, "moved-two-percent")).toBe(true);
+    expect(matchesGuidedQuestion(deep, "moved-five-percent")).toBe(true);
     expect(matchesGuidedQuestion(deep, "tax-review")).toBe(true);
+    expect(matchesGuidedQuestion(point({ pnlPercent: 31 }), "bangers")).toBe(
+      true
+    );
     expect(
       matchesGuidedQuestion(point({ pnlPercent: -1 }), "deep-losses")
     ).toBe(false);
@@ -121,8 +130,11 @@ describe("portfolio opening", () => {
 
     expect(holdings.headline).toBe("80 kitties. 26 in the green.");
     expect(holdings.questions.map(question => question.count)).toEqual([
-      24, 34, 42,
+      24, 14, 3, 42,
     ]);
     expect(transactions.headline).toBe("185 purchases. 61 in the green.");
+    expect(transactions.questions.map(question => question.count)).toEqual([
+      73, 31, 9, 95,
+    ]);
   });
 });

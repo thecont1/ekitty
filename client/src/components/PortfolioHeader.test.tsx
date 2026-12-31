@@ -32,7 +32,8 @@ function render(
       onImportFile: () => undefined,
       questions: [
         { id: "deep-losses", label: "Deep losses", count: 1 },
-        { id: "moved-two-percent", label: "Moved 2%+", count: 2 },
+        { id: "bangers", label: "Bangers", count: 2 },
+        { id: "moved-five-percent", label: "Moved ±5% day", count: 3 },
         { id: "tax-review", label: "Tax review", count: 3 },
       ],
       activeQuestion: null,
@@ -65,13 +66,22 @@ describe("portfolio header", () => {
   it("shows counted questions and the dismissible one-line guide", () => {
     const markup = render({ activeQuestion: "deep-losses" });
     expect(markup).toContain("Deep losses");
-    expect(markup).toContain("Moved 2%+");
+    expect(markup).toContain("Bangers");
+    expect(markup).toContain("Moved ±5% day");
     expect(markup).toContain("Tax review");
     expect(markup).toContain('aria-pressed="true"');
     expect(markup).toContain(
       "Bigger means more money. Green is up, red is down."
     );
     expect(markup).toContain("Dismiss opening guidance");
+  });
+
+  it("exposes a retractable summary control", () => {
+    const markup = render();
+    expect(markup).toContain('aria-controls="portfolio-summary"');
+    expect(markup).toContain('aria-expanded="true"');
+    expect(markup).toContain("Collapse portfolio summary");
+    expect(markup).toContain('id="portfolio-summary"');
   });
 
   it("never presents an import date as a price date", () => {

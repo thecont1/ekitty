@@ -4,7 +4,8 @@ import type { PortfolioPoint } from "./portfolio";
 export type PortfolioView = "holdings" | "transactions";
 export type GuidedQuestionId =
   | "deep-losses"
-  | "moved-two-percent"
+  | "bangers"
+  | "moved-five-percent"
   | "tax-review";
 
 export type GuidedQuestion = {
@@ -23,10 +24,15 @@ export function isDeepLoss(point: PortfolioPoint) {
   return point.pnlPercent <= -25;
 }
 
-export function isVerifiedTwoPercentMove(point: PortfolioPoint) {
+export function isBanger(point: PortfolioPoint) {
+  return Number.isFinite(point.pnlPercent) && point.pnlPercent > 30;
+}
+
+export function isVerifiedFivePercentMove(point: PortfolioPoint) {
   return (
     point.dayChangePercent !== undefined &&
-    Math.abs(point.dayChangePercent) >= 2
+    Number.isFinite(point.dayChangePercent) &&
+    Math.abs(point.dayChangePercent) >= 5
   );
 }
 
@@ -35,7 +41,9 @@ export function matchesGuidedQuestion(
   question: GuidedQuestionId
 ) {
   if (question === "deep-losses") return isDeepLoss(point);
-  if (question === "moved-two-percent") return isVerifiedTwoPercentMove(point);
+  if (question === "bangers") return isBanger(point);
+  if (question === "moved-five-percent")
+    return isVerifiedFivePercentMove(point);
   return point.taxSensitive;
 }
 
@@ -64,14 +72,23 @@ export function getPortfolioOpening(
     });
   }
 
-  const hasDayChangeData = points.some(
-    point => point.dayChangePercent !== undefined
+  const bangerCount = points.filter(isBanger).length;
+  if (bangerCount > 0) {
+    questions.push({
+      id: "bangers",
+      label: "Bangers",
+      count: bangerCount,
+    });
+  }
+
+  const hasDayChangeData = points.some(point =>
+    Number.isFinite(point.dayChangePercent)
   );
-  const moverCount = points.filter(isVerifiedTwoPercentMove).length;
+  const moverCount = points.filter(isVerifiedFivePercentMove).length;
   if (hasDayChangeData && moverCount > 0) {
     questions.push({
-      id: "moved-two-percent",
-      label: "Moved 2%+",
+      id: "moved-five-percent",
+      label: "Moved ±5% day",
       count: moverCount,
     });
   }
