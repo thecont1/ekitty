@@ -10,7 +10,11 @@ import {
   isTaxReviewLoss,
   taxReviewDescription,
 } from "@shared/marketProfiles";
-import { asHoldingPoints, parsePortfolioCsv, type PortfolioLot } from "./portfolio";
+import {
+  asHoldingPoints,
+  parsePortfolioCsv,
+  type PortfolioLot,
+} from "./portfolio";
 import { buildMrBunglesDigest } from "./mrBunglesDigest";
 
 const { india, us, singapore, uk } = MARKET_PROFILES;
@@ -34,7 +38,9 @@ describe("market profiles", () => {
   });
 
   it("formats dates per market locale", () => {
-    expect(formatMarketDate("2025-06-01", india)).not.toBe(formatMarketDate("2025-06-01", us));
+    expect(formatMarketDate("2025-06-01", india)).not.toBe(
+      formatMarketDate("2025-06-01", us)
+    );
     expect(formatMarketDate("2025-06-01", uk)).toContain("2025");
     expect(formatMarketMonth(2025 * 12 + 5, india)).toContain("25");
   });
@@ -53,7 +59,14 @@ describe("market profiles", () => {
 
   it("re-dresses the tax flag on computed points", () => {
     const lots: PortfolioLot[] = [
-      { id: "old-loss", company: "Gamma", buy_qty: 1, avg_price: 100, current_price: 50, buy_date: "2024-01-01" },
+      {
+        id: "old-loss",
+        company: "Gamma",
+        buy_qty: 1,
+        avg_price: 100,
+        current_price: 50,
+        buy_date: "2024-01-01",
+      },
     ];
     expect(asHoldingPoints(lots, india)[0].taxSensitive).toBe(true);
     expect(asHoldingPoints(lots, singapore)[0].taxSensitive).toBe(false);
@@ -62,21 +75,47 @@ describe("market profiles", () => {
 
   it("carries the market into the Mr. Bungles digest and its currency words", () => {
     const lots: PortfolioLot[] = [
-      { id: "a1", company: "Alpha", buy_qty: 2, avg_price: 100, current_price: 60, buy_date: "2020-01-01" },
+      {
+        id: "a1",
+        company: "Alpha",
+        buy_qty: 2,
+        avg_price: 100,
+        current_price: 60,
+        buy_date: "2020-01-01",
+      },
     ];
-    const digest = buildMrBunglesDigest(asHoldingPoints(lots, us), "holdings", "portfolio-impact", { instrumentFilter: "all", taxFilter: "all", query: "" }, us);
+    const digest = buildMrBunglesDigest(
+      asHoldingPoints(lots, us),
+      "holdings",
+      "portfolio-impact",
+      { instrumentFilter: "all", taxFilter: "all", query: "" },
+      us
+    );
     expect(digest?.market.id).toBe("us");
     expect(digest?.market.currency).toBe("USD");
-    expect(digest?.directives.some(directive => directive.text.includes("$"))).toBe(true);
+    expect(
+      digest?.directives.some(directive => directive.text.includes("$"))
+    ).toBe(true);
   });
 });
 
 describe("market-neutral CSV parsing", () => {
   const parse = (cell: string) =>
-    parsePortfolioCsv(`company,buy_qty,avg_price,current_price\nBeta,${cell},80,90`);
+    parsePortfolioCsv(
+      `company,buy_qty,avg_price,current_price\nBeta,${cell},80,90`
+    );
 
   it("accepts currency-prefixed and lakh-grouped numbers", () => {
-    for (const cell of ["1234.5", "$1234.5", '"₹1,234.5"', '"$1,234.5"', '"Rs. 1,300"', '"SGD 1,234.5"', '"1,00,000"', '"1,23,456.78"']) {
+    for (const cell of [
+      "1234.5",
+      "$1234.5",
+      '"₹1,234.5"',
+      '"$1,234.5"',
+      '"Rs. 1,300"',
+      '"SGD 1,234.5"',
+      '"1,00,000"',
+      '"1,23,456.78"',
+    ]) {
       expect(parse(cell).error, cell).toBeUndefined();
     }
     expect(parse('"1,00,000"').records?.[0].buy_qty).toBe(100000);
@@ -84,7 +123,9 @@ describe("market-neutral CSV parsing", () => {
 
   it("still rejects numbers that are malformed in every grouping", () => {
     for (const cell of ["12oops", '"12,34"', "not-a-number", '"1,2,3,4"']) {
-      expect(parse(cell).error, cell).toBe("Row 2 has an invalid buy quantity.");
+      expect(parse(cell).error, cell).toBe(
+        "Row 2 has an invalid buy quantity."
+      );
     }
   });
 });

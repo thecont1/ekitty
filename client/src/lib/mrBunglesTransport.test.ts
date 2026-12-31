@@ -23,7 +23,9 @@ function mockHttpsResponse(
   headers: Record<string, string | string[] | undefined> = {},
   chunks: Buffer[] = []
 ) {
-  const req = new EventEmitter() as EventEmitter & { end: ReturnType<typeof vi.fn> };
+  const req = new EventEmitter() as EventEmitter & {
+    end: ReturnType<typeof vi.fn>;
+  };
   req.end = vi.fn();
   const res = new EventEmitter() as EventEmitter & {
     statusCode?: number;
@@ -33,7 +35,10 @@ function mockHttpsResponse(
   res.statusCode = statusCode;
   res.headers = headers;
   res.destroy = vi.fn();
-  httpsRequestMock.mockImplementation(((_options: unknown, callback: (response: typeof res) => void) => {
+  httpsRequestMock.mockImplementation(((
+    _options: unknown,
+    callback: (response: typeof res) => void
+  ) => {
     queueMicrotask(() => {
       callback(res);
       chunks.forEach(chunk => res.emit("data", chunk));
@@ -149,8 +154,17 @@ describe("Mr. Bungles public provider transport", () => {
 
   it("supports origin-only OpenAI-compatible base URLs such as DeepSeek", () => {
     const options = mrBunglesRequestOptions(
-      { url: new URL("https://api.deepseek.com"), address: "93.184.216.34", family: 4 },
-      { method: "POST", headers: { Authorization: "Bearer test" }, body: "{}", signal }
+      {
+        url: new URL("https://api.deepseek.com"),
+        address: "93.184.216.34",
+        family: 4,
+      },
+      {
+        method: "POST",
+        headers: { Authorization: "Bearer test" },
+        body: "{}",
+        signal,
+      }
     );
     expect(options.path).toBe("/chat/completions");
   });
