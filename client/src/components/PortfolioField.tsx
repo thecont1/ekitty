@@ -196,14 +196,14 @@ function PortfolioDetailsContent({
   return (
     <>
       <div
-        className={`flex items-start justify-between border-b px-5 py-4 ${overlayTheme.divider} ${stickyHeader ? `sticky top-0 z-10 ${darkMode ? "bg-[#142022]" : "bg-white"}` : ""}`}
+        className={`relative flex items-start border-b px-5 py-4 pr-14 ${overlayTheme.divider} ${stickyHeader ? `sticky top-0 z-10 ${darkMode ? "bg-[#142022]" : "bg-white"}` : ""}`}
       >
-        <div>
+        <div className="min-w-0">
           <h2
             ref={headingRef}
             id={`${detailsId}-title`}
             tabIndex={-1}
-            className={`font-serif text-[19px] leading-5 ${overlayTheme.title}`}
+            className={`font-serif text-[19px] leading-5 outline-none ${overlayTheme.title}`}
           >
             {point.company}
           </h2>
@@ -219,7 +219,7 @@ function PortfolioDetailsContent({
           type="button"
           onClick={onClose}
           aria-label="Close details"
-          className={`min-h-11 min-w-11 rounded-full p-1 transition active:scale-95 ${overlayTheme.closeButton}`}
+          className={`absolute right-2 top-2 grid min-h-11 min-w-11 place-items-center rounded-full p-1 transition active:scale-95 ${overlayTheme.closeButton}`}
         >
           <X aria-hidden="true" size={16} />
         </button>
@@ -359,6 +359,7 @@ function PhoneDetailsDialog({
     <dialog
       id={id}
       ref={dialogRef}
+      {...({ closedby: "any" } as { closedby: "any" })}
       data-details-placement="sheet"
       aria-labelledby={labelledBy}
       onCancel={event => {
@@ -484,7 +485,9 @@ const PortfolioField = forwardRef<PortfolioFieldHandle, PortfolioFieldProps>(
     const openedDataRef = useRef<string | null>(null);
     const entrancePlayedRef = useRef(false);
     const detailsHeadingRef = useRef<HTMLHeadingElement | null>(null);
+    const detailsPanelRef = useRef<HTMLElement | null>(null);
     const detailsContainedFocusRef = useRef(false);
+    const detailsOpenRef = useRef(false);
     const previousSelectedRef = useRef<string | null>(null);
     const pendingDetailsFocusRef = useRef(false);
     const hasScrolledRef = useRef(false);
@@ -749,6 +752,10 @@ const PortfolioField = forwardRef<PortfolioFieldHandle, PortfolioFieldProps>(
           scrollToCat(id);
           return;
         }
+        if (detailsOpenRef.current && selectedId === id) {
+          onCloseDetails();
+          return;
+        }
         setScrollPosition({
           left: scrollerRef.current?.scrollLeft ?? 0,
           top: scrollerRef.current?.scrollTop ?? 0,
@@ -768,6 +775,7 @@ const PortfolioField = forwardRef<PortfolioFieldHandle, PortfolioFieldProps>(
         focusedCompany,
         isWorldFit,
         mode,
+        onCloseDetails,
         onSelect,
         onToggleCompany,
         pointsById,
@@ -1177,16 +1185,42 @@ const PortfolioField = forwardRef<PortfolioFieldHandle, PortfolioFieldProps>(
         !isWorldFit &&
         (selectedVisible || (phone && keepPhoneDetailsOpen))
     );
+    detailsOpenRef.current = detailsOpen;
+    useEffect(() => {
+      if (!detailsOpen || phone) return;
+      const onPointerDown = (event: PointerEvent) => {
+        const target = event.target;
+        if (!(target instanceof Node)) return;
+        if (detailsPanelRef.current?.contains(target)) return;
+        if (
+          target instanceof Element &&
+          (target.closest("[data-company-navigation]") ||
+            target.closest("[data-point-id]"))
+        )
+          return;
+        onCloseDetails();
+      };
+      window.addEventListener("pointerdown", onPointerDown, true);
+      return () =>
+        window.removeEventListener("pointerdown", onPointerDown, true);
+    }, [detailsOpen, onCloseDetails, phone]);
     useEffect(() => {
       if (!selectedId) setKeepPhoneDetailsOpen(false);
     }, [selectedId]);
     const detailsWidth = Math.min(336, sceneSize.width - 28);
-    const catHalf = ((selectedCat?.size ?? 0) / 2) * scale;
     const catRect = {
-      left: selectedScreenX - catHalf,
-      right: selectedScreenX + catHalf,
-      top: selectedScreenY - catHalf,
-      bottom: selectedScreenY + catHalf,
+      left: selectedCat
+        ? offsetX + selectedCat.box.left * scale - scrollPosition.left
+        : 0,
+      right: selectedCat
+        ? offsetX + selectedCat.box.right * scale - scrollPosition.left
+        : 0,
+      top: selectedCat
+        ? offsetY + selectedCat.box.top * scale - scrollPosition.top
+        : 0,
+      bottom: selectedCat
+        ? offsetY + selectedCat.box.bottom * scale - scrollPosition.top
+        : 0,
     };
     const detailsHeight = 460;
     const maxDetailsTop = Math.max(96, sceneSize.height - detailsHeight - 96);
@@ -1916,6 +1950,7 @@ const PortfolioField = forwardRef<PortfolioFieldHandle, PortfolioFieldProps>(
             <AnimatePresence>
               {detailsOpen && selectedPoint && selectedCat && (
                 <motion.section
+                  ref={detailsPanelRef}
                   id={detailsId}
                   data-details-placement={detailsPlacement}
                   aria-labelledby={`${detailsId}-title`}
