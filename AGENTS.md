@@ -31,9 +31,10 @@ documented in `TECH-SPEC.md` (run them with `pnpm`).
   selection, hover, search, theme, drawer state, and Freeze never change
   positions.
 - The four icon actions use one adaptive labelled bar: top right on desktop,
-  full width at the bottom on phones. See all fits the field at a readable
-  scale; toggling back zooms in and recentres the field. It scrolls when 44px
-  targets require more room.
+  full width at the bottom on phones. Mr. Bungles sits to the left of the bar
+  on desktop and above it on phones. Holdings See all keeps a 45px minimum
+  target; Transactions See all compresses the whole timeline into the viewport.
+  Toggling back zooms in and recentres the field.
 - The header leads with a data-derived Holdings/Transactions headline, invested
   amount and total unrealized P&L, the view switch, and demo/import provenance.
   The summary box can be collapsed to leave the field unobstructed.
@@ -56,10 +57,11 @@ documented in `TECH-SPEC.md` (run them with `pnpm`).
 - The pink Mickey pointer replaces the native cursor only while its overlay
   is mounted and active (`data-mouse-cursor`); reduced motion, touch, drawer
   focus, and window blur always restore the native cursor.
-- Details stay clear of the selected cat on desktop and use a native modal
-  bottom sheet below 768px. The sheet may cover the header and sizes itself
-  from the viewport minus the persistent controls; same-company purchase
-  navigation lives inside the modal on phones. Mr. Bungles shows his privacy notice on first hover/focus/tap; the first
+- Details anchor to the selected cat-plus-label box on desktop, close on an
+  outside pointer press, and keep the close action at the top-right. They use a
+  native modal bottom sheet below 768px. The sheet may cover the header and
+  sizes itself from the viewport minus the persistent controls; same-company
+  purchase navigation lives inside the modal on phones. Mr. Bungles shows his privacy notice on first hover/focus/tap; the first
   activation only confirms it, and a later activation sends the digest. Persistent
   UI text is at least 12px; privacy and credits live in Guide and Settings.
 - Phone headers keep the headline, totals, view switch, provenance, Review,
