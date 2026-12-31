@@ -83,7 +83,10 @@ describe("Cloudflare Pages Mr. Bungles relay", () => {
     );
     expect(response.status).toBe(405);
     expect(response.headers.get("allow")).toBe("POST");
-    expect(await response.json()).toEqual({ error: "Only POST is supported." });
+    expect(await response.json()).toEqual({
+      code: "not_configured",
+      error: MR_BUNGLES_ERRORS.not_configured.message,
+    });
   });
 
   it("enforces same-origin and content-type boundaries", async () => {
@@ -186,5 +189,16 @@ describe("Cloudflare Pages Mr. Bungles relay", () => {
       );
     }
     expect(MR_BUNGLES_ERRORS.provider_auth.status).toBe(502);
+  });
+
+  it("catches unhandled exceptions in the outer wrapper and returns a safe JSON error", async () => {
+    const handler = vi.fn(async () => {
+      throw new Error("secret inner detail");
+    });
+    const response = await handleMrBunglesRequest(request(), {}, handler);
+    expect([502, 503]).toContain(response.status);
+    const body = await response.json();
+    expect(body).toHaveProperty("code");
+    expect(JSON.stringify(body)).not.toContain("secret inner detail");
   });
 });

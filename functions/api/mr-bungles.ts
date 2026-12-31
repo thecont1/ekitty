@@ -21,6 +21,17 @@ type PagesEnvironment = Record<string, string | undefined>;
 
 let service: MrBunglesService | undefined;
 
+function safeErrorCode(error: unknown): MrBunglesErrorCode {
+  if (error instanceof MrBunglesUnavailableError) return "not_configured";
+  if (error instanceof MrBunglesProviderError) return error.code;
+  return "provider_unavailable";
+}
+
+function safeErrorMessage(error: unknown): string {
+  const code = safeErrorCode(error);
+  return MR_BUNGLES_ERRORS[code].message;
+}
+
 function resolvePagesEndpoint(baseUrl: string) {
   return resolvePublicMrBunglesEndpointWithResolver(baseUrl, async hostname => {
     const results = await Promise.allSettled(
@@ -250,12 +261,7 @@ async function readRequestBody(request: Request) {
 }
 
 function providerError(error: unknown) {
-  const code: MrBunglesErrorCode =
-    error instanceof MrBunglesUnavailableError
-      ? "not_configured"
-      : error instanceof MrBunglesProviderError
-        ? error.code
-        : "provider_unavailable";
+  const code = safeErrorCode(error);
   const { status, message } = MR_BUNGLES_ERRORS[code];
   return json(
     { code, error: message },
@@ -264,13 +270,20 @@ function providerError(error: unknown) {
   );
 }
 
-export async function handleMrBunglesRequest(
+export async function handleMrBunglesRequestInner(
   request: Request,
   env: PagesEnvironment,
   handler: MrBunglesService = getService(env)
 ) {
   if (request.method !== "POST") {
-    return json({ error: "Only POST is supported." }, 405, { Allow: "POST" });
+    return json(
+      {
+        code: "not_configured",
+        error: MR_BUNGLES_ERRORS.not_configured.message,
+      },
+      405,
+      { Allow: "POST" }
+    );
   }
 
   const origin = request.headers.get("origin");
@@ -282,11 +295,23 @@ export async function handleMrBunglesRequest(
       originHost = null;
     }
     if (originHost !== request.headers.get("host")) {
-      return json({ error: "Cross-origin requests are not allowed." }, 403);
+      return json(
+        {
+          code: "provider_unavailable",
+          error: "Cross-origin requests are not allowed.",
+        },
+        403
+      );
     }
   }
   if (request.headers.get("sec-fetch-site") === "cross-site") {
-    return json({ error: "Cross-origin requests are not allowed." }, 403);
+    return json(
+      {
+        code: "provider_unavailable",
+        error: "Cross-origin requests are not allowed.",
+      },
+      403
+    );
   }
 
   const contentType = request.headers
@@ -295,12 +320,21 @@ export async function handleMrBunglesRequest(
     .trim()
     .toLowerCase();
   if (contentType !== "application/json") {
-    return json({ error: "Content-Type must be application/json." }, 415);
+    return json(
+      {
+        code: "provider_unavailable",
+        error: "Content-Type must be application/json.",
+      },
+      415
+    );
   }
 
   const contentLength = Number(request.headers.get("content-length"));
   if (Number.isFinite(contentLength) && contentLength > MR_BUNGLES_MAX_BYTES) {
-    return json({ error: "Request body too large." }, 413);
+    return json(
+      { code: "provider_unavailable", error: "Request body too large." },
+      413
+    );
   }
 
   let body: unknown;
@@ -309,19 +343,31 @@ export async function handleMrBunglesRequest(
     body = JSON.parse(new TextDecoder().decode(bytes));
   } catch (error) {
     if (error instanceof RequestBodyTooLargeError)
-      return json({ error: "Request body too large." }, 413);
-    return json({ error: "Malformed request body." }, 400);
+      return json(
+        { code: "provider_unavailable", error: "Request body too large." },
+        413
+      );
+    return json(
+      { code: "provider_unavailable", error: "Malformed request body." },
+      400
+    );
   }
 
   const parsed = mrBunglesRequestSchema.safeParse(body);
   if (!parsed.success) {
-    return json({ error: "Malformed Mr. Bungles digest." }, 400);
+    return json(
+      { code: "provider_unavailable", error: "Malformed Mr. Bungles digest." },
+      400
+    );
   }
   const digest = "digest" in parsed.data ? parsed.data.digest : parsed.data;
   const config = "digest" in parsed.data ? parsed.data.config : undefined;
   if (!digest.targets.length || !digest.directives.length) {
     return json(
-      { error: "Mr. Bungles digest has no actionable directives." },
+      {
+        code: "provider_unavailable",
+        error: "Mr. Bungles digest has no actionable directives.",
+      },
       422
     );
   }
@@ -338,7 +384,19 @@ export async function handleMrBunglesRequest(
   }
 }
 
-export const onRequest = (context: {
+export async function handleMrBunglesRequest(
+  request: Request,
+  env: PagesEnvironment,
+  handler?: MrBunglesService
+) {
+  try {
+    return await handleMrBunglesRequestInner(request, env, handler);
+  } catch (error) {
+    return providerError(error);
+  }
+}
+
+export const onRequest = async (context: {
   request: Request;
   env: PagesEnvironment;
 }) => handleMrBunglesRequest(context.request, context.env);
